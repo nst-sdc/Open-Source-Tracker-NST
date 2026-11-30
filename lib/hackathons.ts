@@ -32,6 +32,14 @@ export interface ListedProject {
   members: Array<{ slug: string; name: string }>;
   /** Buttons on the card: Code, Demo, Live, … */
   links: Array<{ label: string; url: string }>;
+  /** The track a solo challenge filed it under ("Builders", "No-Code"), when the card says. */
+  track?: string;
+}
+
+/** A judges' pick named on a projects page, by title. */
+export interface Winner {
+  title: string;
+  track: string;
 }
 
 export interface HackerProfile {
@@ -65,6 +73,7 @@ export interface Submission {
   team: string;
   members: SubmissionMember[];
   links: Array<{ label: string; url: string }>;
+  track?: string;
   /** Why it counts: one line, for the admin table. */
   why: string;
 }
@@ -75,6 +84,8 @@ export interface Hackathon extends HackathonRef {
   projectsTotal?: number;
   profilesTotal?: number;
   submissions: Submission[];
+  /** Judges' picks from the listing, applied as awards unless an admin set one. */
+  winners?: Winner[];
 }
 
 export interface HackathonOverrides {
@@ -82,6 +93,9 @@ export interface HackathonOverrides {
   hidden: string[];
   /** Submission key → award text ("1st place", "Winner, Track 02"). */
   awards: Record<string, string>;
+  /** Submissions an admin added by hand, for hackathons with no project
+   *  listing (Mergetober is a month of PRs, not a gallery). Keyed by hackathon slug. */
+  manual?: Record<string, Submission[]>;
 }
 
 const decode = (s: string) =>
@@ -111,19 +125,85 @@ export function parseHackathonIndex(html: string): HackathonRef[] {
   return out;
 }
 
-/** Every project card on a hackathon's projects page. Pure. */
+/**
+ * Every project card on a hackathon's projects page. Two card shapes exist:
+ * team hackathons name the team and link each member by name; solo
+ * challenges (the Wispr one) print the author's name, the track and an
+ * "@handle" profile link. Pure.
+ */
 export function parseProjectsPage(html: string): ListedProject[] {
-  const cards = html.split(/<h3 class="[^"]*">/).slice(1);
+  const cards = html.split(/<h3(?: class="[^"]*")?>/).slice(1);
   const out: ListedProject[] = [];
+  const embedded = parseEmbeddedProjects(html);
   for (const c of cards) {
     const title = text(c.split('</h3>')[0]);
-    if (!title || title === 'Company') continue; // the page's submitter directory, not a project
+    if (!title || title === 'Company' || title === 'Developers' || title === 'Businesses') continue; // footer and the submitter directory
+    // Team cards mark the blurb with line-clamp; solo cards do not, so the longest paragraph stands in.
     const blurbM = c.match(/<p class="[^"]*line-clamp[^"]*">([\s\S]*?)<\/p>/);
+    const longest = [...c.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => text(m[1])).filter((t) => t.length >= 60 && !t.startsWith('@')).sort((a, b) => b.length - a.length)[0];
     const teamM = c.match(/<span class="font-medium text-foreground">([^<]*)<\/span>/);
-    const members = [...c.matchAll(/<a class="transition-colors[^"]*" href="\/([^"]+)">([^<]+)<\/a>/g)].map((m) => ({ slug: m[1], name: decode(m[2]).trim() }));
+    let members = [...c.matchAll(/<a class="transition-colors[^"]*" href="\/([^"]+)">([^<]+)<\/a>/g)].map((m) => ({ slug: m[1], name: decode(m[2]).trim() }));
+    let track: string | undefined;
+    if (members.length === 0) {
+      // Solo card: <p>Name<span> · Track</span></p> … <a href="/handle">@handle</a>
+      const author = c.match(/<p[^>]*>([^<]+)<span[^>]*>\s*·\s*(?:<!-- -->)?([^<]*)<\/span><\/p>/);
+      const handles = [...c.matchAll(/<a [^>]*href="\/([a-z0-9._-]+)"[^>]*>@(?:<!-- -->)?[^<]*<\/a>/gi)].map((m) => m[1]);
+      members = handles.map((h, i) => ({ slug: h, name: i === 0 && author ? decode(author[1]).trim() : h }));
+      if (author?.[2]?.trim()) track = decode(author[2]).trim();
+    }
     // aria-label is "<title>: <button>"; the title may itself contain ": ", so the label is the last segment.
     const links = [...c.matchAll(/<a href="([^"]+)"[^>]*aria-label="([^"]+)"/g)].map((m) => ({ url: decode(m[1]), label: decode(m[2]).split(': ').pop()?.trim() ?? '' })).filter((l) => l.label);
-    out.push({ title, blurb: blurbM ? text(blurbM[1]) : '', team: teamM ? decode(teamM[1]).trim() : '', members, links });
+    out.push({ title, blurb: blurbM ? text(blurbM[1]) : longest ?? '', team: teamM ? decode(teamM[1]).trim() : '', members, links, ...(track ? { track } : {}) });
+  }
+  // The embedded list is the whole listing; cards only add their blurbs.
+  if (embedded.length > out.length) {
+    const blurbs = new Map(out.map((c) => [c.title.toLowerCase(), c.blurb]));
+    return embedded.map((e) => ({ ...e, blurb: blurbs.get(e.title.toLowerCase()) ?? '' }));
+  }
+  return out;
+}
+
+/**
+ * Some listings embed every submission as JSON in the page's data stream
+ * (the Wispr challenge: 352 entries, of which the HTML renders two dozen
+ * cards). Each entry carries title, author, member handles, tracks and the
+ * demo / code / live links. Pure.
+ */
+export function parseEmbeddedProjects(html: string): ListedProject[] {
+  const out: ListedProject[] = [];
+  const seen = new Set<string>();
+  for (const m of html.matchAll(/\{\\"id\\":\\"[0-9a-f-]{36}\\",\\"title\\":[\s\S]*?\\"blogs\\":\[[\s\S]*?\]\}/g)) {
+    let e: { id?: string; title?: string; team?: string; members?: string[]; tracks?: string[]; video?: { youtubeId?: string; url?: string } | null; demo?: string | null; code?: string | null; live?: string | null };
+    try {
+      e = JSON.parse(m[0].replace(/\\"/g, '"').replace(/\\\\/g, '\\'));
+    } catch {
+      continue;
+    }
+    if (!e.title || !e.id || seen.has(e.id)) continue;
+    seen.add(e.id);
+    const author = (e.team ?? '').trim();
+    const members = (e.members ?? []).filter((s) => typeof s === 'string' && s).map((slug, i) => ({ slug, name: i === 0 && author ? author : slug }));
+    const demo = e.demo ?? (e.video?.youtubeId ? `https://youtu.be/${e.video.youtubeId}` : e.video?.url ?? null);
+    const links = [demo ? { label: 'Demo', url: demo } : null, e.live ? { label: 'Live', url: e.live } : null, e.code ? { label: 'Code', url: e.code } : null].filter((l): l is { label: string; url: string } => Boolean(l));
+    out.push({ title: decode(e.title).trim(), blurb: '', team: '', members, links, ...(e.tracks?.[0] ? { track: e.tracks[0] } : {}) });
+  }
+  return out;
+}
+
+/** True when the projects page is a winners view with an "All Projects" tab elsewhere. Pure. */
+export function hasAllProjectsPage(html: string): boolean {
+  return /href="(?:\/hackathons)?\/[a-z0-9-]+\/projects\/all"/.test(html);
+}
+
+/** The judges' picks a projects page names, with their tracks. Pure. */
+export function parseWinners(html: string): Winner[] {
+  const m = html.match(/<section id="winners"[\s\S]*?<\/section>/);
+  if (!m) return [];
+  const out: Winner[] = [];
+  for (const li of m[0].split(/<li[ >]/).slice(1)) {
+    const title = li.match(/<h3[^>]*>([\s\S]*?)<\/h3>/);
+    const track = li.match(/<p[^>]*>([^<]*\bTrack\b[^<]*)<\/p>/i);
+    if (title) out.push({ title: text(title[1]), track: track ? text(track[1]) : 'Winner' });
   }
   return out;
 }
@@ -219,18 +299,48 @@ export function buildSubmissions(
     let key = `${hackathon}/${slugify(p.title)}`;
     for (let i = 2; keys.has(key); i++) key = `${hackathon}/${slugify(p.title)}-${i}`;
     keys.add(key);
-    out.push({ key, hackathon, title: p.title, blurb: p.blurb, team: p.team, members, links: p.links, why: why.join(' · ') });
+    out.push({ key, hackathon, title: p.title, blurb: p.blurb, team: p.team, members, links: p.links, ...(p.track ? { track: p.track } : {}), why: why.join(' · ') });
   }
   return out;
 }
 
-export const EMPTY_OVERRIDES: HackathonOverrides = { hidden: [], awards: {} };
+export const EMPTY_OVERRIDES: HackathonOverrides = { hidden: [], awards: {}, manual: {} };
 
-/** Submissions a visitor sees: hidden ones removed, awards attached, awarded first. Pure. */
+/** The award a submission carries: what an admin set, else the listing's judges' pick for that title. Pure. */
+export function awardFor(h: Pick<Hackathon, 'winners'>, s: Pick<Submission, 'key' | 'title'>, o: Pick<HackathonOverrides, 'awards'>): string | undefined {
+  if (o.awards[s.key]) return o.awards[s.key];
+  const w = h.winners?.find((x) => x.title.trim().toLowerCase() === s.title.trim().toLowerCase());
+  return w ? (/winner/i.test(w.track) ? w.track : `${w.track} winner`) : undefined;
+}
+
+/** Submissions a visitor sees: scanned plus hand-added, hidden ones removed, awards attached, awarded first. Pure. */
 export function publicSubmissions(h: Hackathon, o: HackathonOverrides): Array<Submission & { award?: string }> {
   const hidden = new Set(o.hidden);
-  return h.submissions
+  return [...h.submissions, ...(o.manual?.[h.slug] ?? [])]
     .filter((s) => !hidden.has(s.key))
-    .map((s) => ({ ...s, ...(o.awards[s.key] ? { award: o.awards[s.key] } : {}) }))
+    .map((s) => { const award = awardFor(h, s, o); return { ...s, ...(award ? { award } : {}) }; })
     .sort((a, b) => Number(Boolean(b.award)) - Number(Boolean(a.award)) || a.title.localeCompare(b.title));
+}
+
+/**
+ * A submission an admin types in: members are GitHub logins, resolved
+ * against the roster for name, campus and year. Pure.
+ */
+export function manualSubmission(
+  hackathon: string,
+  input: { title: string; blurb?: string; team?: string; githubs: string[]; links?: Array<{ label: string; url: string }> },
+  roster: Pick<Student, 'github' | 'name' | 'campus' | 'year'>[],
+  existingKeys: Set<string> = new Set(),
+): Submission {
+  const byLogin = new Map(roster.map((s) => [s.github.toLowerCase(), s]));
+  const members: SubmissionMember[] = input.githubs
+    .map((g) => g.trim().replace(/^@/, ''))
+    .filter(Boolean)
+    .map((g) => {
+      const st = byLogin.get(g.toLowerCase());
+      return { name: st?.name || g, slug: `github:${g}`, role: '', campus: st?.campus ?? null, year: st?.year, github: st?.github ?? g, onRoster: Boolean(st) };
+    });
+  let key = `${hackathon}/${slugify(input.title)}`;
+  for (let i = 2; existingKeys.has(key); i++) key = `${hackathon}/${slugify(input.title)}-${i}`;
+  return { key, hackathon, title: input.title.trim(), blurb: (input.blurb ?? '').trim(), team: (input.team ?? '').trim(), members, links: (input.links ?? []).filter((l) => l.url), why: 'added by an admin' };
 }

@@ -9,7 +9,7 @@
  */
 import { kvGet, kvSet, kvDel } from './kv';
 import { hashEntries, runCommands } from './kv-commands';
-import { EMPTY_OVERRIDES, type Hackathon, type HackathonOverrides, type HackerProfile, type ListedProject } from './hackathons';
+import { EMPTY_OVERRIDES, type Hackathon, type HackathonOverrides, type HackerProfile, type ListedProject, type Submission } from './hackathons';
 
 export const HACKATHONS_KEY = 'hackathons';
 export const PROFILES_KEY = 'wmd_profiles';
@@ -69,7 +69,26 @@ export async function putProfiles(profiles: HackerProfile[]): Promise<boolean> {
 
 export async function getOverrides(): Promise<HackathonOverrides> {
   const o = await kvGet<HackathonOverrides>(OVERRIDES_KEY);
-  return o && typeof o === 'object' ? { hidden: Array.isArray(o.hidden) ? o.hidden : [], awards: o.awards && typeof o.awards === 'object' ? o.awards : {} } : { ...EMPTY_OVERRIDES, hidden: [], awards: {} };
+  return o && typeof o === 'object'
+    ? { hidden: Array.isArray(o.hidden) ? o.hidden : [], awards: o.awards && typeof o.awards === 'object' ? o.awards : {}, manual: o.manual && typeof o.manual === 'object' ? o.manual : {} }
+    : { ...EMPTY_OVERRIDES, hidden: [], awards: {}, manual: {} };
+}
+
+export async function addManualSubmission(sub: Submission): Promise<HackathonOverrides> {
+  const o = await getOverrides();
+  o.manual = o.manual ?? {};
+  o.manual[sub.hackathon] = [...(o.manual[sub.hackathon] ?? []).filter((s) => s.key !== sub.key), sub];
+  await kvSet(OVERRIDES_KEY, o);
+  return o;
+}
+
+export async function removeManualSubmission(key: string): Promise<HackathonOverrides> {
+  const o = await getOverrides();
+  for (const slug of Object.keys(o.manual ?? {})) o.manual![slug] = o.manual![slug].filter((s) => s.key !== key);
+  delete o.awards[key];
+  o.hidden = o.hidden.filter((k) => k !== key);
+  await kvSet(OVERRIDES_KEY, o);
+  return o;
 }
 
 export async function setHidden(key: string, hidden: boolean): Promise<HackathonOverrides> {

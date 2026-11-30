@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Hackathon, HackathonOverrides } from '@/lib/hackathons';
+import { awardFor, type Hackathon, type HackathonOverrides } from '@/lib/hackathons';
 
 /**
  * Hackathons: NST submissions to WeMakeDevs hackathons. Discover reads the
@@ -14,7 +14,8 @@ type Scan = { slug: string; running: boolean; cursor: number; total: number; fet
 
 export default function HackathonsTab() {
   const [hackathons, setHackathons] = useState<Hackathon[]>([]);
-  const [overrides, setOverrides] = useState<HackathonOverrides>({ hidden: [], awards: {} });
+  const [overrides, setOverrides] = useState<HackathonOverrides>({ hidden: [], awards: {}, manual: {} });
+  const [addForm, setAddForm] = useState<{ slug: string; title: string; blurb: string; githubs: string; code: string; demo: string; award: string } | null>(null);
   const [scan, setScan] = useState<Scan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -23,7 +24,7 @@ export default function HackathonsTab() {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    fetch('/api/admin/hackathons').then((r) => r.json()).then((d) => { setHackathons(d.hackathons ?? []); setOverrides(d.overrides ?? { hidden: [], awards: {} }); }).catch(() => setError('Could not load hackathons.'));
+    fetch('/api/admin/hackathons').then((r) => r.json()).then((d) => { setHackathons(d.hackathons ?? []); setOverrides(d.overrides ?? { hidden: [], awards: {}, manual: {} }); }).catch(() => setError('Could not load hackathons.'));
   }, [reload]);
 
   async function post(body: object) {
@@ -67,14 +68,28 @@ export default function HackathonsTab() {
   async function toggleHidden(key: string) {
     try { const d = await post({ action: 'hide', key, hidden: !overrides.hidden.includes(key) }); setOverrides(d.overrides); } catch (e) { setError(e instanceof Error ? e.message : 'Could not save'); }
   }
+  async function addManual() {
+    if (!addForm) return;
+    try {
+      const links = [addForm.code.trim() ? { label: 'Code', url: addForm.code.trim() } : null, addForm.demo.trim() ? { label: 'Demo', url: addForm.demo.trim() } : null].filter(Boolean);
+      const d = await post({ action: 'add', slug: addForm.slug, title: addForm.title, blurb: addForm.blurb, githubs: addForm.githubs.split(/[\s,]+/), links, award: addForm.award });
+      setOverrides(d.overrides);
+      setAddForm(null);
+      setOpen(addForm.slug);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not add'); }
+  }
+  async function deleteManual(key: string) {
+    try { const d = await post({ action: 'delete', key }); setOverrides(d.overrides); } catch (e) { setError(e instanceof Error ? e.message : 'Could not delete'); }
+  }
   async function remove(slug: string) {
     if (!confirm(`Remove ${slug} from the hackathons page?`)) return;
     try { await post({ action: 'remove', slug }); setReload((x) => x + 1); } catch (e) { setError(e instanceof Error ? e.message : 'Could not remove'); }
   }
 
+  const allSubs = (h: Hackathon) => [...h.submissions, ...(overrides.manual?.[h.slug] ?? [])];
   const counts = (h: Hackathon) => {
     const hidden = new Set(overrides.hidden);
-    const shown = h.submissions.filter((s) => !hidden.has(s.key));
+    const shown = allSubs(h).filter((s) => !hidden.has(s.key));
     return { shown: shown.length, students: new Set(shown.flatMap((s) => s.members.filter((m) => m.campus || m.onRoster).map((m) => m.slug))).size };
   };
 
@@ -111,17 +126,36 @@ export default function HackathonsTab() {
                   </button>
                   <a href={`${h.url}/projects`} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-brand-600 hover:text-brand-500">listing ↗</a>
                   <button type="button" onClick={() => runScan(h.slug)} disabled={scan?.running} className="bg-gold-400 disabled:opacity-40 text-ink-on-accent font-[550] px-3.5 py-1.5 rounded-xl text-sm">{h.scannedAt ? 'Rescan' : 'Scan'}</button>
+                  <button type="button" onClick={() => setAddForm({ slug: h.slug, title: '', blurb: '', githubs: '', code: '', demo: '', award: '' })} className="border border-line hover:border-line-strong text-ink-mid px-3 py-1.5 rounded-xl text-sm">+ Add by hand</button>
                   <button type="button" onClick={() => remove(h.slug)} className="text-[12.5px] text-ink-soft hover:text-error-500">remove</button>
                 </div>
-                {isOpen && h.submissions.length > 0 && (
+                {addForm?.slug === h.slug && (
+                  <div className="border-t border-line px-5 py-4 bg-panel/50 space-y-2">
+                    <p className="text-ink-soft text-xs font-[550] uppercase tracking-wider">Add a submission by hand</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input value={addForm.title} onChange={(e) => setAddForm({ ...addForm, title: e.target.value })} placeholder="Project title *" className="bg-ground border border-line rounded-xl px-3 py-2 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
+                      <input value={addForm.githubs} onChange={(e) => setAddForm({ ...addForm, githubs: e.target.value })} placeholder="GitHub logins, comma separated *" className="bg-ground border border-line rounded-xl px-3 py-2 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
+                      <input value={addForm.code} onChange={(e) => setAddForm({ ...addForm, code: e.target.value })} placeholder="Code URL (optional)" className="bg-ground border border-line rounded-xl px-3 py-2 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
+                      <input value={addForm.demo} onChange={(e) => setAddForm({ ...addForm, demo: e.target.value })} placeholder="Demo URL (optional)" className="bg-ground border border-line rounded-xl px-3 py-2 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
+                      <input value={addForm.award} onChange={(e) => setAddForm({ ...addForm, award: e.target.value })} placeholder="Award (optional, e.g. Winner)" className="bg-ground border border-line rounded-xl px-3 py-2 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
+                      <input value={addForm.blurb} onChange={(e) => setAddForm({ ...addForm, blurb: e.target.value })} placeholder="One line about it (optional)" className="bg-ground border border-line rounded-xl px-3 py-2 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
+                    </div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={addManual} disabled={!addForm.title.trim() || !addForm.githubs.trim()} className="bg-gold-400 disabled:opacity-40 text-ink-on-accent font-[550] px-4 py-1.5 rounded-xl text-sm">Add</button>
+                      <button type="button" onClick={() => setAddForm(null)} className="text-sm text-ink-soft hover:text-ink px-2">Cancel</button>
+                    </div>
+                  </div>
+                )}
+                {isOpen && allSubs(h).length > 0 && (
                   <div className="border-t border-line divide-y divide-line">
-                    {h.submissions.map((s) => {
+                    {allSubs(h).map((s) => {
                       const hidden = overrides.hidden.includes(s.key);
+                      const manual = (overrides.manual?.[h.slug] ?? []).some((m) => m.key === s.key);
                       return (
                         <div key={s.key} className={`px-5 py-3 ${hidden ? 'opacity-50' : ''}`}>
                           <div className="flex flex-wrap items-start gap-3">
                             <div className="flex-1 min-w-[240px]">
-                              <div className="font-[600] text-ink text-sm">{s.title}{overrides.awards[s.key] && <span className="ml-2 text-[11px] px-2 py-0.5 rounded-full bg-gold-0 text-gold-600 border border-gold-100">{overrides.awards[s.key]}</span>}</div>
+                              <div className="font-[600] text-ink text-sm">{s.title}{awardFor(h, s, overrides) && <span className="ml-2 text-[11px] px-2 py-0.5 rounded-full bg-gold-0 text-gold-600 border border-gold-100">{awardFor(h, s, overrides)}</span>}{s.track && <span className="ml-2 text-[11px] text-ink-faint">{s.track}</span>}</div>
                               <div className="text-[12px] text-ink-soft mt-0.5">{s.members.map((m) => `${m.name}${m.campus ? ` (${m.campus}${m.year ? `, ${m.year}` : ''})` : ''}${m.github ? ` @${m.github}` : ''}`).join(' · ')}</div>
                               <div className="text-[11.5px] text-ink-faint mt-0.5">{s.why}</div>
                               <div className="text-[11.5px] mt-1 flex flex-wrap gap-2">{s.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:text-brand-500">{l.label} ↗</a>)}</div>
@@ -130,6 +164,7 @@ export default function HackathonsTab() {
                               <input value={draft[s.key] ?? overrides.awards[s.key] ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))} placeholder="Award (e.g. 1st place)" className="bg-ground border border-line rounded-lg px-2.5 py-1.5 text-ink placeholder:text-ink-soft text-xs focus:outline-none focus:border-violet-100 w-44" />
                               <button type="button" onClick={() => saveAward(s.key)} className="border border-line hover:border-line-strong text-ink-mid px-2.5 py-1.5 rounded-lg text-xs">Save</button>
                               <button type="button" onClick={() => toggleHidden(s.key)} className="text-xs text-ink-soft hover:text-ink px-2 py-1.5">{hidden ? 'Show' : 'Hide'}</button>
+                              {manual && <button type="button" onClick={() => deleteManual(s.key)} className="text-xs text-ink-soft hover:text-error-500 px-2 py-1.5">Delete</button>}
                             </div>
                           </div>
                         </div>

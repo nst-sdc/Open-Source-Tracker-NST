@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseHackathonIndex, parseProjectsPage, parseProfilePage, campusFromCollege, buildSubmissions, publicSubmissions, slugify, type HackerProfile } from './hackathons';
+import { parseHackathonIndex, parseProjectsPage, parseProfilePage, campusFromCollege, buildSubmissions, publicSubmissions, manualSubmission, parseWinners, hasAllProjectsPage, awardFor, slugify, type HackerProfile } from './hackathons';
 
 const card = (title: string, team: string, members: Array<[string, string]>, repo: string, blurb = 'Desc &#x27;here&#x27;') =>
   `<h3 class="t">${title}</h3><p class="mt-2 line-clamp-3 text-sm">${blurb}</p><div><p><span class="font-medium text-foreground">${team}</span>` +
@@ -25,6 +25,38 @@ describe('parsers', () => {
     // a title with its own colon still yields plain button labels
     const q = parseProjectsPage(card('flag-janitor: flags that clean up', 'K', [['injora', 'Injora']], 'Injora/flag-janitor'));
     expect(q[0].links.map((l) => l.label)).toEqual(['Code', 'Demo']);
+  });
+  it('reads solo-challenge cards: author, track, @handle, and the winners section', () => {
+    const all = `<nav><a href="/wispr/projects">Winners</a><a href="/wispr/projects/all">All Projects</a></nav>` +
+      `<li><h3 class="t">DeckAgent: Decks From Your Repo</h3><p class="n">Arya P D<span class="s"> · <!-- -->Builders</span></p><div><p class="h"><span><a class="x" href="/arya_pd">@<!-- -->arya_pd</a></span></p></div>` +
+      `<p class="b">DeckAgent turns a repository into a pitch deck and lets you edit every slide by voice, so a hackathon team ships the deck in minutes.</p>` +
+      `<a href="https://deckagent.vercel.app/" aria-label="DeckAgent: Decks From Your Repo: Live">Live</a><a href="https://github.com/Aryapd021/Deck_Agent" aria-label="DeckAgent: Decks From Your Repo: Code">Code</a></li>` +
+      `<h3>Developers</h3><h3>Company</h3>`;
+    expect(hasAllProjectsPage(all)).toBe(true);
+    const p = parseProjectsPage(all);
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ title: 'DeckAgent: Decks From Your Repo', track: 'Builders', members: [{ slug: 'arya_pd', name: 'Arya P D' }] });
+    expect(p[0].blurb.startsWith('DeckAgent turns a repository')).toBe(true);
+    expect(p[0].links.map((l) => l.label)).toEqual(['Live', 'Code']);
+    const winners = `<section id="winners"><ol><li><p>No-Code Track</p><p>₹1,00,000</p><h3>Hot Seat</h3><p>Anvitha PR</p></li><li><p>Builders Track</p><h3>nohandspilot</h3></li></ol></section>`;
+    expect(parseWinners(winners)).toEqual([{ title: 'Hot Seat', track: 'No-Code Track' }, { title: 'nohandspilot', track: 'Builders Track' }]);
+    expect(hasAllProjectsPage(winners)).toBe(false);
+    const h = { winners: parseWinners(winners) };
+    expect(awardFor(h, { key: 'w/hot-seat', title: 'Hot Seat' }, { awards: {} })).toBe('No-Code Track winner');
+    expect(awardFor(h, { key: 'w/hot-seat', title: 'Hot Seat' }, { awards: { 'w/hot-seat': '1st, No-Code' } })).toBe('1st, No-Code');
+    expect(awardFor(h, { key: 'w/x', title: 'Other' }, { awards: {} })).toBeUndefined();
+  });
+  it('prefers the embedded JSON list when the page carries one', () => {
+    const entry = (id: string, title: string, team: string, slug: string, code: string | null) =>
+      `{\\"id\\":\\"${id}\\",\\"title\\":\\"${title}\\",\\"team\\":\\"${team}\\",\\"members\\":[\\"${slug}\\"],\\"tracks\\":[\\"Builders\\"],\\"video\\":{\\"youtubeId\\":\\"abc\\"},\\"demo\\":null,\\"code\\":${code ? `\\"${code}\\"` : 'null'},\\"live\\":\\"https://x.app/\\",\\"blogs\\":[]}`;
+    const html = `<h3 class="t">Cast</h3><p class="x">Aryan Kumar<span> · Builders</span></p><p class="b">Cast is an open source Raycast, with sixty characters of blurb here.</p>` +
+      `<script>self.__next_f.push([1,"[${entry('11111111-1111-4111-8111-111111111111', 'Cast', 'Aryan Kumar', 'aryan_kr', 'https://github.com/Ario2006/cast-desktop.git')},${entry('22222222-2222-4222-8222-222222222222', 'Said \\u0026 Done', 'Syed Darain Qamar', 'darain24', null)}]"])</script>`;
+    const p = parseProjectsPage(html);
+    expect(p.map((x) => x.title)).toEqual(['Cast', 'Said & Done']);
+    expect(p[0]).toMatchObject({ members: [{ slug: 'aryan_kr', name: 'Aryan Kumar' }], track: 'Builders' });
+    expect(p[0].links).toEqual([{ label: 'Demo', url: 'https://youtu.be/abc' }, { label: 'Live', url: 'https://x.app/' }, { label: 'Code', url: 'https://github.com/Ario2006/cast-desktop.git' }]);
+    expect(p[0].blurb.startsWith('Cast is an open source')).toBe(true);
+    expect(p[1].links.map((l) => l.label)).toEqual(['Demo', 'Live']);
   });
   it('reads a profile: role line, github and linkedin', () => {
     const p = parseProfilePage(profileHtml('Student at Rishihood University', 'somraj112', 'somraj-nandi-1'), 'somraj', 'Somraj Nandi', '2026-12-01T00:00:00Z');
@@ -104,6 +136,19 @@ describe('publicSubmissions and slugify', () => {
     ] };
     const out = publicSubmissions(h, { hidden: ['h/a'], awards: { 'h/c': '1st place' } });
     expect(out.map((s) => [s.key, s.award ?? null])).toEqual([['h/c', '1st place'], ['h/b', null]]);
+  });
+  it('merges hand-added submissions and resolves their members on the roster', () => {
+    const roster = [{ github: 'yats0x7', name: 'Yatharth Katta', campus: 'Rishihood' as const, year: '3rd year' as const }];
+    const sub = manualSubmission('mergetober', { title: 'Cognee integrations', githubs: ['@yats0x7', 'someone-else', ''], links: [{ label: 'Code', url: 'https://github.com/x/y' }, { label: 'Demo', url: '' }] }, roster);
+    expect(sub.key).toBe('mergetober/cognee-integrations');
+    expect(sub.members).toEqual([
+      { name: 'Yatharth Katta', slug: 'github:yats0x7', role: '', campus: 'Rishihood', year: '3rd year', github: 'yats0x7', onRoster: true },
+      { name: 'someone-else', slug: 'github:someone-else', role: '', campus: null, year: undefined, github: 'someone-else', onRoster: false },
+    ]);
+    expect(sub.links).toEqual([{ label: 'Code', url: 'https://github.com/x/y' }]);
+    const h = { slug: 'mergetober', name: 'Mergetober', url: '', submissions: [] };
+    const out = publicSubmissions(h, { hidden: [], awards: { [sub.key]: 'Winner' }, manual: { mergetober: [sub] } });
+    expect(out.map((s) => [s.key, s.award])).toEqual([['mergetober/cognee-integrations', 'Winner']]);
   });
   it('slugifies titles safely', () => {
     expect(slugify('FlagGuard — Zero-Redeploy Release Safety for Flagsmith')).toBe('flagguard-zero-redeploy-release-safety-for-flagsmith');

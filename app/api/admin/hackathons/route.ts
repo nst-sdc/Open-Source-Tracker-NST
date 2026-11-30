@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { checkAdminAuth } from '@/lib/admin-auth';
 import { getStudentsKV } from '@/lib/kv-students';
-import { buildSubmissions, parseHackathonIndex, parseProfilePage, parseProjectsPage, WMD, type Hackathon } from '@/lib/hackathons';
-import { fetchHackathonIndex, fetchProfilePage, fetchProjectsPage } from '@/lib/hackathon-fetch';
-import { getHackathons, getListedProjects, getOverrides, getProfiles, putProfiles, removeHackathon, saveHackathons, saveListedProjects, setAward, setHidden, upsertHackathon } from '@/lib/kv-hackathons';
+import { buildSubmissions, hasAllProjectsPage, manualSubmission, parseHackathonIndex, parseProfilePage, parseProjectsPage, parseWinners, WMD, type Hackathon } from '@/lib/hackathons';
+import { fetchAllProjectsPage, fetchHackathonIndex, fetchProfilePage, fetchProjectsPage } from '@/lib/hackathon-fetch';
+import { addManualSubmission, getHackathons, getListedProjects, getOverrides, getProfiles, putProfiles, removeHackathon, removeManualSubmission, saveHackathons, saveListedProjects, setAward, setHidden, upsertHackathon } from '@/lib/kv-hackathons';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -30,10 +30,14 @@ export async function GET() {
  *   { action: 'award', key, award }             — set or clear an award on a submission
  *   { action: 'hide', key, hidden }             — hide or show a submission on the public page
  *   { action: 'remove', slug }                  — drop a hackathon from the list
+ *   { action: 'add', slug, title, blurb, team, githubs, links, award }
+ *                                               — a submission typed in by hand (members as GitHub logins,
+ *                                                 resolved on the roster); for hackathons with no listing
+ *   { action: 'delete', key }                   — remove a hand-added submission
  */
 export async function POST(request: Request) {
   if (!(await checkAdminAuth())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const body = (await request.json().catch(() => ({}))) as { action?: string; slug?: string; cursor?: number; key?: string; award?: string; hidden?: boolean };
+  const body = (await request.json().catch(() => ({}))) as { action?: string; slug?: string; cursor?: number; key?: string; award?: string; hidden?: boolean; title?: string; blurb?: string; team?: string; githubs?: string[]; links?: Array<{ label: string; url: string }> };
 
   if (body.action === 'discover') {
     const html = await fetchHackathonIndex();
@@ -63,10 +67,19 @@ export async function POST(request: Request) {
     if (cursor === 0) {
       const html = await fetchProjectsPage(slug);
       if (typeof html !== 'string') return NextResponse.json({ error: `Could not read ${h.url}/projects (${html === 404 ? 'not found' : 'no response'}).` }, { status: 502 });
-      const projects = parseProjectsPage(html);
+      // A winners view links to /projects/all for the full list; the winners
+      // themselves become awards unless an admin sets one.
+      const winners = parseWinners(html);
+      let listing = html;
+      if (hasAllProjectsPage(html)) {
+        const all = await fetchAllProjectsPage(slug);
+        if (typeof all === 'string') listing = all;
+      }
+      const projects = parseProjectsPage(listing);
       await saveListedProjects(slug, projects);
+      await upsertHackathon({ ...h, winners });
       const slugs = [...new Set(projects.flatMap((p) => p.members.map((m) => m.slug)))];
-      return NextResponse.json({ cursor: 1, total: slugs.length, fetched: 0, done: false, note: `${projects.length} projects, ${slugs.length} hackers to read` });
+      return NextResponse.json({ cursor: 1, total: slugs.length, fetched: 0, done: false, note: `${projects.length} projects, ${slugs.length} hackers to read${winners.length ? `, ${winners.length} winners named` : ''}` });
     }
 
     const projects = (await getListedProjects(slug)) ?? [];
@@ -98,9 +111,10 @@ export async function POST(request: Request) {
     }
 
     // Everything readable is read: build the submissions and publish.
-    const [profiles, roster] = await Promise.all([getProfiles(slugs), getStudentsKV()]);
+    const [profiles, roster, current] = await Promise.all([getProfiles(slugs), getStudentsKV(), getHackathons()]);
     const submissions = buildSubmissions(slug, projects, profiles, roster);
-    const next: Hackathon = { ...h, scannedAt: new Date().toISOString(), projectsTotal: projects.length, profilesTotal: profiles.size, submissions };
+    const stored = current.find((x) => x.slug === slug) ?? h;
+    const next: Hackathon = { ...stored, scannedAt: new Date().toISOString(), projectsTotal: projects.length, profilesTotal: profiles.size, submissions };
     await upsertHackathon(next);
     revalidatePath('/hackathons');
     return NextResponse.json({ cursor: cursor + 1, total: slugs.length, fetched: profiles.size, done: true, note: `${submissions.length} NST submissions${remaining > 0 ? ` (${remaining} profiles unreadable)` : ''}`, hackathon: next });
@@ -113,6 +127,24 @@ export async function POST(request: Request) {
   }
   if (body.action === 'hide' && body.key) {
     const o = await setHidden(body.key, Boolean(body.hidden));
+    revalidatePath('/hackathons');
+    return NextResponse.json({ ok: true, overrides: o });
+  }
+  if (body.action === 'add' && body.slug && body.title?.trim()) {
+    const slug = body.slug.trim();
+    const [list, roster, o] = await Promise.all([getHackathons(), getStudentsKV(), getOverrides()]);
+    const h = list.find((x) => x.slug === slug);
+    if (!h) return NextResponse.json({ error: 'Unknown hackathon; run Discover first.' }, { status: 404 });
+    const keys = new Set([...h.submissions, ...(o.manual?.[slug] ?? [])].map((s) => s.key));
+    const sub = manualSubmission(slug, { title: body.title, blurb: body.blurb, team: body.team, githubs: Array.isArray(body.githubs) ? body.githubs.map(String) : [], links: Array.isArray(body.links) ? body.links : [] }, roster, keys);
+    if (sub.members.length === 0) return NextResponse.json({ error: 'At least one GitHub login is needed.' }, { status: 400 });
+    let overrides = await addManualSubmission(sub);
+    if (body.award?.trim()) overrides = await setAward(sub.key, body.award);
+    revalidatePath('/hackathons');
+    return NextResponse.json({ ok: true, submission: sub, overrides });
+  }
+  if (body.action === 'delete' && body.key) {
+    const o = await removeManualSubmission(body.key);
     revalidatePath('/hackathons');
     return NextResponse.json({ ok: true, overrides: o });
   }

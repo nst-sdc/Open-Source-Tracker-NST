@@ -30,4 +30,6 @@ async function page(path: string, timeoutMs = 30_000): Promise<string | null | 4
 
 export const fetchHackathonIndex = () => page('/hackathons', 45_000);
 export const fetchProjectsPage = (slug: string) => page(`/hackathons/${encodeURIComponent(slug)}/projects`, 90_000);
+/** Solo challenges show winners at /projects and the full list at /projects/all. */
+export const fetchAllProjectsPage = (slug: string) => page(`/hackathons/${encodeURIComponent(slug)}/projects/all`, 90_000);
 export const fetchProfilePage = (slug: string) => page(`/${slug.split('/').map(encodeURIComponent).join('/')}`);
