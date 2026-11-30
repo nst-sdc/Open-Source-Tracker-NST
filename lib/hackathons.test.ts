@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseHackathonIndex, parseProjectsPage, parseProfilePage, campusFromCollege, buildSubmissions, publicSubmissions, manualSubmission, parseWinners, hasAllProjectsPage, parseListingTitle, awardFor, slugify, type HackerProfile } from './hackathons';
+import { parseHackathonIndex, parseProjectsPage, parseProfilePage, campusFromCollege, buildSubmissions, publicSubmissions, manualSubmission, parseWinners, hasAllProjectsPage, parseListingTitle, awardFor, mappedMember, memberKey, slugify, type HackerProfile } from './hackathons';
 
 const card = (title: string, team: string, members: Array<[string, string]>, repo: string, blurb = 'Desc &#x27;here&#x27;') =>
   `<h3 class="t">${title}</h3><p class="mt-2 line-clamp-3 text-sm">${blurb}</p><div><p><span class="font-medium text-foreground">${team}</span>` +
@@ -155,6 +155,14 @@ describe('publicSubmissions and slugify', () => {
     const h = { slug: 'mergetober', name: 'Mergetober', url: '', submissions: [] };
     const out = publicSubmissions(h, { hidden: [], awards: { [sub.key]: 'Winner' }, manual: { mergetober: [sub] } });
     expect(out.map((s) => [s.key, s.award])).toEqual([['mergetober/cognee-integrations', 'Winner']]);
+  });
+  it('applies an admin member mapping on the public page', () => {
+    const member = { name: 'Shresth', slug: 'shresth', role: 'Student at Rishihood University', campus: 'Rishihood' as const, onRoster: false };
+    const sub = { key: 'wispr/mailmind', hackathon: 'wispr', title: 'MailMind', blurb: '', team: '', members: [member], links: [], why: '' };
+    const mapped = mappedMember(member, { github: 'Shresth-14', name: 'Shresth Juyal', campus: 'Rishihood', year: '2nd year' });
+    expect(mapped).toMatchObject({ name: 'Shresth Juyal', github: 'Shresth-14', year: '2nd year', onRoster: true, slug: 'shresth' });
+    const out = publicSubmissions({ slug: 'wispr', name: 'W', url: '', submissions: [sub] }, { hidden: [], awards: {}, members: { [memberKey(sub.key, 'shresth')]: mapped } });
+    expect(out[0].members[0].github).toBe('Shresth-14');
   });
   it('slugifies titles safely', () => {
     expect(slugify('FlagGuard — Zero-Redeploy Release Safety for Flagsmith')).toBe('flagguard-zero-redeploy-release-safety-for-flagsmith');

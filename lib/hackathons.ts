@@ -96,6 +96,17 @@ export interface HackathonOverrides {
   /** Submissions an admin added by hand, for hackathons with no project
    *  listing (Mergetober is a month of PRs, not a gallery). Keyed by hackathon slug. */
   manual?: Record<string, Submission[]>;
+  /** Members an admin mapped to a roster login by hand (a profile with no
+   *  GitHub link and a name the roster spells differently). Keyed by
+   *  `<submission key>|<member slug>`, holding the resolved member. */
+  members?: Record<string, SubmissionMember>;
+}
+
+export const memberKey = (submissionKey: string, slug: string) => `${submissionKey}|${slug}`;
+
+/** A member resolved to a roster student, for the admin mapping. Pure. */
+export function mappedMember(member: SubmissionMember, student: Pick<Student, 'github' | 'name' | 'campus' | 'year'>): SubmissionMember {
+  return { ...member, name: student.name || member.name, github: student.github, campus: student.campus ?? member.campus, year: student.year, onRoster: true };
 }
 
 const decode = (s: string) =>
@@ -314,7 +325,7 @@ export function buildSubmissions(
   return out;
 }
 
-export const EMPTY_OVERRIDES: HackathonOverrides = { hidden: [], awards: {}, manual: {} };
+export const EMPTY_OVERRIDES: HackathonOverrides = { hidden: [], awards: {}, manual: {}, members: {} };
 
 /** The award a submission carries: what an admin set, else the listing's judges' pick for that title. Pure. */
 export function awardFor(h: Pick<Hackathon, 'winners'>, s: Pick<Submission, 'key' | 'title'>, o: Pick<HackathonOverrides, 'awards'>): string | undefined {
@@ -328,7 +339,11 @@ export function publicSubmissions(h: Hackathon, o: HackathonOverrides): Array<Su
   const hidden = new Set(o.hidden);
   return [...h.submissions, ...(o.manual?.[h.slug] ?? [])]
     .filter((s) => !hidden.has(s.key))
-    .map((s) => { const award = awardFor(h, s, o); return { ...s, ...(award ? { award } : {}) }; })
+    .map((s) => {
+      const award = awardFor(h, s, o);
+      const members = s.members.map((m) => o.members?.[memberKey(s.key, m.slug)] ?? m);
+      return { ...s, members, ...(award ? { award } : {}) };
+    })
     .sort((a, b) => Number(Boolean(b.award)) - Number(Boolean(a.award)) || a.title.localeCompare(b.title));
 }
 

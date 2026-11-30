@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { checkAdminAuth } from '@/lib/admin-auth';
 import { getStudentsKV } from '@/lib/kv-students';
-import { buildSubmissions, hasAllProjectsPage, manualSubmission, parseHackathonIndex, parseListingTitle, parseProfilePage, parseProjectsPage, parseWinners, WMD, type Hackathon } from '@/lib/hackathons';
+import { buildSubmissions, hasAllProjectsPage, manualSubmission, mappedMember, parseHackathonIndex, parseListingTitle, parseProfilePage, parseProjectsPage, parseWinners, WMD, type Hackathon } from '@/lib/hackathons';
 import { fetchAllProjectsPage, fetchHackathonIndex, fetchProfilePage, fetchProjectsPage } from '@/lib/hackathon-fetch';
-import { addManualSubmission, getHackathons, getListedProjects, getOverrides, getProfiles, putProfiles, removeHackathon, removeManualSubmission, saveHackathons, saveListedProjects, setAward, setHidden, upsertHackathon } from '@/lib/kv-hackathons';
+import { addManualSubmission, getHackathons, getListedProjects, getOverrides, getProfiles, putProfiles, removeHackathon, removeManualSubmission, saveHackathons, saveListedProjects, setAward, setHidden, setMemberMapping, upsertHackathon } from '@/lib/kv-hackathons';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -34,10 +34,11 @@ export async function GET() {
  *                                               — a submission typed in by hand (members as GitHub logins,
  *                                                 resolved on the roster); for hackathons with no listing
  *   { action: 'delete', key }                   — remove a hand-added submission
+ *   { action: 'map', key, slug, github }        — tie a member of a submission to a roster login ('' clears)
  */
 export async function POST(request: Request) {
   if (!(await checkAdminAuth())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const body = (await request.json().catch(() => ({}))) as { action?: string; slug?: string; cursor?: number; key?: string; award?: string; hidden?: boolean; title?: string; blurb?: string; team?: string; githubs?: string[]; links?: Array<{ label: string; url: string }> };
+  const body = (await request.json().catch(() => ({}))) as { action?: string; slug?: string; cursor?: number; key?: string; award?: string; hidden?: boolean; title?: string; blurb?: string; team?: string; githubs?: string[]; links?: Array<{ label: string; url: string }>; github?: string };
 
   if (body.action === 'discover') {
     const html = await fetchHackathonIndex();
@@ -144,6 +145,23 @@ export async function POST(request: Request) {
     if (body.award?.trim()) overrides = await setAward(sub.key, body.award);
     revalidatePath('/hackathons');
     return NextResponse.json({ ok: true, submission: sub, overrides });
+  }
+  if (body.action === 'map' && body.key && body.slug) {
+    const github = String(body.github ?? '').trim().replace(/^@/, '');
+    if (!github) {
+      const o = await setMemberMapping(body.key, body.slug, null);
+      revalidatePath('/hackathons');
+      return NextResponse.json({ ok: true, overrides: o });
+    }
+    const [list, roster, o] = await Promise.all([getHackathons(), getStudentsKV(), getOverrides()]);
+    const student = roster.find((s) => s.github.toLowerCase() === github.toLowerCase());
+    if (!student) return NextResponse.json({ error: `@${github} is not on the roster. Add them under Students first.` }, { status: 404 });
+    const sub = [...list.flatMap((h) => h.submissions), ...Object.values(o.manual ?? {}).flat()].find((s) => s.key === body.key);
+    const member = sub?.members.find((m) => m.slug === body.slug);
+    if (!member) return NextResponse.json({ error: 'No such member on that submission.' }, { status: 404 });
+    const next = await setMemberMapping(body.key, body.slug, mappedMember(member, student));
+    revalidatePath('/hackathons');
+    return NextResponse.json({ ok: true, overrides: next });
   }
   if (body.action === 'delete' && body.key) {
     const o = await removeManualSubmission(body.key);

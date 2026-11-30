@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { awardFor, type Hackathon, type HackathonOverrides } from '@/lib/hackathons';
+import { awardFor, memberKey, type Hackathon, type HackathonOverrides } from '@/lib/hackathons';
 
 /**
  * Hackathons: NST submissions to WeMakeDevs hackathons. Discover reads the
@@ -78,6 +78,11 @@ export default function HackathonsTab() {
       setAddForm(null);
       setOpen(addForm.slug);
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not add'); }
+  }
+  async function mapMember(key: string, slug: string, current?: string) {
+    const github = window.prompt('GitHub login on the roster for this member (empty to clear the mapping):', current ?? '');
+    if (github === null) return;
+    try { const d = await post({ action: 'map', key, slug, github }); setOverrides(d.overrides); } catch (e) { setError(e instanceof Error ? e.message : 'Could not map'); }
   }
   async function deleteManual(key: string) {
     try { const d = await post({ action: 'delete', key }); setOverrides(d.overrides); } catch (e) { setError(e instanceof Error ? e.message : 'Could not delete'); }
@@ -163,7 +168,18 @@ export default function HackathonsTab() {
                           <div className="flex flex-wrap items-start gap-3">
                             <div className="flex-1 min-w-[240px]">
                               <div className="font-[600] text-ink text-sm">{s.title}{awardFor(h, s, overrides) && <span className="ml-2 text-[11px] px-2 py-0.5 rounded-full bg-gold-0 text-gold-600 border border-gold-100">{awardFor(h, s, overrides)}</span>}{s.track && <span className="ml-2 text-[11px] text-ink-faint">{s.track}</span>}</div>
-                              <div className="text-[12px] text-ink-soft mt-0.5">{s.members.map((m) => `${m.name}${m.campus ? ` (${m.campus}${m.year ? `, ${m.year}` : ''})` : ''}${m.github ? ` @${m.github}` : ''}`).join(' · ')}</div>
+                              <div className="text-[12px] text-ink-soft mt-0.5">
+                                {s.members.map((m0, i) => {
+                                  const m = overrides.members?.[memberKey(s.key, m0.slug)] ?? m0;
+                                  return (
+                                    <span key={m.slug}>
+                                      {i > 0 && ' · '}
+                                      {m.name}{m.campus ? ` (${m.campus}${m.year ? `, ${m.year}` : ''})` : ''}{m.github ? ` @${m.github}` : ''}
+                                      {!manual && <button type="button" onClick={() => mapMember(s.key, m0.slug, m.onRoster ? m.github : '')} className="ml-1 text-[11px] text-brand-600 hover:text-brand-500" title="Tie this member to a roster login">{m.onRoster ? 'remap' : 'map'}</button>}
+                                    </span>
+                                  );
+                                })}
+                              </div>
                               <div className="text-[11.5px] text-ink-faint mt-0.5">{s.why}</div>
                               <div className="text-[11.5px] mt-1 flex flex-wrap gap-2">{s.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:text-brand-500">{l.label} ↗</a>)}</div>
                             </div>
