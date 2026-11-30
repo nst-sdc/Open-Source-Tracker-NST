@@ -43,6 +43,10 @@ function runLocal(store: LocalStore, [op, key, ...args]: string[], nowMs: number
       const hash = (store[key] ?? {}) as LocalHash;
       return args[0] in hash ? String(hash[args[0]]) : null;
     }
+    case 'HMGET': {
+      const hash = (store[key] ?? {}) as LocalHash;
+      return args.map((f) => (f in hash ? String(hash[f]) : null));
+    }
     case 'HDEL': {
       const hash = (store[key] ?? {}) as LocalHash;
       let removed = 0;

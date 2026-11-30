@@ -1,0 +1,127 @@
+import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { checkAdminAuth } from '@/lib/admin-auth';
+import { getStudentsKV } from '@/lib/kv-students';
+import { buildSubmissions, parseHackathonIndex, parseProfilePage, parseProjectsPage, WMD, type Hackathon } from '@/lib/hackathons';
+import { fetchHackathonIndex, fetchProfilePage, fetchProjectsPage } from '@/lib/hackathon-fetch';
+import { getHackathons, getListedProjects, getOverrides, getProfiles, putProfiles, removeHackathon, saveHackathons, saveListedProjects, setAward, setHidden, upsertHackathon } from '@/lib/kv-hackathons';
+
+export const dynamic = 'force-dynamic';
+export const maxDuration = 120;
+
+/** Profile pages fetched per scan step; three at a time with retries, so the site is not hammered. */
+const PROFILES_PER_STEP = 30;
+/** A hacker's profile is read again after this long, in case they updated their college. */
+const PROFILE_TTL_MS = 60 * 24 * 60 * 60 * 1000;
+
+/** GET /api/admin/hackathons — every hackathon with its submissions, plus the overrides. */
+export async function GET() {
+  if (!(await checkAdminAuth())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const [hackathons, overrides] = await Promise.all([getHackathons(), getOverrides()]);
+  return NextResponse.json({ hackathons, overrides });
+}
+
+/**
+ * POST /api/admin/hackathons
+ *   { action: 'discover' }                      — read the WeMakeDevs index; add hackathons not listed yet
+ *   { action: 'scan', slug, cursor }            — one step: cursor 0 reads the projects page, later steps
+ *                                                 read up to PROFILES_PER_STEP member profiles; the last
+ *                                                 step builds the submissions. Returns { cursor, total, done }.
+ *   { action: 'award', key, award }             — set or clear an award on a submission
+ *   { action: 'hide', key, hidden }             — hide or show a submission on the public page
+ *   { action: 'remove', slug }                  — drop a hackathon from the list
+ */
+export async function POST(request: Request) {
+  if (!(await checkAdminAuth())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const body = (await request.json().catch(() => ({}))) as { action?: string; slug?: string; cursor?: number; key?: string; award?: string; hidden?: boolean };
+
+  if (body.action === 'discover') {
+    const html = await fetchHackathonIndex();
+    if (typeof html !== 'string') return NextResponse.json({ error: 'Could not read the WeMakeDevs hackathons page.' }, { status: 502 });
+    const found = parseHackathonIndex(html);
+    const list = await getHackathons();
+    const known = new Map(list.map((h) => [h.slug, h]));
+    const added = found.filter((f) => !known.has(f.slug));
+    // Names and dates follow the index; a hackathon first created by a scan carries its slug as the name until here.
+    for (const f of found) {
+      const h = known.get(f.slug);
+      if (h) Object.assign(h, { name: f.name, ...(f.when ? { when: f.when } : {}) });
+    }
+    for (const f of added) list.push({ ...f, url: `${WMD}/hackathons/${f.slug}`, submissions: [] });
+    await saveHackathons(list);
+    revalidatePath('/hackathons');
+    return NextResponse.json({ found: found.length, added: added.map((a) => a.slug), hackathons: list });
+  }
+
+  if (body.action === 'scan') {
+    const slug = (body.slug ?? '').trim();
+    if (!/^[a-z0-9-]+$/.test(slug)) return NextResponse.json({ error: 'Bad slug' }, { status: 400 });
+    const cursor = Math.max(0, Number(body.cursor ?? 0) || 0);
+    const list = await getHackathons();
+    const h: Hackathon = list.find((x) => x.slug === slug) ?? { slug, name: slug, url: `${WMD}/hackathons/${slug}`, submissions: [] };
+
+    if (cursor === 0) {
+      const html = await fetchProjectsPage(slug);
+      if (typeof html !== 'string') return NextResponse.json({ error: `Could not read ${h.url}/projects (${html === 404 ? 'not found' : 'no response'}).` }, { status: 502 });
+      const projects = parseProjectsPage(html);
+      await saveListedProjects(slug, projects);
+      const slugs = [...new Set(projects.flatMap((p) => p.members.map((m) => m.slug)))];
+      return NextResponse.json({ cursor: 1, total: slugs.length, fetched: 0, done: false, note: `${projects.length} projects, ${slugs.length} hackers to read` });
+    }
+
+    const projects = (await getListedProjects(slug)) ?? [];
+    const slugs = [...new Set(projects.flatMap((p) => p.members.map((m) => m.slug)))];
+    const have = await getProfiles(slugs);
+    const stale = Date.now() - PROFILE_TTL_MS;
+    const todo = slugs.filter((s) => {
+      const p = have.get(s);
+      return !p || Date.parse(p.fetchedAt) < stale;
+    });
+    const batch = todo.slice(0, PROFILES_PER_STEP);
+    const nameOf = new Map(projects.flatMap((p) => p.members.map((m) => [m.slug, m.name] as const)));
+    const fetched = [];
+    for (let i = 0; i < batch.length; i += 3) {
+      const part = await Promise.all(
+        batch.slice(i, i + 3).map(async (s) => {
+          const html = await fetchProfilePage(s);
+          if (html === 404) return parseProfilePage('', s, nameOf.get(s) ?? s);
+          if (typeof html !== 'string') return null;
+          return parseProfilePage(html, s, nameOf.get(s) ?? s);
+        }),
+      );
+      for (const p of part) if (p) fetched.push(p.role || p.github.length ? p : { ...p, role: html404Note(p.role) });
+    }
+    await putProfiles(fetched);
+    const remaining = todo.length - fetched.length;
+    if (remaining > 0 && fetched.length > 0) {
+      return NextResponse.json({ cursor: cursor + 1, total: slugs.length, fetched: slugs.length - remaining, done: false, note: `${remaining} hackers left` });
+    }
+
+    // Everything readable is read: build the submissions and publish.
+    const [profiles, roster] = await Promise.all([getProfiles(slugs), getStudentsKV()]);
+    const submissions = buildSubmissions(slug, projects, profiles, roster);
+    const next: Hackathon = { ...h, scannedAt: new Date().toISOString(), projectsTotal: projects.length, profilesTotal: profiles.size, submissions };
+    await upsertHackathon(next);
+    revalidatePath('/hackathons');
+    return NextResponse.json({ cursor: cursor + 1, total: slugs.length, fetched: profiles.size, done: true, note: `${submissions.length} NST submissions${remaining > 0 ? ` (${remaining} profiles unreadable)` : ''}`, hackathon: next });
+  }
+
+  if (body.action === 'award' && body.key) {
+    const o = await setAward(body.key, String(body.award ?? ''));
+    revalidatePath('/hackathons');
+    return NextResponse.json({ ok: true, overrides: o });
+  }
+  if (body.action === 'hide' && body.key) {
+    const o = await setHidden(body.key, Boolean(body.hidden));
+    revalidatePath('/hackathons');
+    return NextResponse.json({ ok: true, overrides: o });
+  }
+  if (body.action === 'remove' && body.slug) {
+    await removeHackathon(body.slug);
+    revalidatePath('/hackathons');
+    return NextResponse.json({ ok: true });
+  }
+  return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
+}
+
+const html404Note = (role: string) => role || '';
