@@ -70,7 +70,7 @@ export default async function HackathonsPage() {
                   {h.projectsTotal ? ` of ${h.projectsTotal.toLocaleString('en-IN')} on the listing` : ''}
                 </p>
               </div>
-              <a href={`${h.url}/projects`} target="_blank" rel="noopener noreferrer" className="text-sm text-brand-600 hover:text-brand-500 underline underline-offset-2">All projects on WeMakeDevs ↗</a>
+              <a href={h.projectsTotal ? `${h.url}/projects` : h.url} target="_blank" rel="noopener noreferrer" className="text-sm text-brand-600 hover:text-brand-500 underline underline-offset-2">{h.projectsTotal ? 'All projects on WeMakeDevs ↗' : 'On WeMakeDevs ↗'}</a>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {h.submissions.map((s) => (

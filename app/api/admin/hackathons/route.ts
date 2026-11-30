@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { checkAdminAuth } from '@/lib/admin-auth';
 import { getStudentsKV } from '@/lib/kv-students';
-import { buildSubmissions, hasAllProjectsPage, manualSubmission, parseHackathonIndex, parseProfilePage, parseProjectsPage, parseWinners, WMD, type Hackathon } from '@/lib/hackathons';
+import { buildSubmissions, hasAllProjectsPage, manualSubmission, parseHackathonIndex, parseListingTitle, parseProfilePage, parseProjectsPage, parseWinners, WMD, type Hackathon } from '@/lib/hackathons';
 import { fetchAllProjectsPage, fetchHackathonIndex, fetchProfilePage, fetchProjectsPage } from '@/lib/hackathon-fetch';
 import { addManualSubmission, getHackathons, getListedProjects, getOverrides, getProfiles, putProfiles, removeHackathon, removeManualSubmission, saveHackathons, saveListedProjects, setAward, setHidden, upsertHackathon } from '@/lib/kv-hackathons';
 
@@ -77,7 +77,9 @@ export async function POST(request: Request) {
       }
       const projects = parseProjectsPage(listing);
       await saveListedProjects(slug, projects);
-      await upsertHackathon({ ...h, winners });
+      // A hackathon the index does not list (the Wispr challenge) is named from its own page.
+      const name = h.name === slug ? (parseListingTitle(html) ?? h.name) : h.name;
+      await upsertHackathon({ ...h, name, winners });
       const slugs = [...new Set(projects.flatMap((p) => p.members.map((m) => m.slug)))];
       return NextResponse.json({ cursor: 1, total: slugs.length, fetched: 0, done: false, note: `${projects.length} projects, ${slugs.length} hackers to read${winners.length ? `, ${winners.length} winners named` : ''}` });
     }

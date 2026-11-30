@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseHackathonIndex, parseProjectsPage, parseProfilePage, campusFromCollege, buildSubmissions, publicSubmissions, manualSubmission, parseWinners, hasAllProjectsPage, awardFor, slugify, type HackerProfile } from './hackathons';
+import { parseHackathonIndex, parseProjectsPage, parseProfilePage, campusFromCollege, buildSubmissions, publicSubmissions, manualSubmission, parseWinners, hasAllProjectsPage, parseListingTitle, awardFor, slugify, type HackerProfile } from './hackathons';
 
 const card = (title: string, team: string, members: Array<[string, string]>, repo: string, blurb = 'Desc &#x27;here&#x27;') =>
   `<h3 class="t">${title}</h3><p class="mt-2 line-clamp-3 text-sm">${blurb}</p><div><p><span class="font-medium text-foreground">${team}</span>` +
@@ -57,6 +57,12 @@ describe('parsers', () => {
     expect(p[0].links).toEqual([{ label: 'Demo', url: 'https://youtu.be/abc' }, { label: 'Live', url: 'https://x.app/' }, { label: 'Code', url: 'https://github.com/Ario2006/cast-desktop.git' }]);
     expect(p[0].blurb.startsWith('Cast is an open source')).toBe(true);
     expect(p[1].links.map((l) => l.label)).toEqual(['Demo', 'Live']);
+  });
+  it('names a hackathon from its listing page title', () => {
+    expect(parseListingTitle('<title>Winners | No Hands: The Wispr Challenge | WeMakeDevs x Wispr Flow</title>')).toBe('No Hands: The Wispr Challenge');
+    expect(parseListingTitle('<title>Projects | Toggle Wars | WeMakeDevs</title>')).toBe('Toggle Wars');
+    expect(parseListingTitle('<title>WeMakeDevs</title>')).toBeNull();
+    expect(parseListingTitle('<html></html>')).toBeNull();
   });
   it('reads a profile: role line, github and linkedin', () => {
     const p = parseProfilePage(profileHtml('Student at Rishihood University', 'somraj112', 'somraj-nandi-1'), 'somraj', 'Somraj Nandi', '2026-12-01T00:00:00Z');

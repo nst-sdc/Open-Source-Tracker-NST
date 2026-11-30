@@ -100,7 +100,8 @@ export interface HackathonOverrides {
 
 const decode = (s: string) =>
   s.replace(/&#x27;/g, "'").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
-const text = (s: string) => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+/** Tag-stripped, entity-decoded, markdown emphasis markers dropped (blurbs are pasted markdown). */
+const text = (s: string) => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\*{1,2}([^*]*)\*{1,2}/g, '$1').replace(/\s+/g, ' ').trim();
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'project';
@@ -188,6 +189,15 @@ export function parseEmbeddedProjects(html: string): ListedProject[] {
     out.push({ title: decode(e.title).trim(), blurb: '', team: '', members, links, ...(e.tracks?.[0] ? { track: e.tracks[0] } : {}) });
   }
   return out;
+}
+
+/** The hackathon's name from a listing page's <title>: "Winners | No Hands: The Wispr Challenge | WeMakeDevs x Wispr Flow" → "No Hands: The Wispr Challenge". Pure. */
+export function parseListingTitle(html: string): string | null {
+  const m = html.match(/<title>([^<]*)<\/title>/);
+  if (!m) return null;
+  const generic = /^(winners|all projects|projects|wemakedevs.*)$/i;
+  const name = decode(m[1]).split(/\s*[|–-]\s+/).map((s) => s.trim()).find((s) => s && !generic.test(s));
+  return name ? name.slice(0, 80) : null;
 }
 
 /** True when the projects page is a winners view with an "All Projects" tab elsewhere. Pure. */
