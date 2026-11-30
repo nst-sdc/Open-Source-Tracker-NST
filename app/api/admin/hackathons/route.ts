@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { checkAdminAuth } from '@/lib/admin-auth';
 import { getStudentsKV } from '@/lib/kv-students';
-import { buildSubmissions, hasAllProjectsPage, manualSubmission, mappedMember, parseHackathonIndex, parseListingTitle, parseProfilePage, parseProjectsPage, parseWinners, WMD, type Hackathon } from '@/lib/hackathons';
+import { buildSubmissions, hasAllProjectsPage, manualSubmission, mappedMember, parseHackathonIndex, parseListingTitle, parseProfilePage, parseProjectsPage, parseWinners, PROFILE_VERSION, WMD, type Hackathon } from '@/lib/hackathons';
 import { fetchAllProjectsPage, fetchHackathonIndex, fetchProfilePage, fetchProjectsPage } from '@/lib/hackathon-fetch';
 import { addManualSubmission, getHackathons, getListedProjects, getOverrides, getProfiles, putProfiles, removeHackathon, removeManualSubmission, saveHackathons, saveListedProjects, setAward, setHidden, setMemberMapping, upsertHackathon } from '@/lib/kv-hackathons';
 
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
     const stale = Date.now() - PROFILE_TTL_MS;
     const todo = slugs.filter((s) => {
       const p = have.get(s);
-      return !p || Date.parse(p.fetchedAt) < stale;
+      return !p || (p.v ?? 1) < PROFILE_VERSION || Date.parse(p.fetchedAt) < stale;
     });
     const batch = todo.slice(0, PROFILES_PER_STEP);
     const nameOf = new Map(projects.flatMap((p) => p.members.map((m) => [m.slug, m.name] as const)));

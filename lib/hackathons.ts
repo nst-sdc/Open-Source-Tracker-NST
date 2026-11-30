@@ -42,14 +42,19 @@ export interface Winner {
   track: string;
 }
 
+/** Bump when parseProfilePage learns something new; older cached profiles are read again. */
+export const PROFILE_VERSION = 2;
+
 export interface HackerProfile {
   slug: string;
+  /** From the profile page's heading; the listing's spelling until the page is read. */
   name: string;
   /** "Student at Rishihood University", "SWE at …"; '' when unknown; '(profile not found)' for a 404. */
   role: string;
   github: string[];
   linkedin: string[];
   fetchedAt: string;
+  v?: number;
 }
 
 export interface SubmissionMember {
@@ -193,11 +198,12 @@ export function parseEmbeddedProjects(html: string): ListedProject[] {
     }
     if (!e.title || !e.id || seen.has(e.id)) continue;
     seen.add(e.id);
-    const author = (e.team ?? '').trim();
-    const members = (e.members ?? []).filter((s) => typeof s === 'string' && s).map((slug, i) => ({ slug, name: i === 0 && author ? author : slug }));
+    // `team` is the author on a solo challenge and the team name otherwise;
+    // member names come from their profile pages, so here each is its handle.
+    const members = (e.members ?? []).filter((s) => typeof s === 'string' && s).map((slug) => ({ slug, name: slug }));
     const demo = e.demo ?? (e.video?.youtubeId ? `https://youtu.be/${e.video.youtubeId}` : e.video?.url ?? null);
     const links = [demo ? { label: 'Demo', url: demo } : null, e.live ? { label: 'Live', url: e.live } : null, e.code ? { label: 'Code', url: e.code } : null].filter((l): l is { label: string; url: string } => Boolean(l));
-    out.push({ title: decode(e.title).trim(), blurb: '', team: '', members, links, ...(e.tracks?.[0] ? { track: e.tracks[0] } : {}) });
+    out.push({ title: decode(e.title).trim(), blurb: '', team: (e.team ?? '').trim(), members, links, ...(e.tracks?.[0] ? { track: e.tracks[0] } : {}) });
   }
   return out;
 }
@@ -233,9 +239,11 @@ export function parseWinners(html: string): Winner[] {
 export function parseProfilePage(html: string, slug: string, name: string, nowIso = new Date().toISOString()): HackerProfile {
   const t = text(html);
   const m = t.match(/Joined [A-Z][a-z]{2} \d{4} (.{0,160}?)(?: India| Elsewhere| Projects| USA| Bangladesh|$)/);
+  const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+  const pageName = h1 ? text(h1[1]) : '';
   const github = [...new Set([...html.matchAll(/github\.com\/([A-Za-z0-9-]+)"/g)].map((x) => x[1]))];
   const linkedin = [...new Set([...html.matchAll(/linkedin\.com\/in\/[A-Za-z0-9_%-]+/g)].map((x) => `https://www.${x[0]}`))];
-  return { slug, name, role: m ? m[1].trim() : '', github, linkedin, fetchedAt: nowIso };
+  return { slug, name: pageName || name, role: m ? m[1].trim() : '', github, linkedin, fetchedAt: nowIso, v: PROFILE_VERSION };
 }
 
 /**
@@ -291,12 +299,14 @@ export function buildSubmissions(
     const why: string[] = [];
     for (const m of p.members) {
       const prof = profiles.get(m.slug);
-      const member: SubmissionMember = { name: m.name, slug: m.slug, role: prof?.role ?? '', campus: null, onRoster: false };
+      // The profile page's heading is the person's own spelling; a listing may only have the handle.
+      const name = prof?.name && prof.name !== prof.slug ? prof.name : m.name;
+      const member: SubmissionMember = { name, slug: m.slug, role: prof?.role ?? '', campus: null, onRoster: false };
       if (prof?.linkedin[0]) member.linkedin = prof.linkedin[0];
       const logins = [...(prof?.github ?? []), ...owners.filter((o) => norm(byLogin.get(o.toLowerCase())?.name ?? '') === norm(m.name) || p.members.length === 1)];
       let hit = logins.map((l) => byLogin.get(l.toLowerCase())).find(Boolean);
       if (!hit) {
-        const sameName = byName.get(norm(m.name)) ?? [];
+        const sameName = byName.get(norm(name)) ?? [];
         const campus = campusFromCollege(member.role);
         if (sameName.length === 1 && campus && (campus === 'NST' || sameName[0].campus === campus)) hit = sameName[0];
       }
@@ -305,13 +315,13 @@ export function buildSubmissions(
         member.onRoster = true;
         member.campus = hit.campus ?? campusFromCollege(member.role);
         member.year = hit.year;
-        why.push(`${m.name}: @${hit.github} is on the roster`);
+        why.push(`${name}: @${hit.github} is on the roster`);
       } else {
         const campus = campusFromCollege(member.role);
         if (campus) {
           member.campus = campus;
           if (prof?.github[0]) member.github = prof.github[0];
-          why.push(`${m.name}: "${member.role}"`);
+          why.push(`${name}: "${member.role}"`);
         } else if (prof?.github[0]) member.github = prof.github[0];
       }
       members.push(member);

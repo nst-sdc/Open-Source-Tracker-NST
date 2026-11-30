@@ -53,7 +53,7 @@ describe('parsers', () => {
       `<script>self.__next_f.push([1,"[${entry('11111111-1111-4111-8111-111111111111', 'Cast', 'Aryan Kumar', 'aryan_kr', 'https://github.com/Ario2006/cast-desktop.git')},${entry('22222222-2222-4222-8222-222222222222', 'Said \\u0026 Done', 'Syed Darain Qamar', 'darain24', null)}]"])</script>`;
     const p = parseProjectsPage(html);
     expect(p.map((x) => x.title)).toEqual(['Cast', 'Said & Done']);
-    expect(p[0]).toMatchObject({ members: [{ slug: 'aryan_kr', name: 'Aryan Kumar' }], track: 'Builders' });
+    expect(p[0]).toMatchObject({ team: 'Aryan Kumar', members: [{ slug: 'aryan_kr', name: 'aryan_kr' }], track: 'Builders' });
     expect(p[0].links).toEqual([{ label: 'Demo', url: 'https://youtu.be/abc' }, { label: 'Live', url: 'https://x.app/' }, { label: 'Code', url: 'https://github.com/Ario2006/cast-desktop.git' }]);
     expect(p[0].blurb.startsWith('Cast is an open source')).toBe(true);
     expect(p[1].links.map((l) => l.label)).toEqual(['Demo', 'Live']);
@@ -66,8 +66,10 @@ describe('parsers', () => {
   });
   it('reads a profile: role line, github and linkedin', () => {
     const p = parseProfilePage(profileHtml('Student at Rishihood University', 'somraj112', 'somraj-nandi-1'), 'somraj', 'Somraj Nandi', '2026-12-01T00:00:00Z');
-    expect(p).toEqual({ slug: 'somraj', name: 'Somraj Nandi', role: 'Student at Rishihood University', github: ['somraj112'], linkedin: ['https://www.linkedin.com/in/somraj-nandi-1'], fetchedAt: '2026-12-01T00:00:00Z' });
+    expect(p).toEqual({ slug: 'somraj', name: 'Somraj Nandi', role: 'Student at Rishihood University', github: ['somraj112'], linkedin: ['https://www.linkedin.com/in/somraj-nandi-1'], fetchedAt: '2026-12-01T00:00:00Z', v: 2 });
     expect(parseProfilePage('', 'gone', 'Gone').role).toBe('');
+    // the page's own heading wins over the listing's spelling of the name
+    expect(parseProfilePage('<h1 class="x">Abhigya Sachdeva</h1> Joined Oct 2026 Student at Rishihood University India', 'spid3y', 'spid3y').name).toBe('Abhigya Sachdeva');
   });
 });
 
@@ -118,6 +120,13 @@ describe('buildSubmissions', () => {
     expect(subs[1].members[0]).toMatchObject({ name: 'Krishna .', campus: 'Rishihood', onRoster: false });
     expect(subs[1].members[1]).toMatchObject({ github: 'WizardCarp85', onRoster: true, year: '3rd year' });
     expect(subs[1].why).toContain('@WizardCarp85');
+  });
+  it('takes a member\'s name from their profile when the listing only has the handle', () => {
+    const roster = [{ github: 'ABHIGYA0205', name: 'Abhigya Sachdeva', campus: 'Rishihood' as const, year: '3rd year' as const }];
+    const projects = [{ title: 'BizOwl', blurb: '', team: 'Room_Mates', members: [{ slug: 'spid3y', name: 'spid3y' }], links: [] }];
+    const profiles = new Map([['spid3y', prof('spid3y', 'Abhigya Sachdeva', 'Student at Rishihood University')]]);
+    const subs = buildSubmissions('switch', projects, profiles, roster);
+    expect(subs[0].members[0]).toMatchObject({ name: 'Abhigya Sachdeva', github: 'ABHIGYA0205', onRoster: true });
   });
   it('never matches on a shared name alone', () => {
     const projects = parseProjectsPage(card('Flagtrail', 'A', [['e4', 'Ayush Kumar']], 'Ayush-e4/flagtrail'));
