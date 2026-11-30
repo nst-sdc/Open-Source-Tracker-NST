@@ -22,6 +22,7 @@ export default function HackathonsTab() {
   const [open, setOpen] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [reload, setReload] = useState(0);
+  const [slugInput, setSlugInput] = useState('');
 
   useEffect(() => {
     fetch('/api/admin/hackathons').then((r) => r.json()).then((d) => { setHackathons(d.hackathons ?? []); setOverrides(d.overrides ?? { hidden: [], awards: {}, manual: {} }); }).catch(() => setError('Could not load hackathons.'));
@@ -100,7 +101,13 @@ export default function HackathonsTab() {
           <h2 className="text-xl font-[650] text-ink">Hackathons</h2>
           <p className="text-ink-soft text-sm mt-0.5 max-w-2xl">NST submissions to WeMakeDevs hackathons, from the public project listings. Discover adds hackathons from the site; Scan reads a hackathon&apos;s projects and each hacker&apos;s profile and keeps the ones with an NST student. Set awards here once winners are announced.</p>
         </div>
-        <button type="button" onClick={discover} disabled={busy} className="border border-line hover:border-line-strong text-ink-mid font-[550] px-3.5 py-2 rounded-xl text-sm transition-all disabled:opacity-40">{busy ? 'Reading…' : 'Discover hackathons'}</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={discover} disabled={busy} className="border border-line hover:border-line-strong text-ink-mid font-[550] px-3.5 py-2 rounded-xl text-sm transition-all disabled:opacity-40">{busy ? 'Reading…' : 'Discover hackathons'}</button>
+          <form onSubmit={(e) => { e.preventDefault(); const s = slugInput.trim().toLowerCase(); if (/^[a-z0-9-]+$/.test(s)) { setSlugInput(''); runScan(s); } }} className="flex items-center gap-1.5" title="A challenge the index does not list, by the slug in its URL (wemakedevs.org/hackathons/<slug>)">
+            <input value={slugInput} onChange={(e) => setSlugInput(e.target.value)} placeholder="or scan a slug, e.g. wispr" className="bg-ground border border-line rounded-xl px-3 py-2 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100 w-52" />
+            <button type="submit" disabled={scan?.running || !slugInput.trim()} className="border border-line hover:border-line-strong text-ink-mid font-[550] px-3 py-2 rounded-xl text-sm disabled:opacity-40">Scan</button>
+          </form>
+        </div>
       </div>
       {error && <p className="text-error-600 text-sm mb-4 bg-error-0 border border-error-100 rounded-xl px-4 py-2.5">{error}</p>}
       {scan && (
