@@ -209,7 +209,11 @@ export default function DocumentationPage() {
               scored — not just deprioritized.
             </P>
             <P>
-              On top of that, admins can hand-flag individual PRs (obvious self-merges, low-effort submissions) which
+              A closed PR still counts as merged when its commits reached the project&apos;s default branch another
+              way: some maintainers cherry-pick a contributor&apos;s commits (authorship kept) or push them by hand and
+              then close the PR. The refresh checks recent closed PRs against the student&apos;s commits on the default
+              branch and marks the ones it finds &ldquo;Landed&rdquo; on the profile; their merge date is the landing
+              commit&apos;s date. On top of that, admins can hand-flag individual PRs (obvious self-merges, low-effort submissions) which
               are excluded the same way, and can grant &quot;own-repo exceptions&quot; for cases where a student
               genuinely maintains their own legitimate project below the star threshold — an individually vetted
               override rather than lowering the bar for everyone.

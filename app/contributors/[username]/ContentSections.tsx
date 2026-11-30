@@ -15,8 +15,11 @@ function repoFromUrl(url: string): string {
 function PRBadge({ pr }: { pr: StudentPR }) {
   if (pr.pull_request?.merged_at)
     return (
-      <span className="inline-flex items-center gap-1.5 bg-success-0 text-success-600 px-2.5 py-1 rounded-full text-xs font-[600] whitespace-nowrap">
-        <MergedIcon /> Merged
+      <span
+        className="inline-flex items-center gap-1.5 bg-success-0 text-success-600 px-2.5 py-1 rounded-full text-xs font-[600] whitespace-nowrap"
+        title={pr.landed ? `Closed on GitHub, but the commits reached the default branch (${pr.landed.via === 'cherry-pick' ? 'cherry-picked by a maintainer' : pr.landed.via === 'push' ? 'pushed as-is' : 'same commit, re-applied'}). Counted as merged.` : undefined}
+      >
+        <MergedIcon /> {pr.landed ? 'Landed' : 'Merged'}
       </span>
     );
   if (pr.state === 'open')

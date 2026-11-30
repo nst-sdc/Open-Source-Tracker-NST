@@ -47,6 +47,8 @@ function trimPR(pr: StudentPR): StudentPR {
       : pr.pull_request,
     user: { login: pr.user.login, avatar_url: pr.user.avatar_url, html_url: pr.user.html_url },
     ...(pr.contribution ? { contribution: pr.contribution } : {}),
+    // How a closed PR got in without the Merge button (lib/cherry-pick.ts).
+    ...(pr.landed ? { landed: pr.landed } : {}),
   };
 }
 

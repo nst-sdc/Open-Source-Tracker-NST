@@ -35,6 +35,7 @@ import {
   type ProfileCacheEntry,
   carryForwardContributions,
 } from "./profile-cache";
+import { applyCherryPicks, cherryPickIOFor } from "./cherry-pick";
 import { execSync } from "child_process";
 import { cookies } from "next/headers";
 import { kvGet, kvSet } from "./kv";
@@ -290,6 +291,10 @@ export interface StudentPR {
   /** What the change itself was worth (lib/pr-value.ts); measured once per
    *  merged PR by the refresh and kept in the profile cache. */
   contribution?: PRContribution;
+  /** Set when a closed PR's commits reached the default branch without the
+   *  Merge button (lib/cherry-pick.ts); merged_at is then the landing
+   *  commit's date. */
+  landed?: import('./cherry-pick').Landed;
 }
 
 export interface GitHubUser {
@@ -847,6 +852,18 @@ export async function getStudentPRs(
       token,
     );
     allPRs.push(...ownRepoPRs);
+  }
+
+  // Closed PRs whose commits were cherry-picked or pushed onto the default
+  // branch count as merged (lib/cherry-pick.ts). Done here so every caller
+  // agrees, like the own-repo exceptions above. Never fatal: a failed
+  // lookup just leaves the PR as GitHub reported it.
+  try {
+    const io = await cherryPickIOFor(username, await getGitHubHeaders(token));
+    const n = await applyCherryPicks(allPRs, username, io);
+    if (n > 0) console.log(`[cherry-pick] ${username}: ${n} closed PR${n === 1 ? '' : 's'} found on the default branch`);
+  } catch (err) {
+    console.warn(`[cherry-pick] ${username}: check skipped:`, err instanceof Error ? err.message : err);
   }
 
   return allPRs;
