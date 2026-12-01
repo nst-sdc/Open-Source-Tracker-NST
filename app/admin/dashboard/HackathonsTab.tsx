@@ -134,6 +134,7 @@ export default function HackathonsTab() {
                     <div className="font-[600] text-ink">{h.name} <span className="text-ink-faint font-[450]">/{h.slug}</span></div>
                     <div className="text-[12.5px] text-ink-soft mt-0.5">
                       {h.scannedAt ? `${h.projectsTotal ?? 0} projects · ${c.shown} NST submissions · ${c.students} students · scanned ${new Date(h.scannedAt).toLocaleDateString('en-GB')}` : 'not scanned yet'}
+                      {(overrides.manual?.[h.slug]?.length ?? 0) > 0 && ` · ${overrides.manual![h.slug].length} added by hand`}
                     </div>
                   </button>
                   <a href={`${h.url}/projects`} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-brand-600 hover:text-brand-500">listing ↗</a>
