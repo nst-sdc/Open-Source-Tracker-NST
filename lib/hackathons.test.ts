@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseHackathonIndex, parseProjectsPage, parseProfilePage, campusFromCollege, buildSubmissions, publicSubmissions, manualSubmission, parseWinners, hasAllProjectsPage, parseListingTitle, awardFor, mappedMember, memberKey, slugify, type HackerProfile } from './hackathons';
+import { parseHackathonIndex, parseProjectsPage, parseProfilePage, campusFromCollege, buildSubmissions, publicSubmissions, manualSubmission, parseWinners, hasAllProjectsPage, parseListingTitle, awardFor, mappedMember, memberKey, slugify, type HackerProfile, blurbText, personName, PROFILE_VERSION } from './hackathons';
 
 const card = (title: string, team: string, members: Array<[string, string]>, repo: string, blurb = 'Desc &#x27;here&#x27;') =>
   `<h3 class="t">${title}</h3><p class="mt-2 line-clamp-3 text-sm">${blurb}</p><div><p><span class="font-medium text-foreground">${team}</span>` +
@@ -66,7 +66,7 @@ describe('parsers', () => {
   });
   it('reads a profile: role line, github and linkedin', () => {
     const p = parseProfilePage(profileHtml('Student at Rishihood University', 'somraj112', 'somraj-nandi-1'), 'somraj', 'Somraj Nandi', '2026-12-01T00:00:00Z');
-    expect(p).toEqual({ slug: 'somraj', name: 'Somraj Nandi', role: 'Student at Rishihood University', github: ['somraj112'], linkedin: ['https://www.linkedin.com/in/somraj-nandi-1'], fetchedAt: '2026-12-01T00:00:00Z', v: 2 });
+    expect(p).toEqual({ slug: 'somraj', name: 'Somraj Nandi', role: 'Student at Rishihood University', github: ['somraj112'], linkedin: ['https://www.linkedin.com/in/somraj-nandi-1'], fetchedAt: '2026-12-01T00:00:00Z', v: PROFILE_VERSION });
     expect(parseProfilePage('', 'gone', 'Gone').role).toBe('');
     // the page's own heading wins over the listing's spelling of the name
     expect(parseProfilePage('<h1 class="x">Abhigya Sachdeva</h1> Joined Oct 2026 Student at Rishihood University India', 'spid3y', 'spid3y').name).toBe('Abhigya Sachdeva');
@@ -176,5 +176,17 @@ describe('publicSubmissions and slugify', () => {
   it('slugifies titles safely', () => {
     expect(slugify('FlagGuard — Zero-Redeploy Release Safety for Flagsmith')).toBe('flagguard-zero-redeploy-release-safety-for-flagsmith');
     expect(slugify('!!!')).toBe('project');
+  });
+});
+
+describe('blurbText / personName', () => {
+  it('drops the pasted heading and the form question', () => {
+    expect(blurbText('### 1. What did you build, and what problem does it solve? I built **SKYVERSE**, a platform.')).toBe('I built SKYVERSE, a platform.');
+    expect(blurbText('What did you build, and what problem does it solve? I built CohortCart.')).toBe('I built CohortCart.');
+    expect(blurbText('Plain blurb.')).toBe('Plain blurb.');
+  });
+  it('trims a trailing dot from a name', () => {
+    expect(personName('Krishna .')).toBe('Krishna');
+    expect(personName('Md Sajjan')).toBe('Md Sajjan');
   });
 });

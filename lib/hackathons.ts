@@ -43,7 +43,7 @@ export interface Winner {
 }
 
 /** Bump when parseProfilePage learns something new; older cached profiles are read again. */
-export const PROFILE_VERSION = 2;
+export const PROFILE_VERSION = 3;
 
 export interface HackerProfile {
   slug: string;
@@ -118,6 +118,11 @@ const decode = (s: string) =>
   s.replace(/&#x27;/g, "'").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
 /** Tag-stripped, entity-decoded, markdown emphasis markers dropped (blurbs are pasted markdown). */
 const text = (s: string) => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\*{1,2}([^*]*)\*{1,2}/g, '$1').replace(/\s+/g, ' ').trim();
+/** A pasted-markdown blurb: leading headings, list numbers and the form's own question are dropped. Pure. */
+export const blurbText = (s: string) =>
+  text(s).replace(/^(?:#+\s*)?(?:\d+[.)]\s*)?(?:what did you build,? and what problem does it solve\??\s*)?/i, '').trim();
+/** A person's name as typed on WeMakeDevs, without a stray trailing dot or comma. Pure. */
+export const personName = (s: string) => text(s).replace(/[\s.,;:·-]+$/, '').trim();
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'project';
@@ -157,20 +162,20 @@ export function parseProjectsPage(html: string): ListedProject[] {
     if (!title || title === 'Company' || title === 'Developers' || title === 'Businesses') continue; // footer and the submitter directory
     // Team cards mark the blurb with line-clamp; solo cards do not, so the longest paragraph stands in.
     const blurbM = c.match(/<p class="[^"]*line-clamp[^"]*">([\s\S]*?)<\/p>/);
-    const longest = [...c.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => text(m[1])).filter((t) => t.length >= 60 && !t.startsWith('@')).sort((a, b) => b.length - a.length)[0];
+    const longest = [...c.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => blurbText(m[1])).filter((t) => t.length >= 60 && !t.startsWith('@')).sort((a, b) => b.length - a.length)[0];
     const teamM = c.match(/<span class="font-medium text-foreground">([^<]*)<\/span>/);
-    let members = [...c.matchAll(/<a class="transition-colors[^"]*" href="\/([^"]+)">([^<]+)<\/a>/g)].map((m) => ({ slug: m[1], name: decode(m[2]).trim() }));
+    let members = [...c.matchAll(/<a class="transition-colors[^"]*" href="\/([^"]+)">([^<]+)<\/a>/g)].map((m) => ({ slug: m[1], name: personName(m[2]) }));
     let track: string | undefined;
     if (members.length === 0) {
       // Solo card: <p>Name<span> · Track</span></p> … <a href="/handle">@handle</a>
       const author = c.match(/<p[^>]*>([^<]+)<span[^>]*>\s*·\s*(?:<!-- -->)?([^<]*)<\/span><\/p>/);
       const handles = [...c.matchAll(/<a [^>]*href="\/([a-z0-9._-]+)"[^>]*>@(?:<!-- -->)?[^<]*<\/a>/gi)].map((m) => m[1]);
-      members = handles.map((h, i) => ({ slug: h, name: i === 0 && author ? decode(author[1]).trim() : h }));
+      members = handles.map((h, i) => ({ slug: h, name: i === 0 && author ? personName(author[1]) : h }));
       if (author?.[2]?.trim()) track = decode(author[2]).trim();
     }
     // aria-label is "<title>: <button>"; the title may itself contain ": ", so the label is the last segment.
     const links = [...c.matchAll(/<a href="([^"]+)"[^>]*aria-label="([^"]+)"/g)].map((m) => ({ url: decode(m[1]), label: decode(m[2]).split(': ').pop()?.trim() ?? '' })).filter((l) => l.label);
-    out.push({ title, blurb: blurbM ? text(blurbM[1]) : longest ?? '', team: teamM ? decode(teamM[1]).trim() : '', members, links, ...(track ? { track } : {}) });
+    out.push({ title, blurb: blurbM ? blurbText(blurbM[1]) : longest ?? '', team: teamM ? decode(teamM[1]).trim() : '', members, links, ...(track ? { track } : {}) });
   }
   // The embedded list is the whole listing; cards only add their blurbs.
   if (embedded.length > out.length) {
@@ -240,7 +245,7 @@ export function parseProfilePage(html: string, slug: string, name: string, nowIs
   const t = text(html);
   const m = t.match(/Joined [A-Z][a-z]{2} \d{4} (.{0,160}?)(?: India| Elsewhere| Projects| USA| Bangladesh|$)/);
   const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
-  const pageName = h1 ? text(h1[1]) : '';
+  const pageName = h1 ? personName(h1[1]) : '';
   const github = [...new Set([...html.matchAll(/github\.com\/([A-Za-z0-9-]+)"/g)].map((x) => x[1]))];
   const linkedin = [...new Set([...html.matchAll(/linkedin\.com\/in\/[A-Za-z0-9_%-]+/g)].map((x) => `https://www.${x[0]}`))];
   return { slug, name: pageName || name, role: m ? m[1].trim() : '', github, linkedin, fetchedAt: nowIso, v: PROFILE_VERSION };
