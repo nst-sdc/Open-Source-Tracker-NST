@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import UsageTab from './UsageTab';
 import FormsTab from './FormsTab';
+import BoardTab from './BoardTab';
 import ClosedPrsTab from './ClosedPrsTab';
 import type { FlaggedPR, FlagReason } from '@/lib/flagged';
 
@@ -438,7 +439,7 @@ interface Props {
   students: string[];
 }
 
-type DashboardTab = 'queue' | 'browse' | 'flagged' | 'students' | 'events' | 'achievers' | 'requests' | 'ownRepos' | 'vouchedOrgs' | 'gateRules' | 'usage' | 'forms' | 'closedPrs';
+type DashboardTab = 'queue' | 'browse' | 'flagged' | 'students' | 'events' | 'achievers' | 'requests' | 'ownRepos' | 'vouchedOrgs' | 'gateRules' | 'usage' | 'forms' | 'board' | 'closedPrs';
 
 export default function AdminDashboardClient({ flaggedPRs: initialFlagged, reviewedPRIds: initialReviewed, students }: Props) {
   const router = useRouter();
@@ -624,6 +625,7 @@ export default function AdminDashboardClient({ flaggedPRs: initialFlagged, revie
             { id: 'gateRules', label: 'Gate rules', badge: null },
             { id: 'usage', label: 'Usage', badge: null },
             { id: 'forms', label: 'Forms', badge: null },
+            { id: 'board', label: 'Issue board', badge: null },
             { id: 'closedPrs', label: 'Closed PRs', badge: null },
           ] as const).map(({ id, label, badge }) => (
             <button key={id} id={`tab-${id}`} onClick={() => setTab(id as DashboardTab)}
@@ -877,6 +879,8 @@ export default function AdminDashboardClient({ flaggedPRs: initialFlagged, revie
         {tab === 'usage' && <UsageTab />}
 
         {tab === 'forms' && <FormsTab />}
+
+        {tab === 'board' && <BoardTab />}
 
         {tab === 'closedPrs' && <ClosedPrsTab />}
       </div>
