@@ -3,7 +3,7 @@ import { getRecognitions } from "@/lib/recognitions";
 import { readCommunityTimeline, chartRanges } from "@/lib/community-timeline";
 import { CommunityChart } from "../components/CommunityChart";
 import { FilterBar } from "./FilterBar";
-import { ContributorGrid } from "./ContributorGrid";
+import { ContributorGrid, MoveBadge } from "./ContributorGrid";
 import { BootstrapBanner } from "./BootstrapBanner";
 import { isLocalAutoRefreshEnabled } from "@/lib/local-auto-refresh";
 import Link from "next/link";
@@ -125,7 +125,10 @@ function PodiumCard({
       href={`/contributors/${summary.login}?period=${period}${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}${org ? `&org=${encodeURIComponent(org)}` : ""}`}
       className={`group flex flex-col items-center text-center rounded-2xl p-5 md:p-6 transition-[translate,box-shadow,border-color] duration-300 ease-out motion-reduce:transition-none hover:shadow-card-hover ${cardStyle}`}
     >
-      <div className="mb-4">{rankBadge}</div>
+      <div className="mb-4 inline-flex items-center gap-2">
+        {rankBadge}
+        <MoveBadge move={summary.move} className="text-[12px]" />
+      </div>
 
       <div className="relative">
         <Image

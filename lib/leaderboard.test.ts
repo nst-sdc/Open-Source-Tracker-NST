@@ -28,6 +28,11 @@ describe('toRow', () => {
     expect(row).toEqual({ login: 'alice', name: 'Name alice', avatarUrl: 'https://avatars.githubusercontent.com/u/1?v=4', rank: 7, mergedPRs: 3, openPRs: 1, totalPRs: 5, issuesCount: 2, scoreMergedPRs: 12.5, avgScore: 1.2, year: '2nd year', campus: 'ADYPU' });
     expect(Object.keys(toRow(sum({ login: 'bob' }), 0))).not.toContain('avgScore');
   });
+  it('carries the rank move only when there is one', () => {
+    expect(toRow(sum({ login: 'alice' }), 4, { delta: 3, isNew: false }).move).toEqual({ delta: 3, isNew: false });
+    expect(Object.keys(toRow(sum({ login: 'alice' }), 4, null))).not.toContain('move');
+    expect(Object.keys(toRow(sum({ login: 'alice' }), 4))).not.toContain('move');
+  });
 });
 
 describe('matchesFilters and hasActivity', () => {

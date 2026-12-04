@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { KIND_LABEL, type Recognition, type RecognitionMap } from '@/lib/recognition-types';
 import Image from 'next/image';
-import type { LeaderboardRow, LeaderboardQuery } from '@/lib/leaderboard';
+import type { LeaderboardRow, LeaderboardQuery, RankMovement } from '@/lib/leaderboard';
 
 // avgScore is a repo multiplier average in [0.15, 3.0]; shown out of 10
 // like every other impact number (lib/display-scale). Display only.
@@ -162,41 +162,51 @@ function RecognitionStar({ recognition }: { recognition?: Recognition }) {
   );
 }
 
-function RankCell({ rank, recognition }: { rank: number; recognition?: Recognition }) {
-  if (rank === 1) {
+/**
+ * Cricbuzz-style movement marker next to a rank: ▲3 climbed three places,
+ * ▼1 dropped one, NEW first ranked since yesterday's snapshot. Unchanged
+ * rows show nothing so the column stays quiet.
+ */
+export function MoveBadge({ move, className = '' }: { move?: RankMovement; className?: string }) {
+  if (!move) return null;
+  if (move.isNew) {
     return (
-      <span className="inline-flex items-center gap-1">
-        <RecognitionStar recognition={recognition} />
-        <span className="inline-flex items-center gap-1 bg-gold-400 text-ink-on-accent rounded-full px-2.5 py-1 text-[12px] font-[650] tabular-nums">
-          <CrownIcon className="w-3 h-3" />{rank}
-        </span>
+      <span title="Ranked for the first time since yesterday" className={`inline-flex items-center text-[9.5px] font-[700] tracking-wide text-brand-600 ${className}`}>
+        NEW
       </span>
     );
   }
-  if (rank === 2) {
-    return (
-      <span className="inline-flex items-center gap-1">
-        <RecognitionStar recognition={recognition} />
-        <span className="inline-flex items-center gap-1 bg-panel-2 text-ink-mid rounded-full px-2.5 py-1 text-[12px] font-[650] tabular-nums">
-          <CrownIcon className="w-3 h-3" />{rank}
-        </span>
-      </span>
-    );
-  }
-  if (rank === 3) {
-    return (
-      <span className="inline-flex items-center gap-1">
-        <RecognitionStar recognition={recognition} />
-        <span className="inline-flex items-center gap-1 bg-warning-200 text-warning-800 rounded-full px-2.5 py-1 text-[12px] font-[650] tabular-nums">
-          <CrownIcon className="w-3 h-3" />{rank}
-        </span>
-      </span>
-    );
-  }
+  if (move.delta === 0) return null;
+  const up = move.delta > 0;
+  const places = Math.abs(move.delta);
+  return (
+    <span
+      title={`${up ? 'Up' : 'Down'} ${places} place${places === 1 ? '' : 's'} since yesterday`}
+      className={`inline-flex items-center gap-px text-[11px] font-[650] tabular-nums ${up ? 'text-success-600' : 'text-error-600'} ${className}`}
+    >
+      <svg className="w-2.5 h-2.5" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+        {up ? <path d="M5 1.5 9 7.5H1z" /> : <path d="M5 8.5 1 2.5h8z" />}
+      </svg>
+      {places}
+      <span className="sr-only">{up ? ' up' : ' down'}</span>
+    </span>
+  );
+}
+
+function RankCell({ rank, recognition, move }: { rank: number; recognition?: Recognition; move?: RankMovement }) {
+  const medal =
+    rank === 1 ? 'bg-gold-400 text-ink-on-accent' : rank === 2 ? 'bg-panel-2 text-ink-mid' : rank === 3 ? 'bg-warning-200 text-warning-800' : null;
   return (
     <span className="inline-flex items-center gap-1">
       <RecognitionStar recognition={recognition} />
-      <span className="text-[14px] font-[650] text-ink-soft tabular-nums">{rank}</span>
+      {medal ? (
+        <span className={`inline-flex items-center gap-1 ${medal} rounded-full px-2.5 py-1 text-[12px] font-[650] tabular-nums`}>
+          <CrownIcon className="w-3 h-3" />{rank}
+        </span>
+      ) : (
+        <span className="text-[14px] font-[650] text-ink-soft tabular-nums">{rank}</span>
+      )}
+      <MoveBadge move={move} />
     </span>
   );
 }
@@ -228,7 +238,7 @@ function ContributorRow({
       href={`/contributors/${summary.login}?period=${period}${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}${org ? `&org=${encodeURIComponent(org)}` : ''}`}
       className={`${ROW_GRID} px-3 md:px-5 py-3 border-t border-panel hover:bg-panel/60 transition-colors group ${highlight}`}
     >
-      <span><RankCell rank={rank} recognition={recognition} /></span>
+      <span><RankCell rank={rank} recognition={recognition} move={summary.move} /></span>
 
       <span className="flex items-center gap-2.5 md:gap-3 min-w-0">
         <Image

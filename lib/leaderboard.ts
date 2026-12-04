@@ -33,6 +33,8 @@ import { readOrgIndex, contributorsForOrg } from './org-index';
 import { primeVouchedOrgs } from './kv-vouched-orgs';
 import { primePrValueWeighting } from './kv-pr-value';
 import { valueOfPR } from './pr-value';
+import { movementFor, rankBaseline, type RankMovement, type RankSnapshot } from './rank-history';
+export type { RankMovement } from './rank-history';
 
 export const PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
@@ -79,6 +81,9 @@ export interface LeaderboardRow {
   /** Position on the full leaderboard for this period and org, so a filtered
    *  list never renumbers anyone. 0 for the inactive list. */
   rank: number;
+  /** Move since yesterday's snapshot (lib/rank-history). Absent when there
+   *  is no baseline yet, in org mode, by impact order and for custom ranges. */
+  move?: RankMovement;
   mergedPRs: number;
   openPRs: number;
   totalPRs: number;
@@ -119,12 +124,13 @@ export function parseLeaderboardQuery(p: Record<string, string | string[] | unde
   };
 }
 
-export function toRow(s: StudentSummary, rank: number): LeaderboardRow {
+export function toRow(s: StudentSummary, rank: number, move?: RankMovement | null): LeaderboardRow {
   return {
     login: s.profile.login,
     name: s.profile.name ?? null,
     avatarUrl: s.profile.avatar_url,
     rank,
+    ...(move ? { move } : {}),
     mergedPRs: s.mergedPRs,
     openPRs: s.openPRs,
     totalPRs: s.totalPRs,
@@ -257,6 +263,14 @@ export async function buildLeaderboard(q: LeaderboardQuery): Promise<Leaderboard
   // order; filtering below never renumbers anyone.
   const ranked: Array<StudentSummary & { rank: number }> = sortSummaries(allSummaries.filter(hasActivity), q.sort).map((s, i) => ({ ...s, rank: i + 1 }));
 
+  // Up/down arrows: today's rank against yesterday's snapshot of the same
+  // period. Only the default order of a predefined period is remembered; a
+  // custom date range or the impact order has no yesterday to compare with.
+  const isPredefined = (PREDEFINED_PERIODS as readonly string[]).includes(q.period);
+  const baseline: RankSnapshot | null =
+    isPredefined && q.sort !== 'impact' ? await rankBaseline(q.period, ranked.map((s) => s.profile.login)) : null;
+  const rowOf = (s: StudentSummary & { rank: number }) => toRow(s, s.rank, movementFor(baseline, s.profile.login, s.rank));
+
   const cleanOrg = q.org.trim().replace(/^@/, '');
   const matchedOrg = cleanOrg ? await resolveOrganization(cleanOrg) : null;
   const isOrgSearch = Boolean(matchedOrg && matchedOrg.isOrganization);
@@ -363,13 +377,13 @@ export async function buildLeaderboard(q: LeaderboardQuery): Promise<Leaderboard
     const matching = allSummaries.filter((s) => matchesFilters(s, q));
     totalPRs = matching.reduce((n, s) => n + s.totalPRs, 0);
     totalMerged = matching.reduce((n, s) => n + s.mergedPRs, 0);
-    active = ranked.filter((s) => matchesFilters(s, q)).map((s) => toRow(s, s.rank));
+    active = ranked.filter((s) => matchesFilters(s, q)).map(rowOf);
     other = matching.filter((s) => !hasActivity(s)).map((s) => toRow(s, 0));
   }
 
   // Org mode: that org's top 3. Normal mode: the global top 3, hidden while a
   // text/year/campus filter is active.
-  const podium = isOrgSearch ? active.slice(0, 3) : q.search || q.year || q.campus ? [] : ranked.slice(0, 3).map((s) => toRow(s, s.rank));
+  const podium = isOrgSearch ? active.slice(0, 3) : q.search || q.year || q.campus ? [] : ranked.slice(0, 3).map(rowOf);
 
   return {
     rosterEmpty: false,
