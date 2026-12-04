@@ -8,8 +8,9 @@ export interface Program {
   year?: number;
   org?: string;
   url?: string;
-  /** Absent means 'program'. */
-  kind?: 'program' | 'conference' | 'project';
+  /** Absent means 'program'. 'maintainer': holds a maintainer / committer
+   *  role in an open source project (name = the project, org = the role). */
+  kind?: 'program' | 'conference' | 'project' | 'maintainer';
 }
 
 export interface PersonEntry {
@@ -69,9 +70,13 @@ const PROGRAM_MAP: Record<string, ProgramMeta> = {
   'MLH':                { label: 'Major League Hacking',         color: 'text-rose-400',    bg: 'bg-rose-500/10',    border: 'border-rose-500/30',    dot: 'bg-rose-400'    },
   'Hacktoberfest':      { label: 'Hacktoberfest',                color: 'text-pink-400',    bg: 'bg-pink-500/10',    border: 'border-pink-500/30',    dot: 'bg-pink-400'    },
   'openSUSE.Asia Summit': { label: 'openSUSE.Asia Summit',       color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', dot: 'bg-emerald-400' },
+  'Maintainer':         { label: 'Open source maintainer',        color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/30',   dot: 'bg-amber-400'   },
 };
 
-export function getProgramMeta(name: string): ProgramMeta {
+/** Styling for a badge. A maintainer entry names the project, not a
+ *  programme, so its kind picks the shared amber style and label. */
+export function getProgramMeta(name: string, kind?: Program['kind']): ProgramMeta {
+  if (kind === 'maintainer') return PROGRAM_MAP['Maintainer'];
   return (
     PROGRAM_MAP[name] ?? {
       label: name,
