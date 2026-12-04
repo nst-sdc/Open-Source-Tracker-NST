@@ -196,8 +196,10 @@ export function MoveBadge({ move, className = '' }: { move?: RankMovement; class
 function RankCell({ rank, recognition, move }: { rank: number; recognition?: Recognition; move?: RankMovement }) {
   const medal =
     rank === 1 ? 'bg-gold-400 text-ink-on-accent' : rank === 2 ? 'bg-panel-2 text-ink-mid' : rank === 3 ? 'bg-warning-200 text-warning-800' : null;
+  // Wraps so the badge drops under the number in the 48px phone column
+  // instead of running into the avatar.
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
       <RecognitionStar recognition={recognition} />
       {medal ? (
         <span className={`inline-flex items-center gap-1 ${medal} rounded-full px-2.5 py-1 text-[12px] font-[650] tabular-nums`}>
