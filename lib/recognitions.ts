@@ -17,8 +17,12 @@ export async function getRecognitions(): Promise<RecognitionMap> {
   for (const person of achievers) {
     for (const p of person.programs ?? []) {
       const kind: RecognitionKind =
-        p.kind === 'conference' ? 'conference' : p.kind === 'project' ? 'project' : 'program';
-      const label = [p.name, p.org, p.year].filter(Boolean).join(' · ') || p.name;
+        p.kind === 'conference' || p.kind === 'project' || p.kind === 'maintainer' ? p.kind : 'program';
+      // A maintainer entry stores the project as its name and the role as its
+      // org: "Maintainer · Kepler · Technical Committee" reads better than the
+      // bare project name next to a GSoC line.
+      const parts = kind === 'maintainer' ? ['Maintainer', p.name, p.org, p.year] : [p.name, p.org, p.year];
+      const label = parts.filter(Boolean).join(' · ') || p.name;
       add(map, person.github, { label, kind, url: p.url?.trim() || undefined });
     }
   }

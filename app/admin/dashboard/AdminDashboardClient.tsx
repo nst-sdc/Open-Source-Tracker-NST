@@ -1910,9 +1910,17 @@ function EventsTab() {
 
 // ─── Achievers Tab ────────────────────────────────────────────────────────────
 
-interface AchieverEntry { github: string; name?: string; headline?: string; programs: Array<{ name: string; year?: number; org?: string; url?: string; kind?: 'program' | 'conference' }>; }
-type AchieverKind = 'program' | 'conference';
-const KIND_OPTIONS: Array<{ value: AchieverKind; label: string }> = [{ value: 'program', label: 'Open source program' }, { value: 'conference', label: 'Conference / event' }];
+interface AchieverEntry { github: string; name?: string; headline?: string; programs: Array<{ name: string; year?: number; org?: string; url?: string; kind?: 'program' | 'conference' | 'maintainer' }>; }
+type AchieverKind = 'program' | 'conference' | 'maintainer';
+const KIND_OPTIONS: Array<{ value: AchieverKind; label: string }> = [
+  { value: 'program', label: 'Open source program' },
+  { value: 'conference', label: 'Conference / event' },
+  { value: 'maintainer', label: 'Project maintainer' },
+];
+/** Programs come from a fixed list; conferences and maintained projects are typed in. */
+const isFreeText = (kind: AchieverKind) => kind !== 'program';
+const NAME_PLACEHOLDER: Record<AchieverKind, string> = { program: '', conference: 'Conference name (e.g. openSUSE.Asia Summit) *', maintainer: 'Project (e.g. Kepler) *' };
+const ORG_PLACEHOLDER: Record<AchieverKind, string> = { program: 'Organization (optional)', conference: 'City, country (optional)', maintainer: 'Role (e.g. Technical Committee) (optional)' };
 
 const PROGRAM_OPTIONS = ['GSoC', 'LFX', 'Outreachy', 'Summer of Bitcoin', 'ESoC', 'MLH', 'Hacktoberfest'];
 
@@ -1988,7 +1996,7 @@ function AchieversTab() {
     if (!form.programName) return;
     const p = {
       name: form.programName.trim(),
-      ...(form.kind === 'conference' ? { kind: 'conference' as const } : {}),
+      ...(isFreeText(form.kind) ? { kind: form.kind } : {}),
       ...(form.year ? { year: parseInt(form.year) } : {}),
       ...(form.org.trim() ? { org: form.org.trim() } : {}),
       ...(form.url.trim() ? { url: form.url.trim() } : {}),
@@ -2022,7 +2030,7 @@ function AchieversTab() {
       if (!form.programName) return;
       staged.push({
         name: form.programName.trim(),
-        ...(form.kind === 'conference' ? { kind: 'conference' as const } : {}),
+        ...(isFreeText(form.kind) ? { kind: form.kind } : {}),
         ...(form.year ? { year: parseInt(form.year) } : {}),
         ...(form.org.trim() ? { org: form.org.trim() } : {}),
         ...(form.url.trim() ? { url: form.url.trim() } : {}),
@@ -2091,7 +2099,7 @@ function AchieversTab() {
     if (!newProgram.programName.trim()) return;
     setEditPrograms(ps => [...ps, {
       name: newProgram.programName.trim(),
-      ...(newProgram.kind === 'conference' ? { kind: 'conference' as const } : {}),
+      ...(isFreeText(newProgram.kind) ? { kind: newProgram.kind } : {}),
       ...(newProgram.year ? { year: parseInt(newProgram.year) } : {}),
       ...(newProgram.org.trim() ? { org: newProgram.org.trim() } : {}),
       ...(newProgram.url.trim() ? { url: newProgram.url.trim() } : {}),
@@ -2129,12 +2137,12 @@ function AchieversTab() {
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
           <input value={form.name} onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Full name (optional)"
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
-          <select value={form.kind} onChange={(e) => { const kind = e.target.value as AchieverKind; setForm(f => ({ ...f, kind, programName: kind === 'conference' ? '' : 'GSoC', org: '' })); }}
+          <select value={form.kind} onChange={(e) => { const kind = e.target.value as AchieverKind; setForm(f => ({ ...f, kind, programName: isFreeText(kind) ? '' : 'GSoC', org: '' })); }}
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink-mid text-sm focus:outline-none focus:border-violet-100" aria-label="Kind">
             {KIND_OPTIONS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
           </select>
-          {form.kind === 'conference' ? (
-            <input value={form.programName} onChange={(e) => setForm(f => ({ ...f, programName: e.target.value }))} placeholder="Conference name (e.g. openSUSE.Asia Summit) *" required
+          {isFreeText(form.kind) ? (
+            <input value={form.programName} onChange={(e) => setForm(f => ({ ...f, programName: e.target.value }))} placeholder={NAME_PLACEHOLDER[form.kind]} required
               className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
           ) : (
             <select value={form.programName} onChange={(e) => setForm(f => ({ ...f, programName: e.target.value }))}
@@ -2144,7 +2152,7 @@ function AchieversTab() {
           )}
           <input value={form.year} onChange={(e) => setForm(f => ({ ...f, year: e.target.value }))} placeholder="Year" type="number" min="2010" max="2035"
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
-          <input value={form.org} onChange={(e) => setForm(f => ({ ...f, org: e.target.value }))} placeholder={form.kind === 'conference' ? 'City, country (optional)' : 'Organization (optional)'}
+          <input value={form.org} onChange={(e) => setForm(f => ({ ...f, org: e.target.value }))} placeholder={ORG_PLACEHOLDER[form.kind]}
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
           <input value={form.url} onChange={(e) => setForm(f => ({ ...f, url: e.target.value }))} placeholder="Project URL (optional)"
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
@@ -2154,7 +2162,7 @@ function AchieversTab() {
             {pendingPrograms.map((p, idx) => (
               <span key={`${p.name}-${p.year}-${idx}`}
                 className="inline-flex items-center gap-1.5 bg-panel border border-line rounded-lg px-2 py-1 text-[12px] text-ink-mid">
-                {p.name}{p.year ? ` ${p.year}` : ''}{p.org ? ` · ${p.org}` : ''}{p.kind === 'conference' ? ' (conference)' : ''}
+                {p.name}{p.year ? ` ${p.year}` : ''}{p.org ? ` · ${p.org}` : ''}{p.kind && p.kind !== 'program' ? ` (${p.kind})` : ''}
                 <button type="button" aria-label={`Remove ${p.name}`}
                   onClick={() => setPendingPrograms(prev => prev.filter((_, i) => i !== idx))}
                   className="text-ink-soft hover:text-error-500 leading-none">×</button>
@@ -2194,7 +2202,7 @@ function AchieversTab() {
                 <div className="space-y-1.5">
                   {editPrograms.map((p, idx) => (
                     <div key={idx} className="flex items-center justify-between gap-2 bg-panel rounded-lg px-3 py-1.5">
-                      <span className="text-ink-mid text-xs">{p.name}{p.year ? ` ${p.year}` : ''}{p.org ? ` · ${p.org}` : ''}{p.url ? ` · has URL` : ''}</span>
+                      <span className="text-ink-mid text-xs">{p.kind && p.kind !== 'program' ? `[${p.kind}] ` : ''}{p.name}{p.year ? ` ${p.year}` : ''}{p.org ? ` · ${p.org}` : ''}{p.url ? ` · has URL` : ''}</span>
                       <button type="button" onClick={() => removeProgramFromEdit(idx)}
                         className="text-error-600 text-xs hover:text-error-500 cursor-pointer flex-shrink-0">✕</button>
                     </div>
@@ -2203,12 +2211,12 @@ function AchieversTab() {
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <select value={newProgram.kind} onChange={(e) => { const kind = e.target.value as AchieverKind; setNewProgram(f => ({ ...f, kind, programName: kind === 'conference' ? '' : 'GSoC' })); }} aria-label="Kind"
+                  <select value={newProgram.kind} onChange={(e) => { const kind = e.target.value as AchieverKind; setNewProgram(f => ({ ...f, kind, programName: isFreeText(kind) ? '' : 'GSoC' })); }} aria-label="Kind"
                     className="bg-ground border border-line rounded-lg px-2.5 py-2 text-ink-mid text-xs focus:outline-none focus:border-violet-100">
                     {KIND_OPTIONS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
                   </select>
-                  {newProgram.kind === 'conference' ? (
-                    <input value={newProgram.programName} onChange={(e) => setNewProgram(f => ({ ...f, programName: e.target.value }))} placeholder="Conference name"
+                  {isFreeText(newProgram.kind) ? (
+                    <input value={newProgram.programName} onChange={(e) => setNewProgram(f => ({ ...f, programName: e.target.value }))} placeholder={newProgram.kind === 'maintainer' ? 'Project' : 'Conference name'}
                       className="bg-ground border border-line rounded-lg px-2.5 py-2 text-ink placeholder:text-ink-soft text-xs focus:outline-none focus:border-violet-100" />
                   ) : (
                   <select value={newProgram.programName} onChange={(e) => setNewProgram(f => ({ ...f, programName: e.target.value }))}

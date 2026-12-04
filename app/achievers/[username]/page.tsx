@@ -152,7 +152,7 @@ export default async function AchieverPage({ params }: { params: Promise<{ usern
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {entry.programs.map((prog, i) => {
-                const meta = getProgramMeta(prog.name);
+                const meta = getProgramMeta(prog.name, prog.kind);
                 const card = (
                   <div className={`rounded-2xl border p-5 ${meta.bg} ${meta.border} ${prog.url ? 'hover:opacity-90 transition-opacity cursor-pointer' : ''}`}>
                     <div className="flex items-start justify-between gap-3">

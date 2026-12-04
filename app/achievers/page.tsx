@@ -95,7 +95,7 @@ function AchieverCard({
       {/* Program badges */}
       <div className="flex flex-wrap gap-1.5">
         {entry.programs.map((prog, i) => {
-          const meta = getProgramMeta(prog.name);
+          const meta = getProgramMeta(prog.name, prog.kind);
           return (
             <span
               key={i}
@@ -163,14 +163,18 @@ export default async function AchieversPage() {
   );
 
   const isConf = (p: { kind?: string }) => p.kind === 'conference';
+  const isMaintainer = (p: { kind?: string }) => p.kind === 'maintainer';
 
-  const programAchievers = achievers
-    .map((a) => ({ ...a, entry: { ...a.entry, programs: a.entry.programs.filter((p) => !isConf(p)) } }))
-    .filter((a) => a.entry.programs.length > 0);
+  // Each kind gets its own section; a card in a section lists only that
+  // kind's badges, so one person can appear under programs and maintainers.
+  const withOnly = (keep: (p: { kind?: string }) => boolean) =>
+    achievers
+      .map((a) => ({ ...a, entry: { ...a.entry, programs: a.entry.programs.filter(keep) } }))
+      .filter((a) => a.entry.programs.length > 0);
 
-  const conferenceAchievers = achievers
-    .map((a) => ({ ...a, entry: { ...a.entry, programs: a.entry.programs.filter(isConf) } }))
-    .filter((a) => a.entry.programs.length > 0);
+  const programAchievers = withOnly((p) => !isConf(p) && !isMaintainer(p));
+  const conferenceAchievers = withOnly(isConf);
+  const maintainerAchievers = withOnly(isMaintainer);
 
   const programCount = programAchievers.reduce((n, a) => n + a.entry.programs.length, 0);
   const programSet = new Set(programAchievers.flatMap((a) => a.entry.programs.map((p) => p.name)));
@@ -291,6 +295,36 @@ export default async function AchieversPage() {
           , and accepted speakers can apply to the{' '}
           <a href="https://en.opensuse.org/openSUSE:Travel_Support_Program" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">Travel Support Program</a>.
         </p>
+      </div>
+
+      {/* Students holding a maintainer or committer role in an open source project. */}
+      <div className="max-w-6xl mx-auto px-4 pb-20 border-t border-line pt-16">
+        <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
+          <div className="inline-block text-[10px] uppercase font-mono tracking-widest text-warning-800 border border-warning-200 bg-warning-0 px-2.5 py-1 rounded">
+            Maintainers
+          </div>
+          <h2 className="text-3xl md:text-4xl font-[650] text-ink tracking-tight">
+            Open Source Maintainers
+          </h2>
+          <p className="text-ink-soft text-sm">
+            Students trusted with a maintainer or committer role in a project they did not start.
+          </p>
+        </div>
+
+        {maintainerAchievers.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {maintainerAchievers.map(({ entry, profile, student }) => (
+              <AchieverCard key={entry.github} entry={entry} profile={profile} student={student} />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-ground border border-line rounded-2xl p-8 text-center max-w-xl mx-auto">
+            <p className="text-ink font-[600] text-sm">No maintainers recorded yet</p>
+            <p className="text-ink-soft text-[13px] mt-1.5">
+              Keep contributing to one project; maintainers are picked from the people who stay.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Featured Student Maintainers */}
