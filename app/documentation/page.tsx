@@ -190,6 +190,15 @@ export default function DocumentationPage() {
               chart draws both as curves averaged over the PRs merged each month, out of 10, alongside opened, closed
               and issues; the legend shows the average for the range in view.
             </P>
+            <P>
+              Next to each rank sits a movement marker, the way a cricket points table shows it:{' '}
+              <strong className="text-success-600">▲3</strong> climbed three places,{' '}
+              <strong className="text-error-600">▼1</strong> dropped one, <strong className="text-brand-600">NEW</strong>{' '}
+              first ranked. It compares today&apos;s position with a snapshot of the same period&apos;s board taken a
+              day earlier (<Code>lib/rank-history.ts</Code>, key <Code>rank_snapshot:&lt;period&gt;</Code>, one snapshot per
+              day, the last four kept). Unchanged rows show nothing. There is no marker for the impact order, custom
+              date ranges or an organisation view, since those have no remembered yesterday.
+            </P>
             <Callout tone="warn">
               <strong>Why it changed:</strong> the previous formula (<Code>1 + log₁₀(stars + 3·forks + 1)</Code>)
               trusted forks — and farm repos accumulate forks mechanically, because every participant forks to open a
