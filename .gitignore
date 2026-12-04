@@ -53,3 +53,9 @@ agent-rs/target/
 
 # k6 load-test output
 loadtest/summary.json
+
+# Issue board findings: the repo is public and the board stays sealed until
+# the workshop opens, so the list is uploaded to the store, never committed.
+data/board-issues.json
+scripts/board_*.json
+docker-compose.local.yml
