@@ -7,7 +7,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 export const revalidate = 3600;
-export const metadata = { title: 'Hall of Fame — Opensource Tracker NST' };
+export const metadata = { title: 'Wall of Fame — Opensource Tracker NST' };
 
 function InitialsAvatar({ name, size = 56 }: { name: string; size?: number }) {
   const initials = name
@@ -204,7 +204,7 @@ export default async function AchieversPage() {
             Students who cracked top open source programs
           </div>
           <h1 className="text-5xl md:text-6xl font-[650] text-ink mb-4 tracking-tight">
-            Hall of{' '}
+            Wall of{' '}
             <span className="text-gold-600">
               Fame
             </span>
@@ -238,7 +238,7 @@ export default async function AchieversPage() {
           <div className="text-center py-20">
             <h2 className="text-2xl font-[650] text-ink mb-2">Coming Soon</h2>
             <p className="text-ink-soft text-sm max-w-xs mx-auto">
-              Our Hall of Fame is being built. NST students who crack GSoC, LFX, Outreachy and more will be celebrated here.
+              Our Wall of Fame is being built. NST students who crack GSoC, LFX, Outreachy and more will be celebrated here.
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link href="/programs" className="text-xs px-4 py-2 rounded-xl bg-gold-0 border border-gold-100 text-gold-600/70 hover:text-gold-600 transition-all">

@@ -628,7 +628,7 @@ export default async function GetStartedPage() {
               href="/achievers"
               className="rounded-lg border border-line-strong bg-ground px-3.5 py-2 text-sm font-medium text-ink-mid hover:border-line-heavy hover:text-ink transition-colors"
             >
-              Hall of Fame
+              Wall of Fame
             </Link>
           </div>
         </section>

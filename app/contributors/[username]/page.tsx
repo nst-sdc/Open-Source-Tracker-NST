@@ -391,7 +391,7 @@ export default async function ContributorPage({
 
               {profile.bio && <p className="text-ink-mid text-sm mt-3 max-w-lg leading-relaxed">{profile.bio}</p>}
 
-              {/* Hall of Fame: programmes, conferences, and their own projects */}
+              {/* Wall of Fame: programmes, conferences, and their own projects */}
               {recognition && recognition.items.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-1.5 justify-center sm:justify-start">
                   {recognition.items.map((item) => {

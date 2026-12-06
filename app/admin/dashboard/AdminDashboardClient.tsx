@@ -2052,7 +2052,7 @@ function AchieversTab() {
         const count = staged.length === 1 ? 'program' : `${staged.length} programs`;
         setSuccess(d.merged
           ? `Added ${count} to @${form.github.trim()}.`
-          : `@${form.github.trim()} added to Hall of Fame!`);
+          : `@${form.github.trim()} added to Wall of Fame!`);
         setForm({ github: '', name: '', kind: 'program', programName: 'GSoC', year: new Date().getFullYear().toString(), org: '', url: '' });
         setPendingPrograms([]);
         await load();
@@ -2126,7 +2126,7 @@ function AchieversTab() {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-ink font-[550]">Hall of Fame</h2>
+        <h2 className="text-ink font-[550]">Wall of Fame</h2>
         <p className="text-ink-soft text-sm mt-0.5">Add or remove students from the achievers list. Someone with more than one program can get them all at once — fill in a program, press &ldquo;Add another program&rdquo;, repeat, then submit. Adding a program to someone already listed merges it into their existing entry.</p>
       </div>
 
@@ -2178,7 +2178,7 @@ function AchieversTab() {
           </button>
           <button type="submit" disabled={adding || !form.github.trim()}
             className="bg-gold-400 disabled:opacity-40 text-ink-on-accent font-[550] px-5 py-2 rounded-xl text-sm transition-all">
-            {adding ? 'Adding…' : '+ Add to Hall of Fame'}
+            {adding ? 'Adding…' : '+ Add to Wall of Fame'}
           </button>
         </div>
       </form>

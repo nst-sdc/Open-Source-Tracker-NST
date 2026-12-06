@@ -15,7 +15,7 @@ const LINKS = [
   { href: '/repo-activity', label: 'Repo Activity'},
   { href: '/programs',     label: 'Programs'     },
   { href: '/organizations', label: 'Orgs'        },
-  { href: '/achievers',    label: 'Hall of Fame' },
+  { href: '/achievers',    label: 'Wall of Fame' },
   { href: '/get-started',  label: 'Get Started'  },
   { href: KAIRI_PATH,      label: KAIRI_SHORT_NAME },
 ];
