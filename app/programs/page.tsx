@@ -254,20 +254,27 @@ const PROGRAMS = [
   },
 ];
 
+/**
+ * The 2027 editions, with what each one does for a student who cannot pay
+ * their own way. Dates are the ones the organisers have announced; a
+ * conference without them says so rather than guessing. 2028 editions are
+ * not announced by any of these yet.
+ */
 const CONFERENCES = [
-  { name: 'FOSDEM', where: 'Brussels', when: 'Late January', edition: '30 – 31 Jan 2027', support: 'Free, no registration', link: 'https://fosdem.org' },
-  { name: 'DevConf.IN', where: 'Pune', when: 'February', edition: '13 – 14 Feb 2026', support: 'Free', link: 'https://www.devconf.info/in/' },
-  { name: 'SCaLE', where: 'Pasadena', when: 'March', edition: '5 – 8 Mar 2026', support: '', link: 'https://www.socallinuxexpo.org' },
-  { name: 'FOSSASIA Summit', where: 'Bangkok, hybrid', when: 'March', edition: '8 – 10 Mar 2026', support: '', link: 'https://summit.fossasia.org' },
-  { name: 'Open Source Summit India', where: 'Mumbai', when: 'June', edition: '16 – 17 Jun 2026', support: '', link: 'https://events.linuxfoundation.org/open-source-summit-india/' },
-  { name: 'KubeCon + CloudNativeCon India', where: 'Mumbai', when: 'June', edition: '18 – 19 Jun 2026', support: 'Dan Kohn scholarship covers ticket and travel; apply by early April', link: 'https://events.linuxfoundation.org/kubecon-cloudnativecon-india/' },
-  { name: 'openSUSE Conference', where: 'Nuremberg', when: 'June', edition: '25 – 27 Jun 2026', support: 'Travel Support Program', link: 'https://events.opensuse.org' },
-  { name: 'openSUSE.Asia Summit', where: 'Yogyakarta in 2026', when: 'October', edition: '2027 host and dates to be announced', support: 'Five NST students attended in 2026. Call for speakers opens around April on events.opensuse.org; openSUSE Travel Support Program for accepted speakers', link: 'https://events.opensuse.org' },
-  { name: 'GUADEC', where: 'A Coruña in 2026', when: 'July', edition: '16 – 21 Jul 2026', support: 'Travel sponsorship; request by mid March', link: 'https://events.gnome.org' },
-  { name: 'Akademy', where: 'Graz in 2026', when: 'September', edition: '18 – 24 Sep 2026', support: 'KDE e.V. travel reimbursement', link: 'https://akademy.kde.org' },
-  { name: 'IndiaFOSS', where: 'Bengaluru', when: 'September', edition: '26 – 27 Sep 2026', support: 'Free to attend', link: 'https://indiafoss.net' },
-  { name: 'PyCon India', where: 'Bengaluru in 2025', when: 'September', edition: '2026 dates not announced', support: 'Need-based travel and stay grant', link: 'https://in.pycon.org' },
-  { name: 'All Things Open', where: 'Raleigh', when: 'October', edition: '19 – 20 Oct 2026', support: '', link: 'https://www.allthingsopen.org' },
+  { name: 'FOSDEM', where: 'Brussels', when: 'Late January', edition: '30 – 31 Jan 2027, ULB Solbosch', funding: 'Free, no registration. No travel fund: the cost is the flight and a hostel.', link: 'https://fosdem.org/2027/' },
+  { name: 'DevConf.IN', where: 'Pune', when: 'February', edition: '26 – 27 Feb 2027, MIT WPU', funding: 'Free to attend, run by Red Hat. The nearest big one to campus; no travel grants.', link: 'https://www.devconf.info/in/' },
+  { name: 'FOSSASIA Summit', where: 'Bangkok', when: 'March', edition: '7 – 9 Mar 2027, True Digital Park', funding: 'Community Day on 7 March is free. Top Codeheat contributors get travel funding to speak; see Codeheat above.', link: 'https://eventyay.com/fossasia/summit2027/' },
+  { name: 'KubeCon + CloudNativeCon Europe', where: 'Barcelona', when: 'March', edition: '15 – 18 Mar 2027, Fira Gran Via', funding: 'Dan Kohn scholarship: free all-access pass, apply by 5 Feb 2027. Travel is a separate LF Travel Fund request.', link: 'https://events.linuxfoundation.org/kubecon-cloudnativecon-europe/' },
+  { name: 'SCaLE 24x', where: 'Pasadena', when: 'April', edition: '1 – 4 Apr 2027, Pasadena Convention Center', funding: 'Ticketed, no travel fund. Worth it only if you are already in the US.', link: 'https://www.socallinuxexpo.org/scale/24x' },
+  { name: 'PyCon US', where: 'Long Beach', when: 'May', edition: '12 – 18 May 2027 (talks 14 – 16 May, sprints 17 – 18)', funding: 'Need-based travel grants cover ticket, travel and stay; apply 8 Dec 2026 – 19 Feb 2027.', link: 'https://us.pycon.org/2027/' },
+  { name: 'openSUSE Conference', where: 'Prague', when: 'June', edition: '11 – 13 Jun 2027', funding: 'Free. The openSUSE Travel Support Program reimburses speakers and contributors; apply before the event.', link: 'https://events.opensuse.org' },
+  { name: 'GUADEC', where: 'Linköping, Sweden', when: 'July', edition: '15 – 20 Jul 2027, hybrid', funding: 'GNOME Foundation travel sponsorship for contributors; ask the travel committee early, earlier still if you need a visa.', link: 'https://events.gnome.org' },
+  { name: 'Open Nexus India', where: 'Bengaluru', when: 'September', edition: '9 – 10 Sep 2027: KubeCon + CloudNativeCon India, Open Source Summit India, PyTorch Conference and AGNTSummit under one roof', funding: 'LF diversity and need-based registration scholarships (Dan Kohn for KubeCon). No flight needed from campus.', link: 'https://events.linuxfoundation.org/open-nexus-india/' },
+  { name: 'IndiaFOSS', where: 'Bengaluru', when: 'September', edition: '2027 dates not announced (2026 was 26 – 27 Sep)', funding: 'Community-run by FOSS United with a low ticket price; volunteering gets you in free.', link: 'https://indiafoss.net' },
+  { name: 'PyCon India', where: 'India', when: 'September / October', edition: '2027 host and dates not announced', funding: 'Need-based travel grant (2025: a round-trip 3AC train fare) and ticket scholarships; apply when the call opens.', link: 'https://in.pycon.org' },
+  { name: 'Akademy', where: 'Europe', when: 'June – October', edition: '2027 host and dates not announced', funding: 'KDE e.V. travel support for contributors; the deadline falls about two months before the event.', link: 'https://akademy.kde.org' },
+  { name: 'openSUSE.Asia Summit', where: 'Asia', when: 'October', edition: '2027 host not yet chosen (2026 was Yogyakarta)', funding: 'Call for speakers opens around April on events.opensuse.org; accepted speakers can apply to the Travel Support Program.', link: 'https://events.opensuse.org' },
+  { name: 'All Things Open', where: 'Raleigh', when: 'October', edition: '17 – 19 Oct 2027, Atlantic Union Bank Convention Center', funding: 'Ticketed; student rates are published closer to the date. No travel fund.', link: 'https://2027.allthingsopen.org/' },
 ];
 
 export default async function ProgramsPage() {
@@ -445,8 +452,11 @@ export default async function ProgramsPage() {
             Conferences
           </h2>
           <p className="text-ink-soft text-sm mb-4">
-            Most of these fund students to attend or have no ticket at all. Students who spoke at one are listed in the{' '}
+            The 2027 editions, and how a student gets there without paying: most of these are free or fund travel for
+            speakers and contributors, so the way in is usually a talk or a record of contributions. Students who spoke
+            at one are listed in the{' '}
             <Link href="/achievers" className="underline underline-offset-2 hover:text-ink">Wall of Fame</Link>.
+            No 2028 editions are announced yet; this list is updated as they are.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {CONFERENCES.map((c) => (
@@ -460,7 +470,10 @@ export default async function ProgramsPage() {
                 <div className="font-[650] text-sm text-ink">{c.name}</div>
                 <div className="text-xs text-ink-soft mt-1">{c.where} · {c.when}</div>
                 <div className="text-xs text-ink-mid mt-1">{c.edition}</div>
-                {c.support && <div className="text-xs text-ink-soft mt-2">{c.support}</div>}
+                <div className="text-xs text-ink-soft mt-2">
+                  <span className="font-[550] text-ink-mid">Funding: </span>
+                  {c.funding}
+                </div>
               </a>
             ))}
           </div>
