@@ -50,7 +50,7 @@ function AchieverCard({
   const bio = entry.headline ?? profile?.bio;
 
   const inner = (
-    <div className="group relative bg-ground border border-line rounded-2xl p-6 hover:bg-panel hover:border-gold-100 transition-all duration-300 hover:shadow-card-hover hover:-translate-y-1 h-full">
+    <div className="relative bg-ground border border-line rounded-2xl p-6 group-hover:bg-panel group-hover:border-gold-100 transition-all duration-300 group-hover:shadow-card-hover group-hover:-translate-y-1 h-full">
       <div className="flex items-start gap-4 mb-4">
         {profile ? (
           <Image
@@ -92,20 +92,35 @@ function AchieverCard({
         </div>
       </div>
 
-      {/* Program badges */}
+      {/* Program badges. One with a URL is a link straight to the project
+          page (the GSoC project, the LFX mentee page); it sits above the
+          card's stretched link so the click goes to the project. */}
       <div className="flex flex-wrap gap-1.5">
         {entry.programs.map((prog, i) => {
           const meta = getProgramMeta(prog.name, prog.kind);
-          return (
-            <span
-              key={i}
-              className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border max-w-full ${meta.bg} ${meta.color} ${meta.border}`}
-              title={prog.org}
-            >
+          const cls = `inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border max-w-full ${meta.bg} ${meta.color} ${meta.border}`;
+          const body = (
+            <>
               <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${meta.dot}`} />
               <span className="flex-shrink-0">{prog.name}</span>
               {prog.year && <span className="opacity-60 flex-shrink-0">{prog.year}</span>}
               {prog.org && <span className="opacity-50 truncate">· {prog.org}</span>}
+            </>
+          );
+          return prog.url ? (
+            <a
+              key={i}
+              href={prog.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`relative z-10 hover:underline underline-offset-2 ${cls}`}
+              title={`${prog.org ? prog.org + ' — ' : ''}open the project page`}
+            >
+              {body}
+            </a>
+          ) : (
+            <span key={i} className={cls} title={prog.org}>
+              {body}
             </span>
           );
         })}
@@ -127,12 +142,20 @@ function AchieverCard({
     </div>
   );
 
-  return profile ? (
-    <Link href={`/achievers/${entry.github}`} className="block h-full">
+  // A stretched link covers the card so anywhere on it opens the student's
+  // page, while the badge links above stay clickable on their own. An <a>
+  // inside an <a> is not valid HTML, which is why the card is not one.
+  return (
+    <div className="group relative h-full">
       {inner}
-    </Link>
-  ) : (
-    <div className="h-full">{inner}</div>
+      {profile && (
+        <Link
+          href={`/achievers/${entry.github}`}
+          className="absolute inset-0 rounded-2xl"
+          aria-label={`View ${displayName}'s achievements`}
+        />
+      )}
+    </div>
   );
 }
 
