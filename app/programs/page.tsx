@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getAchieversKV } from '@/lib/kv-achievers';
 import { conferenceRecordLabel } from '@/lib/conference-record';
+import { programRecordLabel } from '@/lib/program-record';
 import {
   CycleCountdownCompact,
   NextCycleHighlight,
@@ -8,7 +9,9 @@ import {
 } from '../components/CycleCountdown';
 
 export const metadata = { title: 'Open Source Programs — Opensource Tracker NST' };
-export const revalidate = 3600;
+// Rendered on every request: the NST counts come from the Wall of Fame and
+// a prerender would show the build-time seed file for an hour after each deploy.
+export const dynamic = 'force-dynamic';
 
 const HOF_NAMES: Record<string, string[]> = { 'summer-of-bitcoin': ['Summer of Bitcoin', 'SoB'], lfdt: ['LFDT', 'Hyperledger'] };
 
@@ -280,13 +283,8 @@ const CONFERENCES = [
 
 export default async function ProgramsPage() {
   const achievers = await getAchieversKV();
-  const trackRecord = (p: { id: string; short: string; name: string }) => {
-    const names = (HOF_NAMES[p.id] ?? [p.short, p.name]).map((n) => n.toLowerCase());
-    const hits = achievers.flatMap((a) => (a.programs ?? []).filter((x) => names.includes(x.name.toLowerCase())));
-    if (hits.length === 0) return 'No NST selection in the Wall of Fame yet.';
-    const orgs = [...new Set(hits.map((x) => x.org?.trim()).filter((o): o is string => !!o))];
-    return `${hits.length} NST ${hits.length === 1 ? 'selection' : 'selections'}${orgs.length ? ' — ' + orgs.join(' · ') : ''}.`;
-  };
+  const trackRecord = (p: { id: string; short: string; name: string }) =>
+    programRecordLabel(achievers, HOF_NAMES[p.id] ?? [p.short, p.name]);
 
   return (
     <main className="min-h-screen bg-panel">
