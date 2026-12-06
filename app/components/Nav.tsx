@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { ThemeToggle } from './ThemeToggle';
-import { KAIRI_PATH, KAIRI_SHORT_NAME } from '@/lib/kairi';
 
 // "Join Tracker" is elevated to the nav's primary action button; every other
 // destination stays a plain link.
 // Issues and My Work left the row: the workshop board takes over issue
 // finding, and "check my work" stays reachable from the signed-in menu.
+// Kairi is out of the row as well; the page stays live and the assistant
+// widget still links to it.
 const LINKS = [
   { href: '/contributors', label: 'Contributors' },
   { href: '/repo-activity', label: 'Repo Activity'},
@@ -17,7 +18,6 @@ const LINKS = [
   { href: '/organizations', label: 'Orgs'        },
   { href: '/achievers',    label: 'Wall of Fame' },
   { href: '/get-started',  label: 'Get Started'  },
-  { href: KAIRI_PATH,      label: KAIRI_SHORT_NAME },
 ];
 
 interface Session {
