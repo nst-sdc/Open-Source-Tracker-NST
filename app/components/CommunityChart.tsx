@@ -17,8 +17,8 @@ import { PROutcomeCapsule } from './PROutcomeCapsule';
  *
  * By month, with chips for the last twelve months and each calendar year,
  * unless the page has a period filter on: then the chart draws that window,
- * by day, week or month to suit its length, so it never shows a different
- * range from the table beside it.
+ * by hour, day, week or month to suit its length, so it never shows a
+ * different range from the table beside it.
  */
 type SeriesKey = 'merged' | 'opened' | 'closed' | 'issues' | 'impact' | 'effort';
 
@@ -190,13 +190,17 @@ export function CommunityChart({
   const yRight = (v: number) => baseline - (v / rightMax) * plotH;
   const yScale = (v: number) => baseline - (v / 10) * plotH;
   const yFor = (key: SeriesKey, v: number) => (key === 'issues' ? yRight(v) : isScale(key) ? yScale(v) : yLeft(v));
-  // A filtered window can have thirty-odd days or weeks on the axis, more
-  // labels than fit: keep one every so many so neighbours never touch. The
-  // last bucket's label stays, as it is the end the reader looks for.
-  const labelEvery = Math.max(1, Math.ceil((n * 40) / plotW));
+  // A filtered window can have sixty days or forty-odd hours on the axis,
+  // more labels than fit: keep one every so many so neighbours never touch.
+  // The last bucket's label stays, as it is the end the reader looks for.
+  const labelEvery = Math.max(1, Math.ceil((n * (unit === 'hour' ? 48 : 40)) / plotW));
   const labelled = (i: number) => i % labelEvery === 0 || i === n - 1;
   const scaleSolo = solo && isScale(solo) ? SERIES.find((s) => s.key === solo) : undefined;
-  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  // Five gridlines, unless the axes are so small that two of them would carry
+  // the same rounded number: a peak of one merged PR prints 0 0 1 1 1 otherwise.
+  const leftTick = (t: number) => Math.round(leftMin + t * (leftMax - leftMin));
+  const rightTick = (t: number) => Math.round(t * rightMax);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].filter((t, i, all) => i === 0 || leftTick(t) !== leftTick(all[i - 1]) || rightTick(t) !== rightTick(all[i - 1]));
 
   if (totals.opened === 0 && totals.merged === 0 && totals.issues === 0) {
     if (compact) return null;
@@ -277,11 +281,11 @@ export function CommunityChart({
         ticks.map((t) => (
           <g key={t}>
             <line x1={padLeft} y1={baseline - t * plotH} x2={width - padRight} y2={baseline - t * plotH} stroke={t === 0 ? 'var(--color-line-strong)' : 'var(--color-line)'} strokeWidth="1" strokeDasharray={t === 0 ? undefined : '2 4'} />
-            <text x={padLeft - 8} y={baseline - t * plotH + 3.5} textAnchor="end" fontSize="10" fill="var(--color-ink-faint)" className="tabular-nums">{Math.round(leftMin + t * (leftMax - leftMin))}</text>
+            <text x={padLeft - 8} y={baseline - t * plotH + 3.5} textAnchor="end" fontSize="10" fill="var(--color-ink-faint)" className="tabular-nums">{leftTick(t)}</text>
             {scaleSolo ? (
               <text x={width - padRight + 8} y={baseline - t * plotH + 3.5} textAnchor="start" fontSize="10" fill={scaleSolo.color} className="tabular-nums" opacity="0.9">{t * 10}</text>
             ) : !hidden.has('issues') && (
-              <text x={width - padRight + 8} y={baseline - t * plotH + 3.5} textAnchor="start" fontSize="10" fill="var(--color-violet-500)" className="tabular-nums" opacity="0.8">{Math.round(t * rightMax)}</text>
+              <text x={width - padRight + 8} y={baseline - t * plotH + 3.5} textAnchor="start" fontSize="10" fill="var(--color-violet-500)" className="tabular-nums" opacity="0.8">{rightTick(t)}</text>
             )}
           </g>
         ))}
@@ -328,7 +332,7 @@ export function CommunityChart({
               {labelOf(b)}
             </text>
           ))}
-          {series.map((b, i) => (
+          {series.map((b, i) => (labelled(i) || (hovered && hover === i)) && (
             <text key={`c${b.month}`} x={xFor(i)} y={baseline + 30} textAnchor="middle" fontSize="9.5" fill="var(--color-ink-faint)" className="tabular-nums">
               {b.contributors || '·'}
             </text>
