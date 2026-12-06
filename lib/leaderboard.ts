@@ -25,7 +25,7 @@ import { getStudentsKV } from './kv-students';
 import { getFlaggedPRIdSet } from './flagged';
 import { readSummaryCache, writeSummaryCache, pruneToRoster } from './summary-cache';
 import { readProfileCache } from './profile-cache';
-import { foldStudent, lastMonths, orgFilters, MONTHS_KEPT, type CommunityTimeline } from './community-timeline';
+import { finerGrains, foldStudent, lastMonths, orgFilters, MONTHS_KEPT, type CommunityTimeline } from './community-timeline';
 import { getRepoCache, prExcludedBy } from './repo-cache';
 import { aggregateMergedPRScore, isConcentrated, CONCENTRATED_DECAY, PER_REPO_DECAY } from './repo-score';
 import { resolveOrganization } from './org-cache';
@@ -289,11 +289,12 @@ export async function buildLeaderboard(q: LeaderboardQuery): Promise<Leaderboard
     const orgContributors = contributorsForOrg(await readOrgIndex(), targetOrgLogin);
     const orgSummaries: StudentSummary[] = [];
     const now = Date.now();
-    // The organisation's own monthly series: every PR and issue of its
-    // contributors in its repositories, same exclusions as the ranking,
-    // all months (the period filter narrows the table, not the chart).
+    // The organisation's own series: every PR and issue of its contributors
+    // in its repositories, same exclusions as the ranking, by month and (for
+    // the period filter) by day and week, like the community record.
     const orgMonths: CommunityTimeline['months'] = {};
     const keepMonths = new Set(lastMonths(MONTHS_KEPT, now));
+    const orgFiner = finerGrains(now);
     const orgTimelineBase = {
       flaggedPRIds,
       excludesPR: (repo: string, mergedAt: string | null | undefined) => prExcludedBy(repoCache[repo], mergedAt) !== null,
@@ -326,6 +327,7 @@ export async function buildLeaderboard(q: LeaderboardQuery): Promise<Leaderboard
               { prs: cached.prs, issues: issues.filter((is) => is.repository_url && repoFromUrl(is.repository_url).split('/')[0]?.toLowerCase() === targetOrgLogin) },
               orgFilters(targetOrgLogin, { ...orgTimelineBase, multiplierFor: repoMultiplierFor }),
               keepMonths,
+              orgFiner,
             );
             if (dateQuery) {
               prs = applyDateWindow(prs, dateQuery);
@@ -370,7 +372,7 @@ export async function buildLeaderboard(q: LeaderboardQuery): Promise<Leaderboard
       return a.profile.login.localeCompare(b.profile.login);
     });
     active = orgSummaries.map((s, i) => toRow(s, i + 1));
-    orgTimeline = { builtAt: new Date(now).toISOString(), months: orgMonths, studentsCounted: orgSummaries.length };
+    orgTimeline = { builtAt: new Date(now).toISOString(), months: orgMonths, days: orgFiner.days, weeks: orgFiner.weeks, studentsCounted: orgSummaries.length };
     totalPRs = orgSummaries.reduce((n, s) => n + s.totalPRs, 0);
     totalMerged = orgSummaries.reduce((n, s) => n + s.mergedPRs, 0);
   } else {

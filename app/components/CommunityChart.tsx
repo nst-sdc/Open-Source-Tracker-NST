@@ -8,12 +8,17 @@ import { impactOutOf10, prValueOutOf10, outOf10 } from '@/lib/display-scale';
 import { PROutcomeCapsule } from './PROutcomeCapsule';
 
 /**
- * The community's activity by month: four thin lines (merged, opened, and
+ * The community's activity over time: four thin lines (merged, opened, and
  * closed-without-merge pull requests on the left axis; issues opened on the
  * right axis, because issue volume runs several times PR volume and would
  * flatten the rest), a soft area under merged, and a hover crosshair with a
- * card that reads out every series for the month under the pointer. Legend
+ * card that reads out every series for the bucket under the pointer. Legend
  * entries toggle their series. `compact` is the home-page version.
+ *
+ * By month, with chips for the last twelve months and each calendar year,
+ * unless the page has a period filter on: then the chart draws that window,
+ * by day, week or month to suit its length, so it never shows a different
+ * range from the table beside it.
  */
 type SeriesKey = 'merged' | 'opened' | 'closed' | 'issues' | 'impact' | 'effort';
 
@@ -35,6 +40,9 @@ const valueOf = (key: SeriesKey, b: MonthBucket): number | null =>
 
 const monthLabel = (m: string, long = false) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', ...(long ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+/** A bucket's axis label and its full name: a day or week carries its own, a month is named from its key. */
+const labelOf = (b: MonthBucket) => b.label ?? monthLabel(b.month);
+const fullOf = (b: MonthBucket) => b.full ?? monthLabel(b.month, true);
 
 function niceCeil(v: number): number {
   if (v <= 0) return 1;
@@ -93,10 +101,13 @@ export function CommunityChart({
 }) {
   const gradId = useId().replace(/:/g, '');
   const [range, setRange] = useState<'recent' | number>('recent');
+  const period = ranges?.period;
   const series: MonthBucket[] = useMemo(
-    () => (ranges ? (range === 'recent' ? ranges.recent : (ranges.years.find((y) => y.year === range)?.series ?? ranges.recent)) : (seriesProp ?? [])),
-    [ranges, range, seriesProp],
+    () => (period ? period.series : ranges ? (range === 'recent' ? ranges.recent : (ranges.years.find((y) => y.year === range)?.series ?? ranges.recent)) : (seriesProp ?? [])),
+    [ranges, period, range, seriesProp],
   );
+  /** What one point on the x-axis is. */
+  const unit = period?.unit ?? 'month';
   const [hover, setHover] = useState<number | null>(null);
   // True while the pointer is on the merged line itself (not just inside the
   // chart); that is what reveals the supporting series.
@@ -144,7 +155,7 @@ export function CommunityChart({
     : totals[key].toLocaleString('en-IN');
   const last = series[series.length - 1];
   const prev = series[series.length - 2];
-  const span = series.length ? `${monthLabel(series[0].month, true)} – ${monthLabel(last.month, true)}` : '';
+  const span = series.length ? `${fullOf(series[0])} – ${fullOf(last)}` : '';
 
   // ── Geometry ──────────────────────────────────────────────────────────────
   const width = 720;
@@ -179,6 +190,11 @@ export function CommunityChart({
   const yRight = (v: number) => baseline - (v / rightMax) * plotH;
   const yScale = (v: number) => baseline - (v / 10) * plotH;
   const yFor = (key: SeriesKey, v: number) => (key === 'issues' ? yRight(v) : isScale(key) ? yScale(v) : yLeft(v));
+  // A filtered window can have thirty-odd days or weeks on the axis, more
+  // labels than fit: keep one every so many so neighbours never touch. The
+  // last bucket's label stays, as it is the end the reader looks for.
+  const labelEvery = Math.max(1, Math.ceil((n * 40) / plotW));
+  const labelled = (i: number) => i % labelEvery === 0 || i === n - 1;
   const scaleSolo = solo && isScale(solo) ? SERIES.find((s) => s.key === solo) : undefined;
   const ticks = [0, 0.25, 0.5, 0.75, 1];
 
@@ -246,7 +262,7 @@ export function CommunityChart({
       viewBox={`0 0 ${width} ${height}`}
       className="h-auto w-full overflow-visible touch-none select-none"
       role="img"
-      aria-label={`Community activity by month${scopeLabel ? ` for ${scopeLabel}` : ''}: ${totals.merged} pull requests merged, ${totals.opened} opened, ${totals.closed} closed without merging and ${totals.issues} issues opened across ${series.length} months.`}
+      aria-label={`Community activity by ${unit}${scopeLabel ? ` for ${scopeLabel}` : ''}: ${totals.merged} pull requests merged, ${totals.opened} opened, ${totals.closed} closed without merging and ${totals.issues} issues opened across ${series.length} ${unit}s.`}
       onPointerMove={onMove}
       onPointerLeave={scheduleOff}
     >
@@ -270,12 +286,12 @@ export function CommunityChart({
           </g>
         ))}
 
-      {/* Slight vertical grid, one line per month */}
+      {/* Slight vertical grid, one line per bucket */}
       {!compact && series.map((b, i) => (
         <line key={`g${b.month}`} x1={xFor(i)} y1={padTop} x2={xFor(i)} y2={baseline} stroke="var(--color-line)" strokeWidth="1" opacity="0.6" />
       ))}
 
-      {/* Running month shading */}
+      {/* Shading over the bucket still running */}
       {!compact && last?.partial && n > 1 && (
         <rect x={(xFor(n - 2) + xFor(n - 1)) / 2} y={padTop} width={xFor(n - 1) - (xFor(n - 2) + xFor(n - 1)) / 2 + 2} height={plotH} fill="var(--color-panel)" opacity="0.7" />
       )}
@@ -307,9 +323,9 @@ export function CommunityChart({
 
       {!compact && (
         <>
-          {series.map((b, i) => (
+          {series.map((b, i) => (labelled(i) || (hovered && hover === i)) && (
             <text key={b.month} x={xFor(i)} y={baseline + 16} textAnchor="middle" fontSize="10.5" fill={hovered && hover === i ? 'var(--color-ink)' : 'var(--color-ink-soft)'} fontWeight={hovered && hover === i ? 650 : 450}>
-              {monthLabel(b.month)}
+              {labelOf(b)}
             </text>
           ))}
           {series.map((b, i) => (
@@ -320,7 +336,7 @@ export function CommunityChart({
         </>
       )}
 
-      {/* Crosshair + points for the hovered month */}
+      {/* Crosshair + points for the hovered bucket */}
       {hovered && hover !== null && (
         <g>
           <line x1={xFor(hover)} y1={padTop} x2={xFor(hover)} y2={baseline} stroke="var(--color-ink-faint)" strokeWidth="1" strokeDasharray="3 3" />
@@ -334,13 +350,13 @@ export function CommunityChart({
         </g>
       )}
 
-      {/* Invisible hit strips so touch and keyboard users can land on a month */}
+      {/* Invisible hit strips so touch and keyboard users can land on a bucket */}
       {series.map((b, i) => (
-        <rect key={`hit${b.month}`} x={i === 0 ? padLeft : (xFor(i - 1) + xFor(i)) / 2} y={0} width={i === 0 ? (xFor(1) ?? xFor(0)) / 2 - padLeft + (n === 1 ? plotW : 0) : (xFor(Math.min(n - 1, i + 1)) - xFor(i - 1)) / 2} height={height} fill="transparent" onPointerEnter={() => setHover(i)} onFocus={() => { setHover(i); setOnLine(true); }} onBlur={() => setOnLine(false)} tabIndex={compact ? -1 : 0} aria-label={`${monthLabel(b.month, true)}: ${b.merged} merged, ${b.opened} opened, ${b.closed} closed unmerged, ${b.issues} issues, ${b.contributors} students with a merge, ${b.active ?? 0} students active`} />
+        <rect key={`hit${b.month}`} x={i === 0 ? padLeft : (xFor(i - 1) + xFor(i)) / 2} y={0} width={i === 0 ? (xFor(1) ?? xFor(0)) / 2 - padLeft + (n === 1 ? plotW : 0) : (xFor(Math.min(n - 1, i + 1)) - xFor(i - 1)) / 2} height={height} fill="transparent" onPointerEnter={() => setHover(i)} onFocus={() => { setHover(i); setOnLine(true); }} onBlur={() => setOnLine(false)} tabIndex={compact ? -1 : 0} aria-label={`${fullOf(b)}: ${b.merged} merged, ${b.opened} opened, ${b.closed} closed unmerged, ${b.issues} issues, ${b.contributors} students with a merge, ${b.active ?? 0} students active`} />
       ))}
       {/* Wide, invisible stroke over the merged line: the hover target that
-          reveals the other series. Drawn above the month hit strips so it
-          wins the pointer. */}
+          reveals the other series. Drawn above the hit strips so it wins
+          the pointer. */}
       {!hidden.has('merged') && (
         <path
           d={straightPath(pointsFor('merged'))}
@@ -366,7 +382,7 @@ export function CommunityChart({
         className={`flex items-center justify-between gap-4 leading-6 -mx-1.5 px-1.5 rounded-md transition-colors ${hidden.has(s.key) ? 'opacity-40' : ''} ${solo === s.key ? 'bg-panel' : ''}`}
         onPointerEnter={() => { if (!compact && !hidden.has(s.key)) setSolo(s.key); }}
         onPointerLeave={() => setSolo((k) => (k === s.key ? null : k))}
-        title={isScale(s.key) ? `${s.label} per merged PR this month, out of 10` : undefined}
+        title={isScale(s.key) ? `${s.label} per merged PR this ${unit}, out of 10` : undefined}
       >
         <span className="inline-flex items-center gap-1.5 text-ink-mid">
           <span className="w-2.5 h-[3px] rounded" style={{ backgroundColor: s.color }} />
@@ -386,7 +402,7 @@ export function CommunityChart({
       onPointerLeave={() => { setSolo(null); scheduleOff(); }}
     >
       <div className="font-[650] text-ink mb-1.5">
-        {monthLabel(hovered.month, true)}
+        {fullOf(hovered)}
         {hovered.partial && <span className="ml-1.5 text-[10.5px] font-[550] text-ink-soft">so far</span>}
       </div>
       {SERIES.filter((s) => !isScale(s.key)).map(row)}
@@ -394,7 +410,7 @@ export function CommunityChart({
         <span>Students with a merge</span>
         <span className="tabular-nums font-[600] text-ink">{hovered.contributors.toLocaleString('en-IN')}</span>
       </div>
-      <div className="flex items-center justify-between gap-4 leading-6 text-ink-mid" title="Students with any PR opened, merged or closed, or any issue opened, this month">
+      <div className="flex items-center justify-between gap-4 leading-6 text-ink-mid" title={`Students with any PR opened, merged or closed, or any issue opened, this ${unit}`}>
         <span>Students active</span>
         <span className="tabular-nums font-[600] text-ink">{(hovered.active ?? 0).toLocaleString('en-IN')}</span>
       </div>
@@ -403,7 +419,7 @@ export function CommunityChart({
       )}
       {(hovered.openedMerged ?? 0) + (hovered.openedClosed ?? 0) + (hovered.openedStillOpen ?? 0) > 0 && (
         <div className="border-t border-line mt-1 pt-1.5">
-          <div className="text-[11px] text-ink-soft">PRs opened this month</div>
+          <div className="text-[11px] text-ink-soft">PRs opened this {unit}</div>
           <PROutcomeCapsule merged={hovered.openedMerged ?? 0} open={hovered.openedStillOpen ?? 0} closed={hovered.openedClosed ?? 0} />
         </div>
       )}
@@ -440,7 +456,8 @@ export function CommunityChart({
           Community activity{scopeLabel ? <span className="text-ink-soft font-[500]"> · {scopeLabel}</span> : ''}
         </h2>
         <div className="flex items-center gap-2 flex-wrap">
-          {ranges && (
+          {/* With a period filter on, the window is the filter's: no chips. */}
+          {ranges && !period && (
             <div className="flex items-center gap-1 rounded-full border border-line bg-panel p-0.5" role="tablist" aria-label="Range">
               {[{ key: 'recent' as const, label: 'Last 12 months' }, ...ranges.years.map((y) => ({ key: y.year, label: String(y.year) }))].map((r) => (
                 <button
@@ -456,7 +473,7 @@ export function CommunityChart({
               ))}
             </div>
           )}
-          <p className="text-ink-soft text-xs">By month <span className="text-ink-faint">· {span}</span></p>
+          <p className="text-ink-soft text-xs">By {unit} <span className="text-ink-faint">· {span}</span></p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 mt-2.5 mb-1">
@@ -482,7 +499,7 @@ export function CommunityChart({
             </button>
           );
         })}
-        <span className="text-[11px] text-ink-faint ml-auto">hover the merged line to reveal the other series, then a row of the card to see that one alone · issues on the right axis, impact and effort out of 10 · numbers under the months: students with a merge</span>
+        <span className="text-[11px] text-ink-faint ml-auto">hover the merged line to reveal the other series, then a row of the card to see that one alone · issues on the right axis, impact and effort out of 10 · numbers under the {unit}s: students with a merge</span>
       </div>
       <div className="relative">
         {svg}
