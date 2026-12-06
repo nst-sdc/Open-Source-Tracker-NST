@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getAchieversKV } from '@/lib/kv-achievers';
+import { conferenceRecordLabel } from '@/lib/conference-record';
 import {
   CycleCountdownCompact,
   NextCycleHighlight,
@@ -467,7 +468,14 @@ export default async function ProgramsPage() {
                 rel="noopener noreferrer"
                 className="block rounded-xl border border-line bg-ground p-4 hover:border-brand-400 transition-colors"
               >
-                <div className="font-[650] text-sm text-ink">{c.name}</div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-[650] text-sm text-ink">{c.name}</div>
+                  {conferenceRecordLabel(achievers, c.name) && (
+                    <span className="shrink-0 rounded-full bg-brand-100/60 text-brand-700 border border-brand-200 px-2 py-0.5 text-[11px] font-[550]" title="From the Wall of Fame">
+                      {conferenceRecordLabel(achievers, c.name)}
+                    </span>
+                  )}
+                </div>
                 <div className="text-xs text-ink-soft mt-1">{c.where} · {c.when}</div>
                 <div className="text-xs text-ink-mid mt-1">{c.edition}</div>
                 <div className="text-xs text-ink-soft mt-2">
