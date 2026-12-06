@@ -133,7 +133,7 @@ export default async function Home() {
               <svg className="w-4 h-4 text-gold-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
               </svg>
-              Hall of Fame
+              Wall of Fame
             </Link>
           </div>
         </div>
@@ -234,7 +234,7 @@ export default async function Home() {
         </div>
       )}
 
-      {/* Hall of fame band */}
+      {/* Wall of fame band */}
       {achievers.length > 0 && (
         <div className="max-w-6xl mx-auto px-4 md:px-6 pt-12">
           <div className="bg-ground border border-line rounded-2xl shadow-card p-6">
@@ -251,7 +251,7 @@ export default async function Home() {
                 </div>
               </div>
               <Link href="/achievers" className="flex items-center gap-1.5 text-[13.5px] font-[550] text-brand-600 hover:text-brand-500 transition-colors">
-                View the Hall of Fame
+                View the Wall of Fame
                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
                 </svg>
@@ -415,7 +415,7 @@ export default async function Home() {
               icon: <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
             },
             {
-              label: 'Hall of Fame', href: '/achievers', desc: 'Top programs', tile: 'bg-gold-0 text-gold-600',
+              label: 'Wall of Fame', href: '/achievers', desc: 'Top programs', tile: 'bg-gold-0 text-gold-600',
               icon: <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" /></svg>,
             },
             {

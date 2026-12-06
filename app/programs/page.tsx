@@ -275,7 +275,7 @@ export default async function ProgramsPage() {
   const trackRecord = (p: { id: string; short: string; name: string }) => {
     const names = (HOF_NAMES[p.id] ?? [p.short, p.name]).map((n) => n.toLowerCase());
     const hits = achievers.flatMap((a) => (a.programs ?? []).filter((x) => names.includes(x.name.toLowerCase())));
-    if (hits.length === 0) return 'No NST selection in the Hall of Fame yet.';
+    if (hits.length === 0) return 'No NST selection in the Wall of Fame yet.';
     const orgs = [...new Set(hits.map((x) => x.org?.trim()).filter((o): o is string => !!o))];
     return `${hits.length} NST ${hits.length === 1 ? 'selection' : 'selections'}${orgs.length ? ' — ' + orgs.join(' · ') : ''}.`;
   };
@@ -446,7 +446,7 @@ export default async function ProgramsPage() {
           </h2>
           <p className="text-ink-soft text-sm mb-4">
             Most of these fund students to attend or have no ticket at all. Students who spoke at one are listed in the{' '}
-            <Link href="/achievers" className="underline underline-offset-2 hover:text-ink">Hall of Fame</Link>.
+            <Link href="/achievers" className="underline underline-offset-2 hover:text-ink">Wall of Fame</Link>.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {CONFERENCES.map((c) => (
@@ -483,7 +483,7 @@ export default async function ProgramsPage() {
               href="/achievers"
               className="px-5 py-2.5 rounded-xl bg-gold-0 border border-gold-100 text-gold-600 text-sm font-[500] hover:bg-gold-0 transition-all"
             >
-              Hall of Fame
+              Wall of Fame
             </Link>
             <Link
               href="/get-started"

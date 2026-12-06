@@ -14,7 +14,7 @@ const LINKS = [
   { href: '/issues',       label: 'Issues'       },
   { href: '/programs',     label: 'Programs'     },
   { href: '/organizations', label: 'Orgs'        },
-  { href: '/achievers',    label: 'Hall of Fame' },
+  { href: '/achievers',    label: 'Wall of Fame' },
   { href: '/get-started',  label: 'Get Started'  },
   // "Check My Work" shortened to "My Work": the desktop row is already at
   // capacity (see the breakpoint comment below) and Kairi makes nine links.

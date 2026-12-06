@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
-  return { title: `${username} — Hall of Fame` };
+  return { title: `${username} — Wall of Fame` };
 }
 
 function formatDate(d: string) {
@@ -66,7 +66,7 @@ export default async function AchieverPage({ params }: { params: Promise<{ usern
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" />
           </svg>
-          Hall of Fame
+          Wall of Fame
         </Link>
       </div>
 

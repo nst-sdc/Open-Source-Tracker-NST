@@ -81,7 +81,7 @@ export default function DocumentationPage() {
               This is a leaderboard that tracks real GitHub contributions — merged pull requests and issues — from NST
               students across the entire open-source ecosystem, not just one org&apos;s repos. It pulls data through
               GitHub&apos;s REST and Search APIs, ranks students by a repo-quality-weighted score (not raw PR count),
-              and surfaces it on a public dashboard with an admin layer for moderation and a &quot;Hall of Fame&quot;
+              and surfaces it on a public dashboard with an admin layer for moderation and a &quot;Wall of Fame&quot;
               for verified program placements (GSoC, LFX, Outreachy, and similar).
             </P>
             <P>
@@ -268,7 +268,7 @@ export default function DocumentationPage() {
             <P>
               A single shared password (cookie session, 8-hour expiry) gates <Code>/admin</Code>, which covers:
               reviewing the incoming join-request queue, browsing and flagging PRs, managing the tracked-student
-              roster, granting own-repo exceptions, and maintaining the Hall of Fame (achievers) list — add, edit
+              roster, granting own-repo exceptions, and maintaining the Wall of Fame (achievers) list — add, edit
               (multiple programs per person, e.g. GSoC one year and LFX the next), and remove.
             </P>
           </section>
