@@ -1,6 +1,6 @@
 import { buildLeaderboard, parseLeaderboardQuery, PAGE_SIZE, type LeaderboardRow } from "@/lib/leaderboard";
 import { getRecognitions } from "@/lib/recognitions";
-import { readCommunityTimeline, chartRanges } from "@/lib/community-timeline";
+import { readCommunityTimeline, chartRanges, periodWindow } from "@/lib/community-timeline";
 import { CommunityChart } from "../components/CommunityChart";
 import { FilterBar } from "./FilterBar";
 import { ContributorGrid, MoveBadge } from "./ContributorGrid";
@@ -259,6 +259,9 @@ export default async function ContributorsPage({
   const kicker = PERIOD_KICKERS[period] ?? "ALL TIME";
 
   const refreshedAgo = cachedAt ? getMinutesAgo(cachedAt) : null;
+  // One "now" for the chart's window, read once per request.
+  // eslint-disable-next-line react-hooks/purity -- async Server Component, rendered per request.
+  const nowMs = Date.now();
 
   return (
     <main className="min-h-screen bg-panel pb-20">
@@ -465,13 +468,19 @@ export default async function ContributorsPage({
         />
       </Suspense>
 
-      {/* Activity by month: the whole community for the campus/year in view,
-          or, in org mode, this organisation alone (who is active there, and
-          how many), built from the same profiles the org view opens. */}
+      {/* Activity over time: the whole community for the campus/year in
+          view, or, in org mode, this organisation alone (who is active there,
+          and how many), built from the same profiles the org view opens.
+          With a period filter on, the chart draws that window, so it and the
+          table never show different ranges. */}
       <div className="max-w-6xl mx-auto px-4 md:px-6 mt-6">
         <CommunityChart
-          ranges={chartRanges(isOrgSearch && board.orgTimeline ? board.orgTimeline : timeline, { campus, year })}
-          scopeLabel={[isOrgSearch && board.org ? board.org.name : null, campus, year].filter(Boolean).join(" · ") || undefined}
+          ranges={chartRanges(isOrgSearch && board.orgTimeline ? board.orgTimeline : timeline, { campus, year }, nowMs, periodWindow(period, from, to, nowMs))}
+          scopeLabel={
+            [isOrgSearch && board.org ? board.org.name : null, campus, year, period !== "all" && period !== "custom" ? kicker.toLowerCase() : null]
+              .filter(Boolean)
+              .join(" · ") || undefined
+          }
         />
       </div>
       {/* Ranked table + other members */}
