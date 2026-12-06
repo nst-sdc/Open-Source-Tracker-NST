@@ -7,10 +7,9 @@ import { ThemeToggle } from './ThemeToggle';
 
 // "Join Tracker" is elevated to the nav's primary action button; every other
 // destination stays a plain link.
-// Issues and My Work left the row: the workshop board takes over issue
-// finding, and "check my work" stays reachable from the signed-in menu.
-// Kairi is out of the row as well; the page stays live and the assistant
-// widget still links to it.
+// Issues and Kairi left the row: the workshop board takes over issue
+// finding, and the assistant widget still links to Kairi. My Work stays
+// because it is the fastest way for a student to see their own standing.
 const LINKS = [
   { href: '/contributors', label: 'Contributors' },
   { href: '/repo-activity', label: 'Repo Activity'},
@@ -18,6 +17,7 @@ const LINKS = [
   { href: '/organizations', label: 'Orgs'        },
   { href: '/achievers',    label: 'Wall of Fame' },
   { href: '/get-started',  label: 'Get Started'  },
+  { href: '/check-work',   label: 'My Work'      },
 ];
 
 interface Session {
