@@ -12,6 +12,7 @@ const LINKS = [
   { href: '/contributors', label: 'Contributors' },
   { href: '/repo-activity', label: 'Repo Activity'},
   { href: '/issues',       label: 'Issues'       },
+  { href: '/board',        label: 'Issue Board'  },
   { href: '/programs',     label: 'Programs'     },
   { href: '/organizations', label: 'Orgs'        },
   { href: '/achievers',    label: 'Hall of Fame' },

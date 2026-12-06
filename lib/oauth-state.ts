@@ -23,6 +23,7 @@ export const OAUTH_STATE_TTL_SECONDS = 10 * 60;
 const RETURN_ALLOWLIST = new Set([
   '',
   'achievers',
+  'board',
   'check-work',
   'contributors',
   'documentation',
