@@ -8,17 +8,15 @@ import { KAIRI_PATH, KAIRI_SHORT_NAME } from '@/lib/kairi';
 
 // "Join Tracker" is elevated to the nav's primary action button; every other
 // destination stays a plain link.
+// Issues and My Work left the row: the workshop board takes over issue
+// finding, and "check my work" stays reachable from the signed-in menu.
 const LINKS = [
   { href: '/contributors', label: 'Contributors' },
   { href: '/repo-activity', label: 'Repo Activity'},
-  { href: '/issues',       label: 'Issues'       },
   { href: '/programs',     label: 'Programs'     },
   { href: '/organizations', label: 'Orgs'        },
   { href: '/achievers',    label: 'Hall of Fame' },
   { href: '/get-started',  label: 'Get Started'  },
-  // "Check My Work" shortened to "My Work": the desktop row is already at
-  // capacity (see the breakpoint comment below) and Kairi makes nine links.
-  { href: '/check-work',   label: 'My Work'      },
   { href: KAIRI_PATH,      label: KAIRI_SHORT_NAME },
 ];
 
