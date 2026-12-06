@@ -968,7 +968,8 @@ export function getSummaryFromCache(
   });
 
   if (dateQuery) {
-    const gtMatch = dateQuery.match(/created:>([0-9-]{10})/);
+    // A date (`2026-11-29`, from midnight UTC) or a full time (`...T14:00:00+00:00`).
+    const gtMatch = dateQuery.match(/created:>(\S+)/);
     const rangeMatch = dateQuery.match(/created:([0-9-]{10})\.\.([0-9-]{10})/);
 
     if (gtMatch) {
@@ -1414,7 +1415,11 @@ export function buildDateQuery(
   const ago = (days: number) => toISO(new Date(Date.now() - days * 86_400_000));
   switch (period) {
     case "1day":
-      return `created:>${ago(1)}`;
+      // A rolling 24 hours, to the second: GitHub's `created:` qualifier takes
+      // a time with a UTC offset, and the cache filters below parse the same
+      // value, so "24 hours" means the last 24 hours and not "since midnight
+      // UTC yesterday".
+      return `created:>${new Date(Date.now() - 86_400_000).toISOString().replace(/\.\d{3}Z$/, "+00:00")}`;
     case "week":
       return `created:>${ago(7)}`;
     case "month":

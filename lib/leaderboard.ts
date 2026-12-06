@@ -213,7 +213,8 @@ async function loadSummaries(q: LeaderboardQuery, flaggedPRIds: Set<string>): Pr
 
 /** Filters one student's PRs/issues down to a date window expressed as a GitHub search clause. */
 function applyDateWindow<T extends { created_at: string }>(items: T[], dateQuery: string): T[] {
-  const gt = dateQuery.match(/created:>([0-9-]{10})/);
+  // A date (`2026-11-29`, from midnight UTC) or a full time (`...T14:00:00+00:00`).
+  const gt = dateQuery.match(/created:>(\S+)/);
   const range = dateQuery.match(/created:([0-9-]{10})\.\.([0-9-]{10})/);
   if (gt) {
     const min = new Date(gt[1]);
