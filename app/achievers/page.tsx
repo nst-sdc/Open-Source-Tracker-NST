@@ -167,7 +167,7 @@ export default async function AchieversPage() {
 
   // Each kind gets its own section; a card in a section lists only that
   // kind's badges, so one person can appear under programs and maintainers.
-  const withOnly = (keep: (p: { kind?: string }) => boolean) =>
+  const withOnly = (keep: (p: { name: string; kind?: string }) => boolean) =>
     achievers
       .map((a) => ({ ...a, entry: { ...a.entry, programs: a.entry.programs.filter(keep) } }))
       .filter((a) => a.entry.programs.length > 0);
@@ -175,6 +175,21 @@ export default async function AchieversPage() {
   const programAchievers = withOnly((p) => !isConf(p) && !isMaintainer(p));
   const conferenceAchievers = withOnly(isConf);
   const maintainerAchievers = withOnly(isMaintainer);
+
+  // Programs are split so a reader can find "the GSoC people" at a glance:
+  // GSoC first, then LFX, then everything else together.
+  const isNamed = (name: string) => (p: { name: string; kind?: string }) =>
+    !isConf(p) && !isMaintainer(p) && p.name.trim().toLowerCase() === name.toLowerCase();
+  const gsocAchievers = withOnly(isNamed('GSoC'));
+  const lfxAchievers = withOnly(isNamed('LFX'));
+  const otherProgramAchievers = withOnly(
+    (p: { name: string; kind?: string }) => !isConf(p) && !isMaintainer(p) && !isNamed('GSoC')(p) && !isNamed('LFX')(p)
+  );
+  const programSections = [
+    { key: 'gsoc', kicker: 'Google Summer of Code', title: 'GSoC', blurb: 'Students selected for Google Summer of Code, with the organisation they worked with.', kickerClass: 'text-blue-600 border-blue-200 bg-blue-500/5', list: gsocAchievers },
+    { key: 'lfx', kicker: 'Linux Foundation', title: 'LFX Mentorship', blurb: 'Students selected for an LFX Mentorship term, with the project.', kickerClass: 'text-violet-600 border-violet-200 bg-violet-500/5', list: lfxAchievers },
+    { key: 'other', kicker: 'Other programs', title: 'More Programs', blurb: 'Outreachy, Summer of Bitcoin, MLH and the rest.', kickerClass: 'text-brand-600 border-brand-100 bg-brand-0', list: otherProgramAchievers },
+  ].filter((sec) => sec.list.length > 0);
 
   const programCount = programAchievers.reduce((n, a) => n + a.entry.programs.length, 0);
   const programSet = new Set(programAchievers.flatMap((a) => a.entry.programs.map((p) => p.name)));
@@ -247,9 +262,24 @@ export default async function AchieversPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {programAchievers.map(({ entry, profile, student }) => (
-              <AchieverCard key={entry.github} entry={entry} profile={profile} student={student} />
+          <div className="space-y-16">
+            {programSections.map((sec) => (
+              <section key={sec.key} id={sec.key} aria-labelledby={`${sec.key}-heading`}>
+                <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
+                  <div className={`inline-block text-[10px] uppercase font-mono tracking-widest border px-2.5 py-1 rounded ${sec.kickerClass}`}>
+                    {sec.kicker}
+                  </div>
+                  <h2 id={`${sec.key}-heading`} className="text-3xl md:text-4xl font-[650] text-ink tracking-tight">
+                    {sec.title}
+                  </h2>
+                  <p className="text-ink-soft text-sm">{sec.blurb}</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {sec.list.map(({ entry, profile, student }) => (
+                    <AchieverCard key={entry.github} entry={entry} profile={profile} student={student} />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )}
