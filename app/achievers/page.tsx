@@ -167,7 +167,7 @@ export default async function AchieversPage() {
 
   // Each kind gets its own section; a card in a section lists only that
   // kind's badges, so one person can appear under programs and maintainers.
-  const withOnly = (keep: (p: { kind?: string }) => boolean) =>
+  const withOnly = (keep: (p: { name: string; kind?: string }) => boolean) =>
     achievers
       .map((a) => ({ ...a, entry: { ...a.entry, programs: a.entry.programs.filter(keep) } }))
       .filter((a) => a.entry.programs.length > 0);
