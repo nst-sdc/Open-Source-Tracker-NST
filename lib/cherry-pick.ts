@@ -16,7 +16,12 @@
  * as-is), or has the same first line as a PR commit (a cherry-pick without
  * -x). The landing commit's date becomes the merge date, and `landed` on
  * the PR says how it got in. A verdict is kept from the previous cache so a
- * PR is checked once; nothing is undone.
+ * PR is checked once; nothing is undone. A PR found *not* to have landed
+ * is remembered too (`landedCheckedAt`), and is not looked at again for
+ * RECHECK_DAYS: without that, every refresh re-read the commits of every
+ * closed PR from the last 180 days, up to 25 lookups per student, which
+ * came to ~2,000 core requests per cron tick on one token — the whole hourly
+ * quota of whoever's token the worker held, gone in two ticks.
  */
 import type { StudentPR } from './github';
 import { readProfileCache, type ProfileCacheEntry } from './profile-cache';
@@ -25,6 +30,8 @@ import { readProfileCache, type ProfileCacheEntry } from './profile-cache';
 export const LOOKBACK_DAYS = 180;
 /** At most this many pull-request commit lists are fetched per student per refresh. */
 export const MAX_PR_LOOKUPS = 25;
+/** A PR checked and found not landed is left alone this long before another look. */
+export const RECHECK_DAYS = 7;
 
 export interface Landed {
   via: 'cherry-pick' | 'push' | 'same-title';
@@ -74,22 +81,30 @@ export function matchLanded(prCommits: PRCommit[], branch: BranchCommit[], prCre
   return null;
 }
 
-/** Pure: which closed-unmerged PRs are worth checking, newest first. */
+/** Pure: which closed-unmerged PRs are worth checking, newest first. A PR
+ *  checked within RECHECK_DAYS and found not landed is skipped. */
 export function candidates(prs: StudentPR[], nowMs = Date.now()): StudentPR[] {
   const cutoff = new Date(nowMs - LOOKBACK_DAYS * 86_400_000).toISOString();
+  const recheckBefore = new Date(nowMs - RECHECK_DAYS * 86_400_000).toISOString();
   return prs
     .filter((pr) => pr.state === 'closed' && !pr.pull_request?.merged_at && !pr.landed && pr.closed_at && pr.closed_at >= cutoff && pr.repository_url)
+    .filter((pr) => !pr.landedCheckedAt || pr.landedCheckedAt < recheckBefore)
     .sort((a, b) => (b.closed_at ?? '').localeCompare(a.closed_at ?? ''));
 }
 
-/** Pure: copy earlier verdicts onto the fresh search results, by PR id. */
+/** Pure: copy earlier verdicts onto the fresh search results, by PR id —
+ *  both "landed" and "checked, not landed" — so a PR is checked once. */
 export function carryForwardLanded(prs: StudentPR[], previous: Pick<ProfileCacheEntry, 'prs'> | null | undefined): number {
   if (!previous?.prs) return 0;
-  const seen = new Map(previous.prs.filter((p) => p.landed).map((p) => [p.id, p]));
+  const seen = new Map(previous.prs.filter((p) => p.landed || p.landedCheckedAt).map((p) => [p.id, p]));
   let n = 0;
   for (const pr of prs) {
     const old = seen.get(pr.id);
-    if (!old?.landed || pr.pull_request?.merged_at) continue;
+    if (!old || pr.pull_request?.merged_at) continue;
+    if (!old.landed) {
+      if (old.landedCheckedAt && !pr.landed) pr.landedCheckedAt = old.landedCheckedAt;
+      continue;
+    }
     pr.landed = old.landed;
     pr.pull_request = { ...pr.pull_request, merged_at: old.pull_request?.merged_at ?? old.landed.at };
     n++;
@@ -121,13 +136,20 @@ export async function applyCherryPicks(prs: StudentPR[], username: string, io: C
     const repo = repoOf(pr.repository_url);
     (byRepo.get(repo) ?? byRepo.set(repo, []).get(repo)!).push(pr);
   }
+  const checkedAt = new Date(io.nowMs ?? Date.now()).toISOString();
   let marked = 0;
   let lookups = 0;
   for (const [repo, group] of byRepo) {
     if (lookups >= MAX_PR_LOOKUPS) break;
     const since = group.reduce((m, pr) => (pr.created_at < m ? pr.created_at : m), group[0].created_at);
     const raw = await io.getJson(`/repos/${repo}/commits?author=${encodeURIComponent(username)}&since=${encodeURIComponent(since)}&per_page=100`);
-    if (!Array.isArray(raw) || raw.length === 0) continue;
+    if (!Array.isArray(raw)) continue; // could not read: look again next time
+    if (raw.length === 0) {
+      // No commit by the student on the default branch since the PR opened:
+      // nothing landed. Remember that for every PR in the repository.
+      for (const pr of group) pr.landedCheckedAt = checkedAt;
+      continue;
+    }
     const branch: BranchCommit[] = raw
       .map((c: { sha?: string; html_url?: string; commit?: { message?: string; committer?: { date?: string } } }) => ({
         sha: c.sha ?? '',
@@ -145,7 +167,10 @@ export async function applyCherryPicks(prs: StudentPR[], username: string, io: C
         .map((c: { sha?: string; commit?: { message?: string } }) => ({ sha: c.sha ?? '', message: c.commit?.message ?? '' }))
         .filter((c) => c.sha);
       const landed = matchLanded(prCommits, branch, pr.created_at);
-      if (!landed) continue;
+      if (!landed) {
+        pr.landedCheckedAt = checkedAt;
+        continue;
+      }
       pr.landed = landed;
       pr.pull_request = { ...pr.pull_request, merged_at: landed.at };
       marked++;
