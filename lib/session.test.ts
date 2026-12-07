@@ -23,6 +23,7 @@ import {
   getViewer,
   getViewerToken,
   invalidateViewerCache,
+  rateLimitedUserId,
   viewerCacheKey,
   VIEWER_CACHE_TTL_SECONDS,
 } from './session';
@@ -113,6 +114,63 @@ describe('getViewer — states', () => {
     cookieJar.set('github_oauth_token', freshToken('forbidden'));
     respondWith(403, { message: 'API rate limit exceeded' });
     expect((await getViewer()).status).toBe('unavailable');
+  });
+
+  it('signs in a student whose own quota is spent, via the system token', async () => {
+    // GitHub charges a per-user quota only after authenticating the token,
+    // and its refusal names the account id — enough to finish the lookup
+    // with the system token. Sign-in must not depend on the student's quota.
+    vi.stubEnv('GITHUB_TOKEN', 'ghp_systemtoken_for_tests');
+    cookieJar.set('github_oauth_token', freshToken('spent'));
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'API rate limit exceeded for user ID 583231. Please wait.' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json', 'x-ratelimit-remaining': '0' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(GITHUB_USER), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      );
+    const result = await getViewer();
+    expect(result.status).toBe('authenticated');
+    if (result.status === 'authenticated') expect(result.viewer.login).toBe('octocat');
+    const [, secondCall] = fetchMock.mock.calls;
+    expect(String(secondCall[0])).toBe('https://api.github.com/user/583231');
+    expect((secondCall[1] as RequestInit).headers).toMatchObject({ Authorization: 'Bearer ghp_systemtoken_for_tests' });
+    vi.unstubAllEnvs();
+  });
+
+  it('stays unavailable when the quota is spent and the by-id answer is for someone else', async () => {
+    vi.stubEnv('GITHUB_TOKEN', 'ghp_systemtoken_for_tests');
+    cookieJar.set('github_oauth_token', freshToken('spent-mismatch'));
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'API rate limit exceeded for user ID 1. Please wait.' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json', 'x-ratelimit-remaining': '0' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(GITHUB_USER), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      );
+    expect((await getViewer()).status).toBe('unavailable');
+    vi.unstubAllEnvs();
+  });
+
+  it('stays unavailable when the quota is spent and there is no system token', async () => {
+    vi.stubEnv('GITHUB_TOKEN', '');
+    cookieJar.set('github_oauth_token', freshToken('spent-no-system'));
+    respondWith(403, { message: 'API rate limit exceeded for user ID 583231.' });
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ message: 'API rate limit exceeded for user ID 583231.' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json', 'x-ratelimit-remaining': '0' },
+      }),
+    );
+    expect((await getViewer()).status).toBe('unavailable');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
   });
 
   it('maps 500 to unavailable', async () => {
@@ -220,5 +278,17 @@ describe('getViewerToken', () => {
     if (result.status !== 'authenticated') throw new Error('expected authenticated');
     expect(JSON.stringify(result.viewer)).not.toContain(token);
     expect(Object.keys(result.viewer).sort()).toEqual(['avatarUrl', 'id', 'login', 'name']);
+  });
+});
+
+describe('rateLimitedUserId', () => {
+  it('reads the account id out of a primary-rate-limit refusal', () => {
+    expect(rateLimitedUserId({ message: 'API rate limit exceeded for user ID 144413200. If you reach out…' })).toBe(144413200);
+  });
+  it('is null for secondary-limit and unrelated messages', () => {
+    expect(rateLimitedUserId({ message: 'You have exceeded a secondary rate limit.' })).toBeNull();
+    expect(rateLimitedUserId({ message: 'API rate limit exceeded for 203.0.113.9.' })).toBeNull();
+    expect(rateLimitedUserId(null)).toBeNull();
+    expect(rateLimitedUserId('API rate limit exceeded for user ID 5')).toBeNull();
   });
 });
