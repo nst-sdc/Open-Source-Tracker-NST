@@ -49,6 +49,7 @@ function trimPR(pr: StudentPR): StudentPR {
     ...(pr.contribution ? { contribution: pr.contribution } : {}),
     // How a closed PR got in without the Merge button (lib/cherry-pick.ts).
     ...(pr.landed ? { landed: pr.landed } : {}),
+    ...(pr.landedCheckedAt ? { landedCheckedAt: pr.landedCheckedAt } : {}),
   };
 }
 

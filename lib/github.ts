@@ -295,6 +295,8 @@ export interface StudentPR {
    *  Merge button (lib/cherry-pick.ts); merged_at is then the landing
    *  commit's date. */
   landed?: import('./cherry-pick').Landed;
+  /** ISO time a closed PR was last checked for a cherry-pick and found not landed (lib/cherry-pick.ts). */
+  landedCheckedAt?: string;
 }
 
 export interface GitHubUser {
