@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { ThemeToggle } from './ThemeToggle';
+import { nextNavSession, type NavSession } from '@/lib/nav-session';
 
 // "Join Tracker" is elevated to the nav's primary action button; every other
 // destination stays a plain link.
@@ -20,17 +21,7 @@ const LINKS = [
   { href: '/check-work',   label: 'My Work'      },
 ];
 
-interface Session {
-  authenticated: boolean;
-  /** Set when the server could not reach GitHub to check. Not the same as
-   *  "signed out" — keep whatever session state we already had. */
-  unknown?: boolean;
-  user?: {
-    username: string;
-    name: string;
-    avatarUrl: string;
-  };
-}
+type Session = NavSession;
 
 function GitHubIcon() {
   return (
@@ -69,19 +60,20 @@ export function Nav() {
   // Load session info on mount and when path changes
   useEffect(() => {
     async function checkSession() {
+      // A GitHub outage must not look like a sign-out. This runs on every
+      // route change, so treating `unknown` as signed-out would flicker the
+      // whole site to logged-out during any blip. But on the first check of a
+      // visit there is nothing to keep, and leaving `session` null rendered
+      // neither Sign In nor the profile menu — a blank gap in the nav.
+      // nextNavSession() keeps what we had, or falls back to signed-out.
+      let result: Session | null = null;
       try {
         const res = await fetch('/api/auth/session');
-        if (res.ok) {
-          const data: Session = await res.json();
-          // A GitHub outage must not look like a sign-out. This runs on every
-          // route change, so treating `unknown` as signed-out would flicker
-          // the whole site to logged-out during any blip.
-          if (data.unknown) return;
-          setSession(data);
-        }
+        if (res.ok) result = (await res.json()) as Session;
       } catch (err) {
         console.error('Failed to load session:', err);
       }
+      setSession((prev) => nextNavSession(prev, result));
     }
     checkSession();
   }, [path]);
