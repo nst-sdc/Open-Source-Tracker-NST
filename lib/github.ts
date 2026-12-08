@@ -3,6 +3,7 @@ import { primeVouchedOrgs } from "./kv-vouched-orgs";
 import { primePrValueWeighting } from "./kv-pr-value";
 import { prValue, valueOfPR, PR_VALUE_VERSION, type PRContribution } from "./pr-value";
 import { buildGateContext } from "./gate-rules";
+import { selectWorkerTokens, type SkippedToken, type TokenBudget, type TokenCandidate } from "./worker-tokens";
 import {
   getExceptionRepoSetForUser,
   getOwnRepoExceptions,
@@ -143,26 +144,112 @@ export async function getGitHubHeaders(
 const TOKEN_POOL_KEY = "github_token_pool";
 
 /**
- * Returns every distinct token available to spread refresh work across:
- * the system GITHUB_TOKEN plus every OAuth token contributed to the pool by
- * logged-in users. More logged-in users over time => more independent
- * 30 req/min search budgets => proportionally more students refreshed per
- * incremental cron tick, with no code change needed as the pool grows.
+ * The GitHub login behind the system GITHUB_TOKEN, looked up once per
+ * process (one core call) so pool tokens from the same account can be told
+ * apart from genuinely independent budgets. Null when there is no system
+ * token or GitHub did not answer; re-asked after an hour or on failure.
  */
-export async function getAvailableTokens(): Promise<string[]> {
-  const tokens = new Set<string>();
-  if (GITHUB_TOKEN) tokens.add(GITHUB_TOKEN);
+let systemLoginCache: { login: string | null; at: number } | null = null;
+const SYSTEM_LOGIN_TTL_MS = 60 * 60 * 1000;
+async function systemTokenLogin(): Promise<string | null> {
+  if (!GITHUB_TOKEN) return null;
+  const now = Date.now();
+  if (systemLoginCache && now - systemLoginCache.at < SYSTEM_LOGIN_TTL_MS) return systemLoginCache.login;
+  let login: string | null = null;
+  try {
+    const res = await fetch("https://api.github.com/user", {
+      headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: "application/vnd.github.v3+json" },
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const body = (await res.json()) as { login?: unknown };
+      if (typeof body?.login === "string") login = body.login;
+    }
+  } catch {
+    // network trouble: treated as unknown this tick
+  }
+  // A failed lookup is retried next tick rather than remembered for an hour.
+  systemLoginCache = { login, at: login ? now : 0 };
+  return login;
+}
+
+/**
+ * Remaining core and search calls for one token. GET /rate_limit does not
+ * count against the quota, so asking every tick costs nothing. Null when
+ * GitHub did not answer, which the caller treats as "unknown, use it".
+ */
+async function tokenBudget(token: string): Promise<TokenBudget> {
+  try {
+    const res = await fetch("https://api.github.com/rate_limit", {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.v3+json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as {
+      resources?: { core?: { remaining?: number }; search?: { remaining?: number } };
+    };
+    const core = body?.resources?.core?.remaining;
+    const search = body?.resources?.search?.remaining;
+    if (typeof core !== "number" || typeof search !== "number") return null;
+    return { core, search };
+  } catch {
+    return null;
+  }
+}
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const run = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+  return out;
+}
+
+/**
+ * The tokens a refresh tick may spread its work across: the system
+ * GITHUB_TOKEN plus every OAuth token contributed to the pool by logged-in
+ * users, minus any that would not add budget. More logged-in users over
+ * time => more independent quotas => proportionally more students refreshed
+ * per incremental cron tick, with no code change needed as the pool grows.
+ *
+ * GitHub's quota is per account, so a pool token from the same account as
+ * the system token is left out (it would only double that account's share),
+ * and so is any account with fewer than WORKER_MIN_CORE_REMAINING core calls
+ * left, which keeps room for its owner to sign in and read pages this hour.
+ * `candidates` says how many tokens existed before filtering, so a tick can
+ * tell "nothing configured" from "everything spent".
+ */
+export async function getAvailableTokens(): Promise<{
+  tokens: string[];
+  skipped: SkippedToken[];
+  candidates: number;
+}> {
+  const candidates: TokenCandidate[] = [];
+  if (GITHUB_TOKEN) {
+    candidates.push({ token: GITHUB_TOKEN, login: await systemTokenLogin(), source: "system" });
+  }
   try {
     const pool = await kvGet<Record<string, string>>(TOKEN_POOL_KEY);
     if (pool) {
-      for (const t of Object.values(pool)) {
-        if (t) tokens.add(t);
+      for (const [login, t] of Object.entries(pool)) {
+        if (t) candidates.push({ token: t, login, source: "pool" });
       }
     }
   } catch (err) {
     console.error("Failed to read github_token_pool:", err);
   }
-  return [...tokens];
+  const distinct = [...new Set(candidates.map((c) => c.token))];
+  const looked = await mapLimit(distinct, 8, tokenBudget);
+  const budgetByToken = new Map(distinct.map((t, i) => [t, looked[i]] as const));
+  const budgetOf = (t: string) => budgetByToken.get(t) ?? null;
+  const { tokens, skipped } = selectWorkerTokens(candidates, budgetOf);
+  return { tokens, skipped, candidates: candidates.length };
 }
 
 /** Evicts a specific token from the shared pool — used when a pool token
@@ -1746,7 +1833,20 @@ export async function updateStaleProfiles(
   const students = await getStudentsKV();
   if (students.length === 0) return { updated: [], attempted: [] };
 
-  const tokens = await getAvailableTokens();
+  const { tokens, skipped, candidates } = await getAvailableTokens();
+  for (const s of skipped) {
+    console.log(
+      `[Incremental Refresh] not using ${s.source} token of ${s.login ?? "unknown login"}: ${s.reason}`,
+    );
+  }
+  if (tokens.length === 0 && candidates > 0) {
+    // Every account is spent or nearly so. Running the tick anyway would use
+    // the same accounts through the fallback chain and keep them at zero.
+    console.log(
+      "[Incremental Refresh] every GitHub account is below the quota floor; skipping this tick.",
+    );
+    return { updated: [], attempted: [] };
+  }
   const effectiveBatchSize = batchSize ?? computeAutoBatchSize(tokens.length);
   console.log(
     `[Incremental Refresh] ${tokens.length} token(s) available, batch size ${effectiveBatchSize}`,

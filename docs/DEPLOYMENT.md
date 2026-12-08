@@ -69,7 +69,14 @@ You should see `namespace/opensource-tracker created`.
 Fill in your own values from steps 1–2 and 3 below, then paste this as **one single line** into the shell:
 
 ```bash
-kubectl create secret generic opensource-tracker-secrets --namespace=opensource-tracker --from-literal=GITHUB_TOKEN="<your GitHub PAT>" --from-literal=ADMIN_PASSWORD="<pick anything>" --from-literal=GITHUB_CLIENT_ID="<from step 2, or leave empty>" --from-literal=GITHUB_CLIENT_SECRET="<from step 2, or leave empty>" --from-literal=CRON_SECRET="<any random string, e.g. from `openssl rand -hex 16`>" --from-literal=KV_REST_API_URL="<from step 1>" --from-literal=KV_REST_API_TOKEN="<from step 1>" --from-literal=KV_REST_API_READ_ONLY_TOKEN="<from step 1>"
+kubectl create secret generic opensource-tracker-secrets --namespace=opensource-tracker --from-literal=GITHUB_TOKEN="<PAT of the tracker's own bot account, see below>" --from-literal=ADMIN_PASSWORD="<pick anything>" --from-literal=GITHUB_CLIENT_ID="<from step 2, or leave empty>" --from-literal=GITHUB_CLIENT_SECRET="<from step 2, or leave empty>" --from-literal=CRON_SECRET="<any random string, e.g. from `openssl rand -hex 16`>" --from-literal=KV_REST_API_URL="<from step 1>" --from-literal=KV_REST_API_TOKEN="<from step 1>" --from-literal=KV_REST_API_READ_ONLY_TOKEN="<from step 1>"
+```
+
+**`GITHUB_TOKEN` must come from an account nobody uses personally.** GitHub's 5000-calls-per-hour quota is per account, not per token, and the refresh worker spends most of it every hour. If the token belongs to a maintainer, their own sign-in to the tracker and their `gh`/`git` work fail whenever the worker gets there first (this happened in December 2026). Create a separate GitHub account for the tracker (for example `nst-sdc-bot`), issue a classic PAT from it with only `public_repo` and `read:user`, and keep its login details where the SDC team can rotate the token. To swap the token on a running deployment:
+
+```bash
+kubectl -n opensource-tracker patch secret opensource-tracker-secrets -p '{"stringData":{"GITHUB_TOKEN":"<new PAT>"}}'
+kubectl -n opensource-tracker rollout restart deployment/opensource-tracker
 ```
 
 `k8s/01-secret.yaml.example` in this repo documents the same fields if you'd rather read them as YAML first — but the command above is what actually gets typed into the cluster; nothing about the Secret ever needs to be written to a file or committed.
