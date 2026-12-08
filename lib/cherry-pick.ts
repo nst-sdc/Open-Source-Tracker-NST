@@ -112,6 +112,18 @@ export function carryForwardLanded(prs: StudentPR[], previous: Pick<ProfileCache
   return n;
 }
 
+/**
+ * Operator kill switch. Set CHERRY_PICK_DISABLED=1 to skip the lookup
+ * everywhere (worker refresh, Check Work, profile pages); PRs then stay
+ * exactly as GitHub reports them and earlier `landed` verdicts are still
+ * carried forward from cache. Added 2026-12-08 to test whether these
+ * per-repository and per-PR commit reads are what empties the tracker's
+ * GitHub quota every hour.
+ */
+export function isCherryPickEnabled(): boolean {
+  return process.env.CHERRY_PICK_DISABLED !== '1';
+}
+
 export interface CherryPickIO {
   /** GET a GitHub REST path; null on any failure (private repo, deleted, rate limit). */
   getJson: (path: string) => Promise<unknown>;

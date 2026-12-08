@@ -36,13 +36,14 @@ import {
   type ProfileCacheEntry,
   carryForwardContributions,
 } from "./profile-cache";
-import { applyCherryPicks, cherryPickIOFor } from "./cherry-pick";
+import { applyCherryPicks, cherryPickIOFor, isCherryPickEnabled } from "./cherry-pick";
 import { execSync } from "child_process";
 import { cookies } from "next/headers";
 import { kvGet, kvSet } from "./kv";
 
 let cachedToken: string | undefined = process.env.GITHUB_TOKEN;
 let checkedGhCli = false;
+let warnedCherryPickOff = false;
 
 export function getGitHubToken(): string | undefined {
   if (cachedToken) return cachedToken;
@@ -946,7 +947,15 @@ export async function getStudentPRs(
   // Closed PRs whose commits were cherry-picked or pushed onto the default
   // branch count as merged (lib/cherry-pick.ts). Done here so every caller
   // agrees, like the own-repo exceptions above. Never fatal: a failed
-  // lookup just leaves the PR as GitHub reported it.
+  // lookup just leaves the PR as GitHub reported it. CHERRY_PICK_DISABLED=1
+  // skips the lookup altogether (see isCherryPickEnabled).
+  if (!isCherryPickEnabled()) {
+    if (!warnedCherryPickOff) {
+      warnedCherryPickOff = true;
+      console.log("[cherry-pick] disabled by CHERRY_PICK_DISABLED=1; closed PRs are left as GitHub reports them");
+    }
+    return allPRs;
+  }
   try {
     const io = await cherryPickIOFor(username, await getGitHubHeaders(token));
     const n = await applyCherryPicks(allPRs, username, io);

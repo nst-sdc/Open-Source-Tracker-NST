@@ -100,3 +100,21 @@ describe('checked-not-landed PRs are not re-read every refresh', () => {
     expect(failing[0].landedCheckedAt).toBeUndefined();
   });
 });
+
+describe('isCherryPickEnabled', () => {
+  it('is on by default and off only when CHERRY_PICK_DISABLED is exactly "1"', async () => {
+    const { isCherryPickEnabled } = await import('./cherry-pick');
+    const prev = process.env.CHERRY_PICK_DISABLED;
+    try {
+      delete process.env.CHERRY_PICK_DISABLED;
+      expect(isCherryPickEnabled()).toBe(true);
+      process.env.CHERRY_PICK_DISABLED = '';
+      expect(isCherryPickEnabled()).toBe(true);
+      process.env.CHERRY_PICK_DISABLED = '1';
+      expect(isCherryPickEnabled()).toBe(false);
+    } finally {
+      if (prev === undefined) delete process.env.CHERRY_PICK_DISABLED;
+      else process.env.CHERRY_PICK_DISABLED = prev;
+    }
+  });
+});
