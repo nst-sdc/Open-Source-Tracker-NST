@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { rankSlotRows, slotStats, slotStatus, unaccounted } from './gsoc-slots';
+import { orgSlots } from './gsoc-slots-data';
+
+const CAL = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
+
+describe('slotStats', () => {
+  it('averages over the years with slots, not the length of the period', () => {
+    expect(slotStats([0, 0, 0, 7, 7, 9, 9], CAL)).toEqual({ total: 32, active: 4, avg: 8, first: 2023, last: 2026 });
+    expect(slotStats([2, 0, 0, 0, 0, 0, 2], CAL).avg).toBe(2);
+  });
+  it('is zero for a row that never had a slot', () => {
+    expect(slotStats([0, 0, 0, 0, 0, 0, 0], CAL)).toEqual({ total: 0, active: 0, avg: 0, first: null, last: null });
+  });
+});
+
+describe('rankSlotRows', () => {
+  it('orders by average, then years, then slots', () => {
+    const rows = [
+      { name: 'one-year', years: [0, 0, 0, 0, 3, 0, 0] },
+      { name: 'steady', years: [3, 3, 3, 3, 3, 3, 3] },
+      { name: 'big', years: [0, 5, 4, 3, 2, 2, 3] },
+      { name: 'small', years: [1, 1, 0, 1, 1, 0, 1] },
+    ];
+    expect(rankSlotRows(rows, CAL).map((r) => r.name)).toEqual(['big', 'steady', 'one-year', 'small']);
+  });
+});
+
+describe('slotStatus', () => {
+  it('reads the two most recent years', () => {
+    expect(slotStatus([0, 0, 0, 0, 0, 2, 2], CAL)).toEqual({ tone: 'steady', label: '2025 and 2026' });
+    expect(slotStatus([0, 0, 0, 0, 0, 0, 2], CAL)).toEqual({ tone: 'new', label: 'first slots in 2026' });
+    expect(slotStatus([0, 1, 0, 0, 3, 0, 1], CAL)).toEqual({ tone: 'new', label: 'back in 2026' });
+    expect(slotStatus([1, 3, 3, 2, 0, 2, 0], CAL)).toEqual({ tone: 'dropped', label: 'none in 2026' });
+    expect(slotStatus([0, 0, 2, 2, 0, 0, 0], CAL)).toEqual({ tone: 'gone', label: 'last slots in 2023' });
+    expect(slotStatus([0, 0, 0, 0, 3, 0, 0], CAL)).toEqual({ tone: 'gone', label: '2024 only' });
+  });
+});
+
+describe('unaccounted', () => {
+  it('is what the rows leave of the organisation total', () => {
+    expect(unaccounted([3, 2, 0], [{ name: 'a', years: [1, 2, 0] }, { name: 'b', years: [1, 0, 0] }])).toEqual([1, 0, 0]);
+  });
+});
+
+describe('data/gsoc-slots.json', () => {
+  it('accounts for every slot of an umbrella: sub-organisations plus unplaced equal the organisation', () => {
+    const nf = orgSlots('numfocus')!;
+    expect(nf.calendar).toEqual(CAL);
+    const placed = nf.calendar.map((_, i) => nf.subs!.rows.reduce((a, r) => a + r.years[i], 0) + nf.subs!.unplaced[i]);
+    expect(placed).toEqual(nf.years);
+  });
+  it('never gives a repository more slots than its organisation in a year', () => {
+    const z = orgSlots('zulip')!;
+    expect(z.subs).toBeUndefined();
+    z.calendar.forEach((_, i) => expect(z.repos.reduce((a, r) => a + r.years[i], 0)).toBeLessThanOrEqual(z.years[i]));
+  });
+  it('has nothing for a slug it does not know', () => {
+    expect(orgSlots('constructor')).toBeNull();
+  });
+});

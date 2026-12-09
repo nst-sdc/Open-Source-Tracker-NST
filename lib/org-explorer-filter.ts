@@ -9,7 +9,7 @@
 import type { GsocOrg, OrgCard, ProgramKey } from './org-explorer-types';
 import { combinedShare, type OrgLanguageMap } from './org-languages-shared';
 
-export type SortKey = 'recommended' | 'language' | 'contributors' | 'recent' | 'oldest' | 'years' | 'slots' | 'newest' | 'name' | 'name-desc';
+export type SortKey = 'recommended' | 'language' | 'contributors' | 'recent' | 'oldest' | 'years' | 'slots' | 'slots-avg' | 'newest' | 'name' | 'name-desc';
 
 export interface SortOption { key: SortKey; label: string; hint: string }
 
@@ -36,6 +36,7 @@ export function sortsFor(program: ProgramKey | 'all'): SortOption[] {
   return [
     ...COMMON_SORTS,
     { key: 'slots', label: `Most ${P} slots`, hint: `Most ${P} ${slot} over the years: the most places` },
+    { key: 'slots-avg', label: `Most ${P} slots a year`, hint: `Most ${P} ${slot} per year it took part: the average is over the years it was there, not every year` },
     { key: 'years', label: `Most years in ${P}`, hint: `Most years as a ${P} organisation: the steadiest bets` },
     { key: 'recent', label: `Recently in ${P}`, hint: `Most recent ${P} year first` },
     { key: 'oldest', label: `Oldest in ${P}`, hint: `Earliest first ${P} year first: the veterans` },
@@ -152,6 +153,7 @@ export function filterCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, f: Exp
 export function sortCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, sort: SortKey, langs: LangMap = NO_LANGS, picked: ReadonlyArray<string> = [], program: ProgramKey | 'all' = 'all'): OrgCard[] {
   const years = (c: OrgCard) => yearsOf(c, gsoc, program).length;
   const projects = (c: OrgCard) => projectsOf(c, gsoc, program);
+  const perYear = (c: OrgCard) => { const y = years(c); return y ? projects(c) / y : 0; };
   const first = (c: OrgCard) => { const y = yearsOf(c, gsoc, program); return y.length ? Math.min(...y) : 0; };
   const last = (c: OrgCard) => { const y = yearsOf(c, gsoc, program); return y.length ? Math.max(...y) : 0; };
   const share = (c: OrgCard) => combinedShare(langsOf(c, langs), picked);
@@ -166,6 +168,8 @@ export function sortCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, sort: So
     oldest: (a, b) => (first(a) || 9999) - (first(b) || 9999) || years(b) - years(a) || byName(a, b),
     years: (a, b) => years(b) - years(a) || projects(b) - projects(a) || byName(a, b),
     slots: (a, b) => projects(b) - projects(a) || years(b) - years(a) || byName(a, b),
+    // Per year it took part: an organisation that sat a year out is not pulled down by it.
+    'slots-avg': (a, b) => perYear(b) - perYear(a) || years(b) - years(a) || projects(b) - projects(a) || byName(a, b),
     // Newest first; organisations without a known first year go last.
     newest: (a, b) => (first(b) || -1) - (first(a) || -1) || projects(b) - projects(a) || byName(a, b),
     name: byName,

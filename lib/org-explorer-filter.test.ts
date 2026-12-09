@@ -49,6 +49,8 @@ describe('org explorer filters', () => {
     expect(sortCards(g, gsoc, 'recommended').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']);
     expect(sortCards(g, gsoc, 'years').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']);
     expect(sortCards(g, gsoc, 'slots').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']);
+    // per year it took part: 60 over 8 years, 8 over 2, 3 over 1
+    expect(sortCards(g, gsoc, 'slots-avg').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']);
     expect(sortCards(g, gsoc, 'newest').map((c) => c.login)).toEqual(['newbie', 'sympy', 'oldweb']);
     expect(sortCards(g, gsoc, 'recent').map((c) => c.login)).toEqual(['sympy', 'newbie', 'oldweb']); // 2026 (8 yrs), 2026 (1 yr), 2017
     expect(sortCards(g, gsoc, 'oldest').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']); // 2016 (8 yrs), 2016 (2 yrs), 2026
