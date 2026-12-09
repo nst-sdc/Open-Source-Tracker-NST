@@ -44,7 +44,7 @@ export default async function OrganizationsPage() {
           </Link>
           <h1 className="text-3xl md:text-4xl font-[700] text-ink tracking-tight">Organizations</h1>
           <p className="text-ink-soft mt-3 max-w-2xl text-[15px] leading-relaxed">
-            Every organisation in GSoC, LFX, CNCF, Outreachy and the other programmes, with what it builds, the years it mentored, and who from NST is already there. Pick what you know under “I know…”, choose a year, and open any card for its history, links and good first issues.
+            Every organisation in GSoC, LFX, CNCF, Outreachy and the other programmes, with what it builds, the years it mentored, and who from NST is already there. Pick a language you know, choose a year, and open any card for its history, links and good first issues.
           </p>
         </div>
       </div>

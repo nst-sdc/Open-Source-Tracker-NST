@@ -5,8 +5,8 @@ import type { ExplorerFilters, Facets } from '@/lib/org-explorer-filter';
 import type { ProgramKey } from '@/lib/org-explorer-types';
 import { LANGUAGE_QUICK_PICKS, languageColor } from '@/lib/org-languages-shared';
 
-/** The filter column: quick technology picks, GSoC years, categories,
- *  technologies and topics, each with how many organisations it keeps. */
+/** The filter column: one language picker, GSoC years, categories, frameworks
+ *  and topics, each with how many organisations it keeps. */
 export function FacetPanel({ facets, filters, loading, measured, program, onToggle, onClear }: {
   facets: Facets;
   filters: ExplorerFilters;
@@ -18,7 +18,9 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
   onClear: () => void;
 }) {
   const active = filters.years.length + filters.categories.length + filters.techs.length + filters.topics.length + filters.langs.length;
-  const langCount = new Map(facets.langs.map((t) => [t.value, t.count]));
+  // Languages are picked above from what GitHub measures; the self-described list keeps only what that cannot answer (frameworks, tools).
+  const measuredNames = new Set(facets.langs.map((l) => l.value.toLowerCase()));
+  const tools = facets.techs.filter((t) => !measuredNames.has(t.value.toLowerCase()));
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -26,26 +28,7 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
         {active > 0 && <button type="button" onClick={onClear} className="text-xs text-brand-600 hover:underline underline-offset-2 cursor-pointer">Clear {active}</button>}
       </div>
 
-      <section>
-        <h3 className="text-[11px] uppercase tracking-wider text-ink-soft font-[650] mb-1">I know…</h3>
-        <p className="text-[11px] text-ink-faint mb-2 leading-snug">Languages GitHub measures in the code of each organisation, not what it claims. Pick one to see who really writes it, most first.</p>
-        <div className="flex flex-wrap gap-1.5">
-          {LANGUAGE_QUICK_PICKS.map((t) => {
-            const on = filters.langs.includes(t);
-            const n = langCount.get(t) ?? 0;
-            return (
-              <button key={t} type="button" onClick={() => onToggle('langs', t)} aria-pressed={on} disabled={!on && n === 0 && measured > 0}
-                className={`inline-flex items-center gap-1.5 text-[11.5px] font-[600] px-2.5 py-1 rounded-full border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default ${on ? 'bg-brand-500 text-white border-brand-500' : 'bg-ground text-ink-mid border-line hover:border-line-strong hover:text-ink'}`}>
-                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: languageColor(t) }} aria-hidden="true" />
-                {t}{n > 0 && <span className={`tabular-nums ${on ? 'text-white/80' : 'text-ink-faint'}`}>{n}</span>}
-              </button>
-            );
-          })}
-        </div>
-        {measured === 0 && <p className="text-[11px] text-ink-faint mt-2">No organisation measured yet; the background refresh fills this in.</p>}
-      </section>
-
-      <CheckList title="Language in the code" items={facets.langs} selected={filters.langs} onToggle={(v) => onToggle('langs', v)} initial={10} searchable loading={measured === 0 && loading} swatch />
+      <LanguagePicker langs={facets.langs} selected={filters.langs} measured={measured} onToggle={(v) => onToggle('langs', v)} />
 
       {(program === 'gsoc' || program === 'lfx') && (
       <section>
@@ -66,13 +49,55 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
       )}
 
       {program === 'gsoc' && <CheckList title="Category" items={facets.categories} selected={filters.categories} onToggle={(v) => onToggle('categories', v)} initial={14} />}
-      <CheckList title={program === 'lfx' ? 'Skills the LFX projects asked for' : program === 'gsoc' ? 'Technology (as the org describes it)' : 'Technology or skills (self-described)'} items={facets.techs} selected={filters.techs} onToggle={(v) => onToggle('techs', v)} initial={12} searchable loading={loading} />
+      <CheckList title={program === 'lfx' ? 'Skills the LFX projects asked for' : 'Frameworks and tools'} items={tools} selected={filters.techs} onToggle={(v) => onToggle('techs', v)} initial={12} searchable loading={loading} />
       {program === 'gsoc' && <CheckList title="Topic" items={facets.topics} selected={filters.topics} onToggle={(v) => onToggle('topics', v)} initial={12} searchable loading={loading} />}
     </div>
   );
 }
 
-function CheckList({ title, items, selected, onToggle, initial, searchable, loading, swatch }: {
+/** The one language filter: the common languages as chips, any other through
+ *  the search box. Counts are organisations GitHub measures the language in. */
+function LanguagePicker({ langs, selected, measured, onToggle }: {
+  langs: ReadonlyArray<{ value: string; count: number }>;
+  selected: ReadonlyArray<string>;
+  measured: number;
+  onToggle: (v: string) => void;
+}) {
+  const [q, setQ] = useState('');
+  const query = q.trim().toLowerCase();
+  const count = new Map(langs.map((t) => [t.value, t.count]));
+  const quick: ReadonlyArray<string> = LANGUAGE_QUICK_PICKS;
+  // Picked languages outside the common ones stay visible as chips; a search adds its matches.
+  const extra = selected.filter((s) => !quick.includes(s));
+  const found = query ? langs.filter((l) => l.value.toLowerCase().includes(query) && !quick.includes(l.value) && !extra.includes(l.value)).slice(0, 8).map((l) => l.value) : [];
+  const chip = (t: string) => {
+    const on = selected.includes(t);
+    const n = count.get(t) ?? 0;
+    return (
+      <button key={t} type="button" onClick={() => { onToggle(t); setQ(''); }} aria-pressed={on} disabled={!on && n === 0 && measured > 0}
+        className={`inline-flex items-center gap-1.5 text-[11.5px] font-[600] px-2.5 py-1 rounded-full border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default ${on ? 'bg-brand-500 text-white border-brand-500' : 'bg-ground text-ink-mid border-line hover:border-line-strong hover:text-ink'}`}>
+        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: languageColor(t) }} aria-hidden="true" />
+        {t}{n > 0 && <span className={`tabular-nums ${on ? 'text-white/80' : 'text-ink-faint'}`}>{n}</span>}
+      </button>
+    );
+  };
+  return (
+    <section>
+      <h3 className="text-[11px] uppercase tracking-wider text-ink-soft font-[650] mb-1">Language</h3>
+      <p className="text-[11px] text-ink-faint mb-2 leading-snug">What GitHub measures in each organisation&apos;s code. Pick one to see who writes it most.</p>
+      <div className="flex flex-wrap gap-1.5">{[...quick, ...extra].map(chip)}</div>
+      {langs.length > quick.length && (
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Another language…" aria-label="Find another language" className="w-full mt-2 bg-ground border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-brand-100" />
+      )}
+      {query && (found.length > 0
+        ? <div className="flex flex-wrap gap-1.5 mt-2">{found.map(chip)}</div>
+        : <p className="text-[11px] text-ink-faint mt-2">No other language matches.</p>)}
+      {measured === 0 && <p className="text-[11px] text-ink-faint mt-2">No organisation measured yet; the background refresh fills this in.</p>}
+    </section>
+  );
+}
+
+function CheckList({ title, items, selected, onToggle, initial, searchable, loading }: {
   title: string;
   items: ReadonlyArray<{ value: string; count: number }>;
   selected: ReadonlyArray<string>;
@@ -80,8 +105,6 @@ function CheckList({ title, items, selected, onToggle, initial, searchable, load
   initial: number;
   searchable?: boolean;
   loading?: boolean;
-  /** Show the language's GitHub colour; values keep their case. */
-  swatch?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -107,8 +130,7 @@ function CheckList({ title, items, selected, onToggle, initial, searchable, load
             <li key={i.value}>
               <label className={`flex items-center gap-2 text-xs rounded-lg px-1.5 py-1 cursor-pointer select-none hover:bg-panel ${on ? 'text-ink font-[600]' : 'text-ink-mid'}`}>
                 <input type="checkbox" checked={on} onChange={() => onToggle(i.value)} className="accent-brand-500" />
-                {swatch && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: languageColor(i.value) }} aria-hidden="true" />}
-                <span className={`flex-1 truncate ${swatch ? '' : 'capitalize'}`}>{i.value}</span>
+                <span className="flex-1 truncate capitalize">{i.value}</span>
                 <span className="text-ink-faint tabular-nums">{i.count}</span>
               </label>
             </li>
