@@ -37,14 +37,17 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
   }, [c.umbrella, c.gsocSlug]);
   // Slots per year by sub-organisation and repository, for organisations in the latest GSoC (null when there is none).
   const [slotDetail, setSlotDetail] = useState<OrgSlotsDetail | null>(null);
+  // A login can have several GSoC records (Apache: one for 2016–21, one for 2022–26); the newest slug is the one with the slot history.
+  const slotSlugs = [...Object.entries(c.gsocSlugByYear ?? {}).sort((a, b) => Number(b[0]) - Number(a[0])).map(([, slug]) => slug), c.gsocSlug].filter((x): x is string => !!x);
+  const slotSlugKey = [...new Set(slotSlugs)].join(',');
   useEffect(() => {
-    if (!c.gsocSlug) return;
+    if (!slotSlugKey) return;
     let alive = true;
-    fetch(`/api/gsoc-slots?slug=${encodeURIComponent(c.gsocSlug)}`)
+    fetch(`/api/gsoc-slots?slug=${encodeURIComponent(slotSlugKey)}`)
       .then(async (r) => { if (alive) setSlotDetail(r.ok ? ((await r.json()) as OrgSlotsDetail) : null); })
       .catch(() => { if (alive) setSlotDetail(null); });
     return () => { alive = false; };
-  }, [c.gsocSlug]);
+  }, [slotSlugKey]);
   // No profile yet: ask the server to measure this organisation now.
   const [measuring, setMeasuring] = useState<'idle' | 'busy' | 'none' | 'failed'>('idle');
   useEffect(() => {

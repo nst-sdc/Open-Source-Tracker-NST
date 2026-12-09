@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PROGRAM_FILTERS, type GsocOrg, type OrgCard, type OrgExplorerData, type ProgramKey } from '@/lib/org-explorer-types';
 import {
-  EMPTY_FACETS, NO_LANGS, activeFacetCount, sortsFor, effectiveSort, facetsOf, filterCards, filtersToParams, langsOf, parseFilters, sortCards, toggleIn, yearsOf,
+  EMPTY_FACETS, NO_LANGS, activeFacetCount, sortsFor, effectiveSort, rankLanguages, facetsOf, filterCards, filtersToParams, langsOf, parseFilters, sortCards, toggleIn, yearsOf,
   type ExplorerFilters, type GsocMap, type LangMap, type SortKey,
 } from '@/lib/org-explorer-filter';
 import type { OrgLanguageMap } from '@/lib/org-languages-shared';
@@ -16,6 +16,8 @@ const PAGE = 48;
 const PROGRAM_KEYS: ReadonlySet<string> = new Set(PROGRAM_FILTERS.map((f) => f.key));
 /** Programme chips with fewer organisations than this stay hidden (still reachable by URL). */
 const MIN_CHIP_ORGS = 5;
+/** The programmes offered as chips for now. The others keep their data and their tag on the cards, and open by URL (?program=cncf). */
+const CHIP_PROGRAMS: ReadonlySet<string> = new Set(['all', 'gsoc', 'lfx', 'sob', 'esoc']);
 const EMPTY: GsocMap = new Map();
 
 /** Mirror the selection into the address bar without a server round trip:
@@ -71,8 +73,15 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   // Facet counts ignore the facets themselves so each option shows what it would keep.
   const base = useMemo(() => filterCards(data.cards, gsoc, { ...filters, ...EMPTY_FACETS }, langs), [data.cards, gsoc, filters, langs]);
   const facets = useMemo(() => facetsOf(base, gsoc, langs, filters.program), [base, gsoc, langs, filters.program]);
-  const sort = effectiveSort(filters);
-  const shown = useMemo(() => sortCards(filterCards(data.cards, gsoc, filters, langs), gsoc, sort, langs, filters.langs, filters.program), [data.cards, gsoc, filters, langs, sort]);
+  // Every language GitHub measured somewhere, by lower-case name: a search or technology filter that names one ranks by its share of the code.
+  const knownLangs = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of Object.values(langs)) for (const [name] of p.languages) m.set(name.toLowerCase(), name);
+    return m;
+  }, [langs]);
+  const ranked = useMemo(() => rankLanguages(filters, knownLangs), [filters, knownLangs]);
+  const sort = effectiveSort(filters, ranked);
+  const shown = useMemo(() => sortCards(filterCards(data.cards, gsoc, filters, langs), gsoc, sort, langs, ranked, filters.program), [data.cards, gsoc, filters, langs, sort, ranked]);
   const measured = useMemo(() => Object.keys(langs).length, [langs]);
 
   const visible = shown.slice(0, limit);
@@ -113,7 +122,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
           const n = data.counts[f.key];
           const active = filters.program === f.key;
           // A programme with a handful of organisations is not worth a chip; its tag still shows on the cards.
-          if (n.orgs < MIN_CHIP_ORGS && !active) return null;
+          if ((n.orgs < MIN_CHIP_ORGS || !CHIP_PROGRAMS.has(f.key)) && !active) return null;
           return (
             <button key={f.key} type="button" role="radio" aria-checked={active} title={f.hint} onClick={() => update({ program: f.key })}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-[550] border transition-colors cursor-pointer ${active ? 'bg-brand-500/15 text-brand-600 border-brand-100' : 'bg-ground text-ink-mid border-line hover:text-ink hover:border-line-strong'}`}>
@@ -132,7 +141,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
           <label className="inline-flex items-center gap-2 text-sm text-ink-mid">
             <span className="text-ink-soft">Sort</span>
             <select value={sort} onChange={(e) => update({ sort: e.target.value as SortKey })} className="bg-ground border border-line rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand-100 cursor-pointer">
-              {sortsFor(filters.program).filter((s) => s.key !== 'language' || filters.langs.length > 0).map((s) => <option key={s.key} value={s.key} title={s.hint}>{s.label}</option>)}
+              {sortsFor(filters.program).filter((s) => s.key !== 'language' || ranked.length > 0).map((s) => <option key={s.key} value={s.key} title={s.hint}>{s.label}</option>)}
             </select>
           </label>
           <label className="inline-flex items-center gap-2 text-sm text-ink-mid cursor-pointer select-none">
@@ -151,8 +160,8 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
         <span className="text-ink font-[650] tabular-nums">{shown.length}</span> organisation{shown.length === 1 ? '' : 's'}{current ? ` in ${current.label}` : ''}
         {' · '}<span className="text-ink font-[650] tabular-nums">{withOurs}</span> with NST contributors
         {' · '}<span className="text-ink font-[650] tabular-nums">{totalContributors}</span> of us contributing
-        {filters.langs.length > 0 && <span className="block md:inline md:ml-2 text-ink-faint">Sorted by how much of the code GitHub measures as {filters.langs.join(' and ')}, across the most-starred repositories of each organisation{measured < data.cards.length ? `; ${measured} of ${data.cards.length} organisations measured so far` : ''}.</span>}
-        {current?.hint && !filters.langs.length && <span className="block md:inline md:ml-2 text-ink-faint">{current.hint}</span>}
+        {sort === 'language' && ranked.length > 0 && <span className="block md:inline md:ml-2 text-ink-faint">Sorted by how much of the code GitHub measures as {ranked.join(' and ')}, across the most-starred repositories of each organisation{measured < data.cards.length ? `; ${measured} of ${data.cards.length} organisations measured so far` : ''}.</span>}
+        {current?.hint && sort !== 'language' && <span className="block md:inline md:ml-2 text-ink-faint">{current.hint}</span>}
       </p>
 
       {chips.length > 0 && (

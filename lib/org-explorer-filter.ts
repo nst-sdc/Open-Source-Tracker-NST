@@ -30,13 +30,15 @@ const NAME_SORTS: ReadonlyArray<SortOption> = [
  *  orders (slots, years, recent, oldest, new) only where there is a history,
  *  worded for that programme; nothing GSoC- or LFX-specific under "All". */
 export function sortsFor(program: ProgramKey | 'all'): SortOption[] {
-  if (!HISTORY_PROGRAMS.has(program as ProgramKey)) return [...COMMON_SORTS, ...NAME_SORTS];
+  // The default everywhere: under "All" and programmes without a history it counts GSoC and LFX slots together.
+  const perYear: SortOption = { key: 'slots-avg', label: 'Most slots a year', hint: 'Most GSoC and LFX slots per year it took part: the average is over the years it was there, not every year' };
+  if (!HISTORY_PROGRAMS.has(program as ProgramKey)) return [perYear, ...COMMON_SORTS, ...NAME_SORTS];
   const P = program === 'gsoc' ? 'GSoC' : 'LFX';
   const slot = program === 'gsoc' ? 'projects' : 'mentorships';
   return [
+    { key: 'slots-avg', label: `Most ${P} slots a year`, hint: `Most ${P} ${slot} per year it took part: the average is over the years it was there, not every year` },
     ...COMMON_SORTS,
     { key: 'slots', label: `Most ${P} slots`, hint: `Most ${P} ${slot} over the years: the most places` },
-    { key: 'slots-avg', label: `Most ${P} slots a year`, hint: `Most ${P} ${slot} per year it took part: the average is over the years it was there, not every year` },
     { key: 'years', label: `Most years in ${P}`, hint: `Most years as a ${P} organisation: the steadiest bets` },
     { key: 'recent', label: `Recently in ${P}`, hint: `Most recent ${P} year first` },
     { key: 'oldest', label: `Oldest in ${P}`, hint: `Earliest first ${P} year first: the veterans` },
@@ -47,6 +49,9 @@ export function sortsFor(program: ProgramKey | 'all'): SortOption[] {
 
 /** Every sort key, for parsing URLs. */
 export const SORTS: ReadonlyArray<SortOption> = sortsFor('gsoc');
+
+/** The order every view starts in: average slots per year taken part. */
+export const DEFAULT_SORT: SortKey = 'slots-avg';
 
 export interface ExplorerFilters {
   program: ProgramKey | 'all';
@@ -66,7 +71,7 @@ export interface ExplorerFilters {
   sort: SortKey;
 }
 
-export const DEFAULT_FILTERS: ExplorerFilters = { program: 'all', onlyOurs: false, search: '', years: [], categories: [], techs: [], topics: [], langs: [], sort: 'recommended' };
+export const DEFAULT_FILTERS: ExplorerFilters = { program: 'all', onlyOurs: false, search: '', years: [], categories: [], techs: [], topics: [], langs: [], sort: DEFAULT_SORT };
 
 export type GsocMap = ReadonlyMap<string, GsocOrg>;
 export type LangMap = Readonly<OrgLanguageMap>;
@@ -78,13 +83,26 @@ export function langsOf(card: OrgCard, langs: LangMap) {
   return card.site || card.umbrella ? undefined : langs[card.login.toLowerCase()];
 }
 
-/** The sort that applies: a language pick sorts by share unless another order
- *  was chosen, and an order the programme has no data for falls back to
- *  recommended (a GSoC history order carried over to the CNCF chip). */
-export function effectiveSort(f: ExplorerFilters): SortKey {
-  const available = sortsFor(f.program).some((s) => s.key === f.sort) && (f.sort !== 'language' || f.langs.length > 0);
-  const sort = available ? f.sort : 'recommended';
-  return f.langs.length > 0 && sort === 'recommended' ? 'language' : sort;
+/**
+ * The languages the selection is about, for ranking by how much of the code
+ * they are: the picked languages, or else a technology filter or a search
+ * word that names a language GitHub measures ("rust", "c++"). `known` maps
+ * lower-case names to GitHub's spelling.
+ */
+export function rankLanguages(f: ExplorerFilters, known: ReadonlyMap<string, string>): string[] {
+  if (f.langs.length) return f.langs;
+  const words = [...f.techs, ...f.search.toLowerCase().split(/[\s,]+/)].map((w) => w.trim()).filter(Boolean);
+  return [...new Set(words.map((w) => known.get(w.toLowerCase())).filter((n): n is string => !!n))];
+}
+
+/** The sort that applies: a selection about a language sorts by its share of
+ *  the code unless another order was chosen, and an order the programme has
+ *  no data for falls back to the default (a GSoC history order carried over
+ *  to the CNCF chip). */
+export function effectiveSort(f: ExplorerFilters, ranked: ReadonlyArray<string> = f.langs): SortKey {
+  const available = sortsFor(f.program).some((s) => s.key === f.sort) && (f.sort !== 'language' || ranked.length > 0);
+  const sort = available ? f.sort : DEFAULT_SORT;
+  return ranked.length > 0 && sort === DEFAULT_SORT ? 'language' : sort;
 }
 
 export function metaOf(card: OrgCard, gsoc: GsocMap): GsocOrg | undefined {
@@ -184,7 +202,7 @@ export function sortCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, sort: So
     years: (a, b) => years(b) - years(a) || projects(b) - projects(a) || byName(a, b),
     slots: (a, b) => projects(b) - projects(a) || years(b) - years(a) || byName(a, b),
     // Per year it took part: an organisation that sat a year out is not pulled down by it.
-    'slots-avg': (a, b) => perYear(b) - perYear(a) || years(b) - years(a) || projects(b) - projects(a) || byName(a, b),
+    'slots-avg': (a, b) => perYear(b) - perYear(a) || years(b) - years(a) || projects(b) - projects(a) || recommended(a, b),
     // Newest first; organisations without a known first year go last.
     newest: (a, b) => (first(b) || -1) - (first(a) || -1) || projects(b) - projects(a) || byName(a, b),
     name: byName,
@@ -263,7 +281,7 @@ const SORT_KEYS = new Set<string>(SORTS.map((s) => s.key));
 export function parseFilters(params: URLSearchParams, programKeys: ReadonlySet<string>): ExplorerFilters {
   const list = (k: string) => (params.get(k) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const program = params.get('program') ?? 'all';
-  const sort = params.get('sort') ?? 'recommended';
+  const sort = params.get('sort') ?? DEFAULT_SORT;
   return {
     program: programKeys.has(program) ? (program as ProgramKey) : 'all',
     onlyOurs: params.get('ours') === '1',
@@ -273,7 +291,7 @@ export function parseFilters(params: URLSearchParams, programKeys: ReadonlySet<s
     techs: list('tech').map((t) => t.toLowerCase()),
     topics: list('topic').map((t) => t.toLowerCase()),
     langs: list('lang'),
-    sort: SORT_KEYS.has(sort) ? (sort as SortKey) : 'recommended',
+    sort: SORT_KEYS.has(sort) ? (sort as SortKey) : DEFAULT_SORT,
   };
 }
 
@@ -287,6 +305,6 @@ export function filtersToParams(f: ExplorerFilters): URLSearchParams {
   if (f.techs.length) p.set('tech', f.techs.join(','));
   if (f.topics.length) p.set('topic', f.topics.join(','));
   if (f.langs.length) p.set('lang', f.langs.join(','));
-  if (f.sort !== 'recommended') p.set('sort', f.sort);
+  if (f.sort !== DEFAULT_SORT) p.set('sort', f.sort);
   return p;
 }
