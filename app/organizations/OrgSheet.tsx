@@ -517,7 +517,7 @@ function LfxHistorySection({ lfx, onPick }: { lfx: NonNullable<OrgCard['lfx']>; 
       <div className="grid grid-cols-8 gap-1 mt-1">
         {LFX_YEARS.map((y) => <div key={y} className="text-center text-[9px] text-ink-faint tabular-nums">{String(y).slice(2)}</div>)}
       </div>
-      <p className="text-xs text-ink-soft mt-2 tabular-nums">{lfx.projects} mentorship project{lfx.projects === 1 ? '' : 's'} over {lfx.years.length} year{lfx.years.length === 1 ? '' : 's'}; up to three terms a year. History covers 2019–2023.</p>
+      <p className="text-xs text-ink-soft mt-2 tabular-nums">{lfx.projects} mentorship project{lfx.projects === 1 ? '' : 's'} over {lfx.years.length} year{lfx.years.length === 1 ? '' : 's'}; up to three terms a year. From the LFX Mentorship programme list, 2019 onwards.</p>
       {lfx.skills.length > 0 && (
         <div className="mt-3">
           <div className="text-[11px] text-ink-soft mb-1.5">Skills the projects asked for</div>

@@ -177,7 +177,7 @@ const GSOC_SLUG_BY_YEAR: ReadonlyMap<string, Record<string, string>> = (() => {
   return out;
 })();
 
-/** LFX Mentorship history (2019–2023 from the LFX Mentorship Metrics dump) by lower-case login. */
+/** LFX Mentorship history (the LFX Mentorship site's programme list; scripts/build-lfx-orgs.py) by lower-case login. */
 export const LFX_ORGS: ReadonlyArray<LfxHistory & { login: string }> = lfxOrgsJson as unknown as Array<LfxHistory & { login: string }>;
 const LFX_BY_LOGIN: ReadonlyMap<string, LfxHistory> = new Map(LFX_ORGS.map(({ login, ...h }) => [login.toLowerCase(), h]));
 import type { OrgCacheMap } from './org-cache';
@@ -235,6 +235,8 @@ export function programMembership(vouched: ReadonlyArray<string> = []): Map<stri
       for (const login of logins as string[]) add(login, m.key, m.tag, year ? Number(year) : undefined);
     }
   }
+  // An organisation the LFX Mentorship site lists a programme for is an LFX organisation, whether or not the hand-kept list has it.
+  for (const o of LFX_ORGS) add(o.login, 'lfx', 'LFX');
   for (const login of vouched) add(login, 'vouched', 'NST vouched');
   return out;
 }
