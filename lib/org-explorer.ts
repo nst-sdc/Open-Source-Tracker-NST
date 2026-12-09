@@ -124,6 +124,16 @@ const UMBRELLA_RECORD_BY_LOGIN: ReadonlyMap<string, GsocOrg> = new Map(
   GSOC_ORGS.filter((o) => o.github && umbrellaOf(o)).map((o) => [o.github!.toLowerCase(), o]),
 );
 
+/** Lower-case login -> the repository most of its located GSoC projects ran
+ *  in. A main repository picked from the account's stars that is not this
+ *  one is not trusted (OpenELIS's starred repository is its old code base). */
+export const BUSIEST_REPO_BY_LOGIN: ReadonlyMap<string, string> = new Map(
+  GSOC_ORGS.flatMap((o): Array<[string, string]> => {
+    const repo = o.github ? orgSlots(o.slug)?.busiestRepo : undefined;
+    return repo ? [[o.github!.toLowerCase(), repo]] : [];
+  }),
+);
+
 /** Lower-case login -> the one repository its GSoC projects run in
  *  (data/gsoc-slots.json): its languages are measured there, not across
  *  whatever else the account holds. */

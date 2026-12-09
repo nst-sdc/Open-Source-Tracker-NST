@@ -13,6 +13,8 @@ export interface OrgSlots {
   repos: SlotRow[];
   /** The one repository nearly all its projects ran in, when there is one (never for an umbrella). */
   mainRepo?: string;
+  /** The repository most of its located projects ran in (3 or more located), to cross-check a main-repository guess. */
+  busiestRepo?: string;
   /** Umbrellas only: where each project was placed, read from its title, abstract and code link. */
   subs?: { rows: SlotRow[]; unplaced: number[]; uncertain: number; notes: string };
 }

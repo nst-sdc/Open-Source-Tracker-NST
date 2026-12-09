@@ -91,4 +91,16 @@ describe('organisation languages', () => {
     expect(pickMainRepo([{ name: 'poky', stars: 484, languages: [] }, r('vscode-bitbake', 76)])).toBeNull();
     expect(toLanguageMap({ k: { login: 'k', measuredAt: '', repos: 50, totalRepos: 78, languages: [['Go', 66, 47]] } })).toEqual({});
   });
+
+  it('drops a starred main repository when the GSoC projects ran elsewhere', async () => {
+    const body = { data: { organization: { repositories: { totalCount: 2, nodes: [
+      { name: 'old-core', stargazerCount: 50, languages: { totalSize: 10, edges: [{ size: 10, node: { name: 'Java' } }] } },
+    ] } } } };
+    const f = async () => new Response(JSON.stringify(body));
+    const run = (busiest: string) => measureOrgLanguages('org', {}, { fetch: f as unknown as typeof fetch, mainRepos: new Map(), busiestRepos: new Map([['org', busiest]]) });
+    expect(await run('Org/old-core')).toMatchObject({ kind: 'ok', record: { repo: 'org/old-core' } });
+    const other = await run('elsewhere/new-core');
+    expect(other.kind === 'ok' && other.record.repo).toBeUndefined();
+    expect(other.kind === 'ok' && other.record.languages).toEqual([]);
+  });
 });

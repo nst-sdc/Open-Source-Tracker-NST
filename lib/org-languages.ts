@@ -16,7 +16,7 @@ import { kvRead, kvSet } from './kv';
 import { getGitHubHeaders } from './github';
 import { readOrgIndex } from './org-index';
 import { getOrgCache } from './org-cache';
-import { programMembership, MAIN_REPO_BY_LOGIN, UMBRELLA_LOGINS } from './org-explorer';
+import { programMembership, BUSIEST_REPO_BY_LOGIN, MAIN_REPO_BY_LOGIN, UMBRELLA_LOGINS } from './org-explorer';
 import { LANGUAGE_RULE, pickMainRepo } from './org-languages-shared';
 import { aggregateLanguageBytes, type OrgLanguageMap, type OrgLanguageProfile } from './org-languages-shared';
 
@@ -128,7 +128,7 @@ export const REPO_LANGUAGES_QUERY = `query RepoLanguages($owner: String!, $name:
 export type MeasureOutcome = { kind: 'ok'; record: OrgLanguageRecord } | { kind: 'missing' } | { kind: 'rate-limited' } | { kind: 'error'; message: string };
 
 /** One organisation, one GraphQL call. */
-export async function measureOrgLanguages(login: string, headers: HeadersInit, deps: { fetch?: typeof fetch; now?: () => Date; mainRepos?: ReadonlyMap<string, string> } = {}): Promise<MeasureOutcome> {
+export async function measureOrgLanguages(login: string, headers: HeadersInit, deps: { fetch?: typeof fetch; now?: () => Date; mainRepos?: ReadonlyMap<string, string>; busiestRepos?: ReadonlyMap<string, string> } = {}): Promise<MeasureOutcome> {
   const f = deps.fetch ?? fetch;
   const now = deps.now ?? (() => new Date());
   // An organisation whose GSoC projects run in one repository is measured there.
@@ -167,7 +167,10 @@ export async function measureOrgLanguages(login: string, headers: HeadersInit, d
     languages: (n.languages?.edges ?? []).map((e) => ({ name: e.node.name, size: e.size })),
   }));
   // One clear main repository, or no profile at all: a mix over many repositories describes none of them.
-  const main = pickMainRepo(repos);
+  // ...and where the GSoC projects are known to have run elsewhere, the starred repository is not trusted either.
+  const picked = pickMainRepo(repos);
+  const busiest = (deps.busiestRepos ?? BUSIEST_REPO_BY_LOGIN).get(login.toLowerCase());
+  const main = picked && busiest && busiest.toLowerCase() !== `${login}/${picked.name}`.toLowerCase() ? null : picked;
   const profile = aggregateLanguageBytes(main ? [main] : [], org.repositories.totalCount);
   return { kind: 'ok', record: { login, measuredAt: now().toISOString(), ...profile, ...(main ? { repo: `${login}/${main.name}`, basis: 'main' as const } : {}), rule: LANGUAGE_RULE } };
 }
