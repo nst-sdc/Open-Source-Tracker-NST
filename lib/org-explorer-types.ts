@@ -71,7 +71,13 @@ export interface OrgCard {
     subOrgs: number;
     latestYear?: number;
     program?: ProgramKey;
+    /** The dataset record the umbrella detail is filed under, when it is not the card's own record. */
+    slug?: string;
   };
+  /** Its GSoC projects are spread over sub-organisations (an umbrella by the
+   *  project placements in data/gsoc-slots.json), so one language profile
+   *  would describe none of them: no languages are shown or ranked. */
+  mixedStack?: boolean;
   /** A sub-organisation of one or more GSoC umbrellas: the umbrellas whose
    *  ideas lists named it and whose GSoC projects its code hosted. */
   via?: UmbrellaParent[];

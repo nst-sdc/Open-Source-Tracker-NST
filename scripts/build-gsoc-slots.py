@@ -21,8 +21,15 @@ for r in s['repos']:
 for slug, u in s.get('suborgs', {}).items():
     orgs[slug]['subs'] = {'rows': [{'name': r['name'], 'years': r['years']} for r in u['rows']],
                           'unplaced': u['unplaced'], 'uncertain': u['low'], 'notes': u.get('notes') or ''}
+# An organisation "works in one repository" when at least half its projects were tied to a repository and
+# four in five of those went to the same one. Umbrellas never qualify: their projects are spread by design.
+for slug, o in orgs.items():
+    if 'subs' in o or not o['repos']: continue
+    total, located = sum(o['years']), sum(sum(r['years']) for r in o['repos'])
+    top = max(o['repos'], key=lambda r: sum(r['years'])); n = sum(top['years'])
+    if n >= 2 and located <= total and located >= 0.5 * total and n >= 0.8 * located: o['mainRepo'] = top['name']
 out = {'years': s['meta']['years'], 'builtAt': s['meta']['built_at'], 'orgs': dict(sorted(orgs.items()))}
 dst = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'gsoc-slots.json')
 json.dump(out, open(dst, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(orgs), 'organisations,', sum(len(o['repos']) for o in orgs.values()), 'repositories,',
-      sum(len(o['subs']['rows']) for o in orgs.values() if 'subs' in o), 'sub-organisations in', sum('subs' in o for o in orgs.values()), 'umbrellas ->', dst, os.path.getsize(dst), 'bytes')
+      sum(len(o['subs']['rows']) for o in orgs.values() if 'subs' in o), 'sub-organisations in', sum('subs' in o for o in orgs.values()), 'umbrellas,', sum('mainRepo' in o for o in orgs.values()), 'one-repository organisations ->', dst, os.path.getsize(dst), 'bytes')

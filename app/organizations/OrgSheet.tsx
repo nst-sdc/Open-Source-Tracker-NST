@@ -28,9 +28,10 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
   // For an umbrella: its sub-organisations, fetched when the sheet opens (undefined while loading, null when missing).
   const [umbrella, setUmbrella] = useState<UmbrellaDetail | null | undefined>(undefined);
   useEffect(() => {
-    if (!c.umbrella || !c.gsocSlug) return;
+    const slug = c.umbrella?.slug ?? c.gsocSlug;
+    if (!c.umbrella || !slug) return;
     let alive = true;
-    fetch(`/api/gsoc-umbrellas?slug=${encodeURIComponent(c.gsocSlug)}`)
+    fetch(`/api/gsoc-umbrellas?slug=${encodeURIComponent(slug)}`)
       .then(async (r) => { if (alive) setUmbrella(r.ok ? ((await r.json()) as UmbrellaDetail) : null); })
       .catch(() => { if (alive) setUmbrella(null); });
     return () => { alive = false; };
@@ -51,7 +52,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
   // No profile yet: ask the server to measure this organisation now.
   const [measuring, setMeasuring] = useState<'idle' | 'busy' | 'none' | 'failed'>('idle');
   useEffect(() => {
-    if (profile || c.site || c.umbrella) return;
+    if (profile || c.site || c.umbrella || c.mixedStack) return;
     let alive = true;
     queueMicrotask(() => { if (alive) setMeasuring('busy'); });
     fetch(`/api/org-languages?login=${encodeURIComponent(c.login)}`)
@@ -63,7 +64,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
       .catch(() => { if (alive) setMeasuring('failed'); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per organisation
-  }, [c.login, c.site, c.umbrella]);
+  }, [c.login, c.site, c.umbrella, c.mixedStack]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onKey);
@@ -160,17 +161,17 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
           {c.lfx && <LfxHistorySection lfx={c.lfx} onPick={onPick} />}
 
           {/* Languages, as GitHub measures them */}
-          {c.umbrella && !c.site && (
+          {(c.umbrella || c.mixedStack) && !c.site && (
             <section>
               <h3 className="text-ink font-[650] text-sm mb-1">Languages in the code</h3>
-              <p className="text-xs text-ink-soft">Each member project has its own stack, so there is no single profile for an umbrella. Open a member project above to see its languages.</p>
+              <p className="text-xs text-ink-soft">Not shown: the projects are spread over sub-organisations, each with its own stack, so one profile for the whole organisation would describe none of them.{c.umbrella ? ' Open a member project above to see its languages.' : ''}</p>
             </section>
           )}
-          {!c.site && !c.umbrella && (
+          {!c.site && !c.umbrella && !c.mixedStack && (
             <section>
               <div className="flex items-baseline justify-between gap-2 mb-2">
                 <h3 className="text-ink font-[650] text-sm">Languages in the code</h3>
-                {profile && <span className="text-[11px] text-ink-faint tabular-nums">GitHub, {profile.repos < profile.totalRepos ? `${profile.repos} most-starred of ${profile.totalRepos}` : `all ${profile.repos}`} repositories</span>}
+                {profile && <span className="text-[11px] text-ink-faint tabular-nums">GitHub, {profile.repo ? `${profile.repo}, where its GSoC projects run` : profile.repos < profile.totalRepos ? `${profile.repos} most-starred of ${profile.totalRepos} repositories` : `all ${profile.repos} repositories`}</span>}
               </div>
               {profile ? (
                 <>

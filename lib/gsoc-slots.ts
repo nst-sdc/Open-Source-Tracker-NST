@@ -11,6 +11,8 @@ export interface OrgSlots {
   /** The organisation's own slots per year; 0 means it was not in GSoC that year. */
   years: number[];
   repos: SlotRow[];
+  /** The one repository nearly all its projects ran in, when there is one (never for an umbrella). */
+  mainRepo?: string;
   /** Umbrellas only: where each project was placed, read from its title, abstract and code link. */
   subs?: { rows: SlotRow[]; unplaced: number[]; uncertain: number; notes: string };
 }

@@ -56,4 +56,21 @@ describe('organisation languages', () => {
     const sent = JSON.parse((f.mock.calls[0][1] as RequestInit).body as string);
     expect(sent.variables).toEqual({ login: 'rust-lang', repos: 50, langs: 10 });
   });
+
+  it('measures a one-repository organisation in that repository, and redoes a profile taken elsewhere', async () => {
+    const now = () => new Date('2026-12-10T00:00:00Z');
+    const mainRepos = new Map([['zulip', 'zulip/zulip']]);
+    let sent = '';
+    const f = async (_u: string, init: { body: string }) => {
+      sent = init.body;
+      return new Response(JSON.stringify({ data: { repository: { languages: { totalSize: 100, edges: [{ size: 75, node: { name: 'Python' } }, { size: 25, node: { name: 'TypeScript' } }] } }, organization: { repositories: { totalCount: 27 } } } }));
+    };
+    const out = await measureOrgLanguages('zulip', {}, { fetch: f as unknown as typeof fetch, now, mainRepos });
+    expect(sent).toContain('RepoLanguages');
+    expect(out).toMatchObject({ kind: 'ok', record: { repo: 'zulip/zulip', repos: 1, totalRepos: 27, languages: [['Python', 75, 1], ['TypeScript', 25, 1]] } });
+    const fresh = { login: 'zulip', measuredAt: now().toISOString(), repos: 27, totalRepos: 27, languages: [] };
+    const candidates = [{ login: 'zulip', contributors: 0 }];
+    expect(dueOrgLanguages({ candidates, store: { zulip: fresh }, nowMs: now().getTime(), mainRepos })).toEqual(['zulip']);
+    expect(dueOrgLanguages({ candidates, store: { zulip: { ...fresh, repo: 'zulip/zulip' } }, nowMs: now().getTime(), mainRepos })).toEqual([]);
+  });
 });

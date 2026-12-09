@@ -19,6 +19,8 @@ export interface OrgLanguageProfile {
   totalRepos: number;
   /** Most bytes first. */
   languages: LanguageShare[];
+  /** Set when the profile is of one repository, the one the organisation's GSoC projects run in. */
+  repo?: string;
 }
 
 export type OrgLanguageMap = Record<string, OrgLanguageProfile>;

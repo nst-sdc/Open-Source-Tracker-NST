@@ -83,7 +83,7 @@ export const NO_LANGS: LangMap = {};
 export function langsOf(card: OrgCard, langs: LangMap) {
   // An umbrella's own repositories (a website, some templates) say nothing
   // about the code its member projects write, so it has no language profile.
-  return card.site || card.umbrella ? undefined : langs[card.login.toLowerCase()];
+  return card.site || card.umbrella || card.mixedStack ? undefined : langs[card.login.toLowerCase()];
 }
 
 /**

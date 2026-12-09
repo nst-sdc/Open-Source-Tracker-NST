@@ -20,6 +20,7 @@ import { PROGRAM_FILTERS, type ProgramKey, type OrgCard, type OrgExplorerData, t
 export { PROGRAM_FILTERS, type ProgramKey, type OrgCard, type OrgExplorerData, type GsocOrg } from './org-explorer-types';
 import { umbrellaMembers, type UmbrellaDetail, type UmbrellaParent } from './org-explorer-types';
 import gsocUmbrellasJson from '../data/gsoc-umbrellas.json';
+import { orgSlots } from './gsoc-slots-data';
 
 /** What each umbrella's ideas lists and project code links say, by dataset slug. */
 export const GSOC_UMBRELLAS: Readonly<Record<string, UmbrellaDetail>> = gsocUmbrellasJson as unknown as Record<string, UmbrellaDetail>;
@@ -115,7 +116,23 @@ function umbrellaOf(o: GsocOrg): OrgCard['umbrella'] | undefined {
 /** Lower-case GitHub logins of the GSoC umbrella organisations: their own
  *  repositories say nothing about the code their mentees write, so they
  *  are not measured for languages. */
-export const UMBRELLA_LOGINS: ReadonlySet<string> = new Set(GSOC_ORGS.filter((o) => o.umbrella && o.github).map((o) => o.github!.toLowerCase()));
+export const UMBRELLA_LOGINS: ReadonlySet<string> = new Set(GSOC_ORGS.filter((o) => (o.umbrella || orgSlots(o.slug)?.subs) && o.github).map((o) => o.github!.toLowerCase()));
+
+/** The umbrella record of a login: a login can have several dataset records
+ *  (Apache has three) and only one of them carries the umbrella detail. */
+const UMBRELLA_RECORD_BY_LOGIN: ReadonlyMap<string, GsocOrg> = new Map(
+  GSOC_ORGS.filter((o) => o.github && umbrellaOf(o)).map((o) => [o.github!.toLowerCase(), o]),
+);
+
+/** Lower-case login -> the one repository its GSoC projects run in
+ *  (data/gsoc-slots.json): its languages are measured there, not across
+ *  whatever else the account holds. */
+export const MAIN_REPO_BY_LOGIN: ReadonlyMap<string, string> = new Map(
+  GSOC_ORGS.flatMap((o): Array<[string, string]> => {
+    const repo = o.github && !UMBRELLA_LOGINS.has(o.github.toLowerCase()) ? orgSlots(o.slug)?.mainRepo : undefined;
+    return repo ? [[o.github!.toLowerCase(), repo]] : [];
+  }),
+);
 
 /** Projects per year summed over every record of a login. */
 const GSOC_SLOTS_BY_LOGIN: ReadonlyMap<string, Record<string, number>> = (() => {
@@ -254,8 +271,10 @@ export function buildOrgExplorer(input: {
     };
     if (years.size) card.years = [...years].sort((a, b) => a - b);
     if (gsoc) card.gsocSlug = gsoc.slug;
-    const umbrella = gsoc ? umbrellaOf(gsoc) : undefined;
-    if (umbrella) card.umbrella = umbrella;
+    const umbrellaRecord = UMBRELLA_RECORD_BY_LOGIN.get(lower);
+    const umbrella = umbrellaRecord ? umbrellaOf(umbrellaRecord) : undefined;
+    if (umbrella) card.umbrella = umbrellaRecord!.slug === gsoc?.slug ? umbrella : { ...umbrella, slug: umbrellaRecord!.slug };
+    else if (UMBRELLA_LOGINS.has(lower)) card.mixedStack = true;
     const slots = GSOC_SLOTS_BY_LOGIN.get(lower);
     if (slots && Object.keys(slots).length) card.gsocSlots = slots;
     const slugByYear = GSOC_SLUG_BY_YEAR.get(lower);
@@ -332,7 +351,7 @@ export function buildOrgExplorer(input: {
       years: [...o.years],
       gsocSlug: o.slug,
       site: true,
-      ...(umbrellaOf(o) ? { umbrella: umbrellaOf(o) } : {}),
+      ...(umbrellaOf(o) ? { umbrella: umbrellaOf(o) } : orgSlots(o.slug)?.subs ? { mixedStack: true } : {}),
     });
   }
 

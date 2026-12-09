@@ -44,6 +44,9 @@ describe('org explorer', () => {
     expect(numfocus.umbrella).toEqual({ members: expect.any(Number), subOrgs: 20, latestYear: 2026, program: 'numfocus' });
     expect(numfocus.umbrella!.members).toBeGreaterThan(10);
     expect(numfocus.gsocSlots?.['2025']).toBe(31);
+    // Apache has three dataset records and only one carries the umbrella detail; ML4SCI is an umbrella by its placed projects only
+    expect(data.cards.find((c) => c.login.toLowerCase() === 'apache')?.umbrella).toMatchObject({ slug: 'apache-software-foundation' });
+    expect(data.cards.find((c) => c.login.toLowerCase() === 'ml4sci')).toMatchObject({ mixedStack: true });
     expect(data.cards.find((c) => c.login === 'psf')?.umbrella).toEqual({ members: expect.any(Number), subOrgs: 10, latestYear: 2026 });
     // A sub-organisation the ideas list names, even with no code link yet, is a GSoC organisation here.
     const gammapy = data.cards.find((c) => c.login.toLowerCase() === 'gammapy')!;

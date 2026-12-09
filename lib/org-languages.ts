@@ -14,7 +14,7 @@ import { kvRead, kvSet } from './kv';
 import { getGitHubHeaders } from './github';
 import { readOrgIndex } from './org-index';
 import { getOrgCache } from './org-cache';
-import { programMembership, UMBRELLA_LOGINS } from './org-explorer';
+import { programMembership, MAIN_REPO_BY_LOGIN, UMBRELLA_LOGINS } from './org-explorer';
 import { aggregateLanguageBytes, type OrgLanguageMap, type OrgLanguageProfile } from './org-languages-shared';
 
 export type { OrgLanguageMap, OrgLanguageProfile } from './org-languages-shared';
@@ -51,7 +51,7 @@ export function toLanguageMap(store: OrgLanguageStore): OrgLanguageMap {
   const out: OrgLanguageMap = {};
   for (const [key, r] of Object.entries(store)) {
     if (r.missing || r.languages.length === 0) continue;
-    out[key] = { repos: r.repos, totalRepos: r.totalRepos, languages: r.languages };
+    out[key] = { repos: r.repos, totalRepos: r.totalRepos, languages: r.languages, ...(r.repo ? { repo: r.repo } : {}) };
   }
   return out;
 }
@@ -64,6 +64,8 @@ export function dueOrgLanguages(input: {
   candidates: ReadonlyArray<{ login: string; contributors: number }>;
   store: OrgLanguageStore;
   nowMs: number;
+  /** Lower-case login -> the repository to measure instead of the account's mix. */
+  mainRepos?: ReadonlyMap<string, string>;
 }): string[] {
   const seen = new Set<string>();
   return [...input.candidates]
@@ -72,6 +74,8 @@ export function dueOrgLanguages(input: {
       if (seen.has(lower)) return false;
       seen.add(lower);
       const r = input.store[lower];
+      // A profile taken from the wrong place (the account's mix where one repository is known, or the reverse) is redone.
+      if (r && !r.missing && r.repo !== input.mainRepos?.get(lower)) return true;
       return !r || input.nowMs - new Date(r.measuredAt).getTime() > REMEASURE_AFTER_MS;
     })
     .sort((a, b) => b.contributors - a.contributors || a.login.localeCompare(b.login))
@@ -96,7 +100,7 @@ export async function languageCandidates(): Promise<Array<{ login: string; contr
 
 interface GqlRepoNode { name: string; languages: { totalSize: number; edges: Array<{ size: number; node: { name: string } }> } | null }
 interface GqlBody {
-  data?: { organization: { repositories: { totalCount: number; nodes: GqlRepoNode[] } } | null } | null;
+  data?: { organization: { repositories: { totalCount: number; nodes?: GqlRepoNode[] } } | null; repository?: Pick<GqlRepoNode, 'languages'> | null } | null;
   errors?: Array<{ type?: string; message: string }>;
 }
 
@@ -109,18 +113,28 @@ export const ORG_LANGUAGES_QUERY = `query OrgLanguages($login: String!, $repos: 
   }
 }`;
 
+export const REPO_LANGUAGES_QUERY = `query RepoLanguages($owner: String!, $name: String!, $langs: Int!) {
+  repository(owner: $owner, name: $name) { languages(first: $langs, orderBy: { field: SIZE, direction: DESC }) { totalSize edges { size node { name } } } }
+  organization(login: $owner) { repositories(privacy: PUBLIC, isFork: false, isArchived: false) { totalCount } }
+}`;
+
 export type MeasureOutcome = { kind: 'ok'; record: OrgLanguageRecord } | { kind: 'missing' } | { kind: 'rate-limited' } | { kind: 'error'; message: string };
 
 /** One organisation, one GraphQL call. */
-export async function measureOrgLanguages(login: string, headers: HeadersInit, deps: { fetch?: typeof fetch; now?: () => Date } = {}): Promise<MeasureOutcome> {
+export async function measureOrgLanguages(login: string, headers: HeadersInit, deps: { fetch?: typeof fetch; now?: () => Date; mainRepos?: ReadonlyMap<string, string> } = {}): Promise<MeasureOutcome> {
   const f = deps.fetch ?? fetch;
   const now = deps.now ?? (() => new Date());
+  // An organisation whose GSoC projects run in one repository is measured there.
+  const mainRepo = (deps.mainRepos ?? MAIN_REPO_BY_LOGIN).get(login.toLowerCase());
+  const [owner, name] = mainRepo?.split('/') ?? [];
   let body: GqlBody;
   try {
     const res = await f('https://api.github.com/graphql', {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: ORG_LANGUAGES_QUERY, variables: { login, repos: SAMPLE_REPOS, langs: LANGUAGES_PER_REPO } }),
+      body: JSON.stringify(mainRepo
+        ? { query: REPO_LANGUAGES_QUERY, variables: { owner, name, langs: LANGUAGES_PER_REPO } }
+        : { query: ORG_LANGUAGES_QUERY, variables: { login, repos: SAMPLE_REPOS, langs: LANGUAGES_PER_REPO } }),
       cache: 'no-store',
     });
     if (res.status === 401 || res.status === 403 || res.status === 429) return { kind: 'rate-limited' };
@@ -129,13 +143,19 @@ export async function measureOrgLanguages(login: string, headers: HeadersInit, d
   } catch (err) {
     return { kind: 'error', message: err instanceof Error ? err.message : String(err) };
   }
+  if (mainRepo && body.data && !body.errors?.some((e) => e.type === 'RATE_LIMITED')) {
+    // A repository that has moved or gone leaves an empty profile: the account's mix is not a stand-in for it.
+    const edges = body.data.repository?.languages?.edges ?? [];
+    const profile = aggregateLanguageBytes(edges.length ? [{ languages: edges.map((e) => ({ name: e.node.name, size: e.size })) }] : [], body.data.organization?.repositories.totalCount ?? 1);
+    return { kind: 'ok', record: { login, measuredAt: now().toISOString(), ...profile, repo: mainRepo } };
+  }
   const org = body.data?.organization;
   if (!org) {
     if (body.errors?.some((e) => e.type === 'NOT_FOUND' || /Could not resolve/i.test(e.message))) return { kind: 'missing' };
     if (body.errors?.some((e) => e.type === 'RATE_LIMITED')) return { kind: 'rate-limited' };
     return { kind: 'error', message: body.errors?.[0]?.message ?? 'empty answer' };
   }
-  const repos = org.repositories.nodes.filter(Boolean).map((n) => ({
+  const repos = (org.repositories.nodes ?? []).filter(Boolean).map((n) => ({
     languages: (n.languages?.edges ?? []).map((e) => ({ name: e.node.name, size: e.size })),
   }));
   const profile = aggregateLanguageBytes(repos, org.repositories.totalCount);
@@ -154,7 +174,7 @@ export async function refreshOrgLanguages(
   const started = now().getTime();
   const [candidates, { ok, store }] = await Promise.all([languageCandidates(), readOrgLanguagesForWrite()]);
   if (!ok) return { measured: 0, missing: 0, remaining: -1, stoppedBy: 'language store unreadable' };
-  const due = dueOrgLanguages({ candidates, store, nowMs: started });
+  const due = dueOrgLanguages({ candidates, store, nowMs: started, mainRepos: MAIN_REPO_BY_LOGIN });
   const headers = deps.headers ?? (await getGitHubHeaders());
   let measured = 0;
   let missing = 0;
