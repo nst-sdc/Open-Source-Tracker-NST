@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PROGRAM_FILTERS, type GsocOrg, type OrgCard, type OrgExplorerData, type ProgramKey } from '@/lib/org-explorer-types';
 import {
-  EMPTY_FACETS, NO_LANGS, activeFacetCount, sortsFor, effectiveSort, rankLanguages, facetsOf, filterCards, filtersToParams, langsOf, parseFilters, sortCards, toggleIn, yearsOf,
+  AUTO_SORT, EMPTY_FACETS, NO_LANGS, activeFacetCount, sortsFor, effectiveSort, rankLanguages, facetsOf, filterCards, filtersToParams, langsOf, parseFilters, sortCards, toggleIn, yearsOf,
   type ExplorerFilters, type GsocMap, type LangMap, type SortKey,
 } from '@/lib/org-explorer-filter';
 import type { OrgLanguageMap } from '@/lib/org-languages-shared';
@@ -67,7 +67,8 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   const toggle = useCallback((kind: 'years' | 'categories' | 'techs' | 'topics' | 'langs', value: string | number) => {
     apply(kind === 'years'
       ? { ...filters, years: toggleIn(filters.years, Number(value)) }
-      : { ...filters, [kind]: toggleIn(filters[kind] as string[], String(value)) });
+      // Picking a language asks "who writes it most": drop any earlier order so its share of the code ranks the list.
+      : { ...filters, [kind]: toggleIn(filters[kind] as string[], String(value)), ...(kind === 'langs' && !filters.langs.includes(String(value)) ? { sort: AUTO_SORT } : {}) });
   }, [apply, filters]);
 
   // Facet counts ignore the facets themselves so each option shows what it would keep.

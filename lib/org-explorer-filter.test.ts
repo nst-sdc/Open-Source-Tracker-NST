@@ -106,10 +106,15 @@ describe('org explorer filters', () => {
     expect(sortsFor('all').map((s) => s.key)).toEqual(['slots-avg', 'recommended', 'language', 'contributors', 'name', 'name-desc']);
     expect(sortsFor('cncf').map((s) => s.key)).toEqual(['slots-avg', 'recommended', 'language', 'contributors', 'name', 'name-desc']);
     // average slots a year is the order every view starts in
-    expect(DEFAULT_FILTERS.sort).toBe('slots-avg');
+    expect(DEFAULT_FILTERS.sort).toBe('auto');
     expect(sortsFor('gsoc')[0]).toMatchObject({ key: 'slots-avg', label: 'Most GSoC slots a year' });
     expect(effectiveSort(DEFAULT_FILTERS)).toBe('slots-avg');
-    expect(parseFilters(new URLSearchParams(''), new Set(['gsoc'])).sort).toBe('slots-avg');
+    expect(parseFilters(new URLSearchParams(''), new Set(['gsoc'])).sort).toBe('auto');
+    // with a language picked, language share leads until an order is chosen, and choosing average slots then sticks
+    expect(effectiveSort({ ...DEFAULT_FILTERS, langs: ['Rust'] })).toBe('language');
+    expect(effectiveSort({ ...DEFAULT_FILTERS, langs: ['Rust'], sort: 'slots-avg' })).toBe('slots-avg');
+    expect(filtersToParams({ ...DEFAULT_FILTERS, langs: ['Rust'], sort: 'slots-avg' }).get('sort')).toBe('slots-avg');
+    expect(parseFilters(new URLSearchParams('lang=Rust&sort=slots-avg'), new Set(['gsoc'])).sort).toBe('slots-avg');
     expect(filtersToParams({ ...DEFAULT_FILTERS, sort: 'recommended' }).get('sort')).toBe('recommended');
     expect(sortsFor('gsoc').find((s) => s.key === 'slots')?.label).toBe('Most GSoC slots');
     expect(sortsFor('lfx').find((s) => s.key === 'newest')?.label).toBe('New to LFX');
