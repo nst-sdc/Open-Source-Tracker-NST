@@ -84,7 +84,7 @@ function LanguagePicker({ langs, selected, measured, onToggle }: {
   return (
     <section>
       <h3 className="text-[11px] uppercase tracking-wider text-ink-soft font-[650] mb-1">Language</h3>
-      <p className="text-[11px] text-ink-faint mb-2 leading-snug">What GitHub measures in each organisation&apos;s code. Pick one to see who writes it most.</p>
+      <p className="text-[11px] text-ink-faint mb-2 leading-snug">What GitHub measures in an organisation&apos;s main repository. Organisations without one clear main repository are left out.</p>
       <div className="flex flex-wrap gap-1.5">{[...quick, ...extra].map(chip)}</div>
       {langs.length > quick.length && (
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Another language…" aria-label="Find another language" className="w-full mt-2 bg-ground border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-brand-100" />

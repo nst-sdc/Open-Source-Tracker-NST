@@ -2,9 +2,11 @@
  * lib/org-languages.ts
  *
  * What each organisation's repositories are written in, according to
- * GitHub: one GraphQL call per organisation reads the languages (in bytes)
- * of its 50 most-starred public, non-fork repositories, and the shares go
- * into org_languages_map. The refresh tick measures a few organisations per
+ * GitHub, where that is clear: one GraphQL call per organisation reads its
+ * 50 most-starred public, non-fork repositories and keeps the languages (in
+ * bytes) of the one main repository, or of the repository its GSoC projects
+ * run in. An organisation with no single main repository gets no profile.
+ * The shares go into org_languages_map. The refresh tick measures a few organisations per
  * tick (the ones our students contribute to first, then every programme
  * organisation) and re-measures each one monthly; the admin endpoint drives
  * the first fill. The explorer's language filter and sort read this, so a
@@ -15,6 +17,7 @@ import { getGitHubHeaders } from './github';
 import { readOrgIndex } from './org-index';
 import { getOrgCache } from './org-cache';
 import { programMembership, MAIN_REPO_BY_LOGIN, UMBRELLA_LOGINS } from './org-explorer';
+import { LANGUAGE_RULE, pickMainRepo } from './org-languages-shared';
 import { aggregateLanguageBytes, type OrgLanguageMap, type OrgLanguageProfile } from './org-languages-shared';
 
 export type { OrgLanguageMap, OrgLanguageProfile } from './org-languages-shared';
@@ -29,6 +32,8 @@ export interface OrgLanguageRecord extends OrgLanguageProfile {
   measuredAt: string;
   /** GitHub knows no organisation by this login (a user, renamed, gone). */
   missing?: boolean;
+  /** The rule the record was made under (LANGUAGE_RULE). */
+  rule?: number;
 }
 
 export type OrgLanguageStore = Record<string, OrgLanguageRecord>;
@@ -51,7 +56,9 @@ export function toLanguageMap(store: OrgLanguageStore): OrgLanguageMap {
   const out: OrgLanguageMap = {};
   for (const [key, r] of Object.entries(store)) {
     if (r.missing || r.languages.length === 0) continue;
-    out[key] = { repos: r.repos, totalRepos: r.totalRepos, languages: r.languages, ...(r.repo ? { repo: r.repo } : {}) };
+    // Only a profile of one known repository is shown: an account-wide mix from before the rule is not.
+    if (!r.repo) continue;
+    out[key] = { repos: r.repos, totalRepos: r.totalRepos, languages: r.languages, repo: r.repo, ...(r.basis ? { basis: r.basis } : {}) };
   }
   return out;
 }
@@ -74,8 +81,8 @@ export function dueOrgLanguages(input: {
       if (seen.has(lower)) return false;
       seen.add(lower);
       const r = input.store[lower];
-      // A profile taken from the wrong place (the account's mix where one repository is known, or the reverse) is redone.
-      if (r && !r.missing && r.repo !== input.mainRepos?.get(lower)) return true;
+      // A record from before the current rule, or of another repository than the one GSoC projects run in, is redone.
+      if (r && !r.missing && (r.rule !== LANGUAGE_RULE || (input.mainRepos?.has(lower) && r.repo !== input.mainRepos.get(lower)))) return true;
       return !r || input.nowMs - new Date(r.measuredAt).getTime() > REMEASURE_AFTER_MS;
     })
     .sort((a, b) => b.contributors - a.contributors || a.login.localeCompare(b.login))
@@ -98,7 +105,7 @@ export async function languageCandidates(): Promise<Array<{ login: string; contr
   return [...out.values()];
 }
 
-interface GqlRepoNode { name: string; languages: { totalSize: number; edges: Array<{ size: number; node: { name: string } }> } | null }
+interface GqlRepoNode { name: string; stargazerCount?: number; isTemplate?: boolean; languages: { totalSize: number; edges: Array<{ size: number; node: { name: string } }> } | null }
 interface GqlBody {
   data?: { organization: { repositories: { totalCount: number; nodes?: GqlRepoNode[] } } | null; repository?: Pick<GqlRepoNode, 'languages'> | null } | null;
   errors?: Array<{ type?: string; message: string }>;
@@ -108,7 +115,7 @@ export const ORG_LANGUAGES_QUERY = `query OrgLanguages($login: String!, $repos: 
   organization(login: $login) {
     repositories(first: $repos, privacy: PUBLIC, isFork: false, isArchived: false, orderBy: { field: STARGAZERS, direction: DESC }) {
       totalCount
-      nodes { name languages(first: $langs, orderBy: { field: SIZE, direction: DESC }) { totalSize edges { size node { name } } } }
+      nodes { name stargazerCount isTemplate languages(first: $langs, orderBy: { field: SIZE, direction: DESC }) { totalSize edges { size node { name } } } }
     }
   }
 }`;
@@ -147,7 +154,7 @@ export async function measureOrgLanguages(login: string, headers: HeadersInit, d
     // A repository that has moved or gone leaves an empty profile: the account's mix is not a stand-in for it.
     const edges = body.data.repository?.languages?.edges ?? [];
     const profile = aggregateLanguageBytes(edges.length ? [{ languages: edges.map((e) => ({ name: e.node.name, size: e.size })) }] : [], body.data.organization?.repositories.totalCount ?? 1);
-    return { kind: 'ok', record: { login, measuredAt: now().toISOString(), ...profile, repo: mainRepo } };
+    return { kind: 'ok', record: { login, measuredAt: now().toISOString(), ...profile, repo: mainRepo, basis: 'gsoc', rule: LANGUAGE_RULE } };
   }
   const org = body.data?.organization;
   if (!org) {
@@ -156,10 +163,13 @@ export async function measureOrgLanguages(login: string, headers: HeadersInit, d
     return { kind: 'error', message: body.errors?.[0]?.message ?? 'empty answer' };
   }
   const repos = (org.repositories.nodes ?? []).filter(Boolean).map((n) => ({
+    name: n.name, stars: n.stargazerCount ?? 0, isTemplate: n.isTemplate,
     languages: (n.languages?.edges ?? []).map((e) => ({ name: e.node.name, size: e.size })),
   }));
-  const profile = aggregateLanguageBytes(repos, org.repositories.totalCount);
-  return { kind: 'ok', record: { login, measuredAt: now().toISOString(), ...profile } };
+  // One clear main repository, or no profile at all: a mix over many repositories describes none of them.
+  const main = pickMainRepo(repos);
+  const profile = aggregateLanguageBytes(main ? [main] : [], org.repositories.totalCount);
+  return { kind: 'ok', record: { login, measuredAt: now().toISOString(), ...profile, ...(main ? { repo: `${login}/${main.name}`, basis: 'main' as const } : {}), rule: LANGUAGE_RULE } };
 }
 
 /**

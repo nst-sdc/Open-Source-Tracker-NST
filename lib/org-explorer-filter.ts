@@ -18,7 +18,7 @@ export const HISTORY_PROGRAMS: ReadonlySet<ProgramKey> = new Set<ProgramKey>(['g
 
 const COMMON_SORTS: ReadonlyArray<SortOption> = [
   { key: 'recommended', label: 'Recommended', hint: 'Where NST already contributes first, then the longest-running organisations' },
-  { key: 'language', label: 'Language share', hint: 'Most of the chosen languages in the code first (GitHub bytes across the most-starred repositories)' },
+  { key: 'language', label: 'Language share', hint: 'Most of the chosen languages in the code first (GitHub bytes in the main repository of each organisation)' },
   { key: 'contributors', label: 'Most NST contributors', hint: 'Organisations with the most of our students' },
 ];
 const NAME_SORTS: ReadonlyArray<SortOption> = [

@@ -19,8 +19,35 @@ export interface OrgLanguageProfile {
   totalRepos: number;
   /** Most bytes first. */
   languages: LanguageShare[];
-  /** Set when the profile is of one repository, the one the organisation's GSoC projects run in. */
+  /** The one repository the profile is of ("owner/name"). */
   repo?: string;
+  /** Why that repository: its GSoC projects run there, or it is the account's clear main one. */
+  basis?: 'gsoc' | 'main';
+}
+
+/** Rule version of the stored profiles; older records are measured again. */
+export const LANGUAGE_RULE = 2;
+
+/** Repositories that are not the organisation's code: websites, docs, lists, course and meeting material. */
+const NOT_CODE = /(\.github\.io$|\.(org|io|com|net|dev)$|^\.github$|(^|[-_.])(www|web|website|site|homepage|docs?|documentation|blog|wiki|landing|awesome|tutorials?|examples?|samples?|demos?|workshops?|book|papers?|slides|talks|community|governance|artwork|branding|logos?|gsoc|rfcs?|proposals?)([-_.]|$))/i;
+
+export interface RepoSample { name: string; stars: number; isTemplate?: boolean; languages: ReadonlyArray<{ name: string; size: number }> }
+
+/**
+ * The account's one main code repository, or null when that is not clear.
+ * Clear means: after websites, docs and the like are set aside, one
+ * repository holds at least 70% of the stars and five times the next one
+ * (or is the only one), with at least 20 stars. Anything else (Kubernetes,
+ * Mozilla, an umbrella) has no single stack to report, and none is shown.
+ */
+export function pickMainRepo(repos: ReadonlyArray<RepoSample>): RepoSample | null {
+  const code = repos.filter((r) => !r.isTemplate && !NOT_CODE.test(r.name)).sort((a, b) => b.stars - a.stars);
+  const top = code[0];
+  // A leading repository GitHub has no language data for (a mirror) is not replaced by the next one.
+  if (!top || top.stars < 20 || !top.languages.some((l) => l.size > 0)) return null;
+  if (code.length === 1) return top;
+  const stars = code.reduce((n, r) => n + r.stars, 0);
+  return top.stars >= 0.7 * stars && top.stars >= 5 * code[1].stars ? top : null;
 }
 
 export type OrgLanguageMap = Record<string, OrgLanguageProfile>;

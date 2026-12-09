@@ -161,7 +161,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
         <span className="text-ink font-[650] tabular-nums">{shown.length}</span> organisation{shown.length === 1 ? '' : 's'}{current ? ` in ${current.label}` : ''}
         {' · '}<span className="text-ink font-[650] tabular-nums">{withOurs}</span> with NST contributors
         {' · '}<span className="text-ink font-[650] tabular-nums">{totalContributors}</span> of us contributing
-        {sort === 'language' && ranked.length > 0 && <span className="block md:inline md:ml-2 text-ink-faint">Sorted by how much of the code GitHub measures as {ranked.join(' and ')}, across the most-starred repositories of each organisation{measured < data.cards.length ? `; ${measured} of ${data.cards.length} organisations measured so far` : ''}.</span>}
+        {sort === 'language' && ranked.length > 0 && <span className="block md:inline md:ml-2 text-ink-faint">Sorted by how much of the code GitHub measures as {ranked.join(' and ')}, in the main repository of each organisation. Only the {measured} organisations with one clear main repository are listed; umbrellas and the rest have no single stack.</span>}
         {current?.hint && sort !== 'language' && <span className="block md:inline md:ml-2 text-ink-faint">{current.hint}</span>}
       </p>
 

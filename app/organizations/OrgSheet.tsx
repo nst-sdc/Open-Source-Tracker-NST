@@ -171,7 +171,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
             <section>
               <div className="flex items-baseline justify-between gap-2 mb-2">
                 <h3 className="text-ink font-[650] text-sm">Languages in the code</h3>
-                {profile && <span className="text-[11px] text-ink-faint tabular-nums">GitHub, {profile.repo ? `${profile.repo}, where its GSoC projects run` : profile.repos < profile.totalRepos ? `${profile.repos} most-starred of ${profile.totalRepos} repositories` : `all ${profile.repos} repositories`}</span>}
+                {profile?.repo && <span className="text-[11px] text-ink-faint">GitHub, {profile.repo}{profile.basis === 'gsoc' ? ', where its GSoC projects run' : ', its main repository'}</span>}
               </div>
               {profile ? (
                 <>
@@ -181,8 +181,8 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
                     ))}
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-1.5 mt-2">
-                    {profile.languages.filter(([, p]) => p >= LANGUAGE_MIN_SHARE).map(([name, pct, repos]) => (
-                      <button key={name} type="button" onClick={() => onPick('lang', name)} title={`${repos} of the sampled repositories use ${name}. Show organisations whose code has ${name}.`} className="inline-flex items-center gap-1.5 text-[11.5px] hover:underline underline-offset-2 cursor-pointer">
+                    {profile.languages.filter(([, p]) => p >= LANGUAGE_MIN_SHARE).map(([name, pct]) => (
+                      <button key={name} type="button" onClick={() => onPick('lang', name)} title={`Show organisations whose code has ${name}.`} className="inline-flex items-center gap-1.5 text-[11.5px] hover:underline underline-offset-2 cursor-pointer">
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: languageColor(name) }} aria-hidden="true" />
                         <span className="text-ink-mid">{name}</span>
                         <span className="text-ink-faint tabular-nums">{pct}%</span>
@@ -193,7 +193,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
               ) : measuring === 'busy' || measuring === 'idle' ? (
                 <p className="text-xs text-ink-faint">Reading the repositories on GitHub…</p>
               ) : measuring === 'none' ? (
-                <p className="text-xs text-ink-faint">GitHub lists no public code for this organisation.</p>
+                <p className="text-xs text-ink-soft">Not shown: no single repository clearly holds this organisation&apos;s code, so one language profile would describe none of its projects.</p>
               ) : (
                 <p className="text-xs text-ink-faint">GitHub did not answer just now; the background refresh will fill this in.</p>
               )}

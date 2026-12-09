@@ -27,7 +27,7 @@ for slug, o in orgs.items():
     if 'subs' in o or not o['repos']: continue
     total, located = sum(o['years']), sum(sum(r['years']) for r in o['repos'])
     top = max(o['repos'], key=lambda r: sum(r['years'])); n = sum(top['years'])
-    if n >= 2 and located <= total and located >= 0.5 * total and n >= 0.8 * located: o['mainRepo'] = top['name']
+    if n >= 3 and located <= total and located >= 0.5 * total and n >= 0.8 * located: o['mainRepo'] = top['name']
 out = {'years': s['meta']['years'], 'builtAt': s['meta']['built_at'], 'orgs': dict(sorted(orgs.items()))}
 dst = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'gsoc-slots.json')
 json.dump(out, open(dst, 'w'), ensure_ascii=False, separators=(',', ':'))
