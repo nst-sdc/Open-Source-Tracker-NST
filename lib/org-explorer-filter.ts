@@ -113,6 +113,21 @@ export function projectsOf(card: OrgCard, gsoc: GsocMap, program: ProgramKey | '
   return g + l;
 }
 
+/**
+ * Average slots per year the organisation took part in the programme. It
+ * divides by its own years, never by the length of the period, so a year sat
+ * out does not pull it down. GSoC slots come from the official per-year counts
+ * on the card when it has them, which is also what the card prints.
+ */
+export function slotsPerYearOf(card: OrgCard, gsoc: GsocMap, program: ProgramKey | 'all' = 'all'): number {
+  const official = card.gsocSlots ? Object.values(card.gsocSlots).reduce((a, n) => a + n, 0) : 0;
+  const g = official || (metaOf(card, gsoc)?.projects ?? 0);
+  const l = card.lfx?.projects ?? 0;
+  const total = program === 'lfx' ? l : program === 'gsoc' ? g : g + l;
+  const years = yearsOf(card, gsoc, program).length;
+  return years ? total / years : 0;
+}
+
 /** What the organisation says it builds with: the GSoC dataset's technologies,
  *  or the skills its LFX projects asked for. */
 export function techsOf(card: OrgCard, gsoc: GsocMap): string[] | undefined {
@@ -153,7 +168,7 @@ export function filterCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, f: Exp
 export function sortCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, sort: SortKey, langs: LangMap = NO_LANGS, picked: ReadonlyArray<string> = [], program: ProgramKey | 'all' = 'all'): OrgCard[] {
   const years = (c: OrgCard) => yearsOf(c, gsoc, program).length;
   const projects = (c: OrgCard) => projectsOf(c, gsoc, program);
-  const perYear = (c: OrgCard) => { const y = years(c); return y ? projects(c) / y : 0; };
+  const perYear = (c: OrgCard) => slotsPerYearOf(c, gsoc, program);
   const first = (c: OrgCard) => { const y = yearsOf(c, gsoc, program); return y.length ? Math.min(...y) : 0; };
   const last = (c: OrgCard) => { const y = yearsOf(c, gsoc, program); return y.length ? Math.max(...y) : 0; };
   const share = (c: OrgCard) => combinedShare(langsOf(c, langs), picked);
