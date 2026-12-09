@@ -214,6 +214,50 @@ export function sortCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, sort: So
   return [...cards].sort(cmp[sort]);
 }
 
+export interface Tally {
+  /** Cards in the list. */
+  cards: number;
+  /** Organisations of the official GSoC list among them, and their projects, in the selected years (all years when none is selected). */
+  gsocOrgs: number;
+  gsocProjects: number;
+  /** Listed organisations that have no card of their own because they share a GitHub account with another (single year only). */
+  shared: number;
+  /** Cards that are only a sub-organisation of a GSoC umbrella: their projects are already counted under the umbrella. */
+  subOrgs: number;
+  /** Organisations with an LFX programme in the selected years, and those programmes. */
+  lfxOrgs: number;
+  lfxProjects: number;
+}
+
+/**
+ * What the listed cards add up to, so the line above the list can be checked
+ * against the programmes' own totals: GSoC 2026 with no other filter must
+ * give the official number of organisations and projects. A sub-organisation
+ * card adds no projects (the umbrella has them), and a card that stands for
+ * two listed organisations counts as two.
+ */
+export function tallyOf(cards: ReadonlyArray<OrgCard>, years: ReadonlyArray<number>, program: ProgramKey | 'all'): Tally {
+  const t: Tally = { cards: cards.length, gsocOrgs: 0, gsocProjects: 0, shared: 0, subOrgs: 0, lfxOrgs: 0, lfxProjects: 0 };
+  const wanted = (y: string) => years.length === 0 || years.includes(Number(y));
+  const sum = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).reduce((n, [y, v]) => (wanted(y) ? n + v : n), 0);
+  for (const c of cards) {
+    if (program === 'all' || program === 'gsoc') {
+      const listed = Object.entries(c.gsocOrgsByYear ?? {}).filter(([y]) => wanted(y)).map(([, n]) => n);
+      if (listed.length) {
+        // One year: the official count for that year. Several years or none: the organisation once.
+        t.gsocOrgs += years.length === 1 ? listed[0] : 1;
+        if (years.length === 1) t.shared += listed[0] - 1;
+        t.gsocProjects += sum(c.gsocSlots);
+      } else if (c.via && c.via.some((p) => years.length === 0 || p.years.some((y) => years.includes(y)))) t.subOrgs += 1;
+    }
+    if (program === 'all' || program === 'lfx') {
+      const n = sum(c.lfx?.projectsByYear);
+      if (n > 0) { t.lfxOrgs += 1; t.lfxProjects += n; }
+    }
+  }
+  return t;
+}
+
 export interface Facet { value: string; count: number }
 
 export interface Facets {

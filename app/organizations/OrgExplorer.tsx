@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PROGRAM_FILTERS, type GsocOrg, type OrgCard, type OrgExplorerData, type ProgramKey } from '@/lib/org-explorer-types';
 import {
-  AUTO_SORT, EMPTY_FACETS, NO_LANGS, activeFacetCount, sortsFor, effectiveSort, rankLanguages, facetsOf, filterCards, filtersToParams, langsOf, parseFilters, sortCards, toggleIn, yearsOf,
+  AUTO_SORT, EMPTY_FACETS, NO_LANGS, activeFacetCount, sortsFor, effectiveSort, rankLanguages, facetsOf, filterCards, filtersToParams, langsOf, parseFilters, sortCards, tallyOf, toggleIn, yearsOf,
   type ExplorerFilters, type GsocMap, type LangMap, type SortKey,
 } from '@/lib/org-explorer-filter';
 import type { OrgLanguageMap } from '@/lib/org-languages-shared';
@@ -88,6 +88,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   const visible = shown.slice(0, limit);
   const totalContributors = new Set(shown.flatMap((c) => c.people)).size;
   const withOurs = shown.filter((c) => c.contributors > 0).length;
+  const tally = useMemo(() => tallyOf(shown, filters.years, filters.program), [shown, filters.years, filters.program]);
   const current = filters.program === 'all' ? null : PROGRAM_FILTERS.find((f) => f.key === filters.program) ?? null;
   // Every programme gets the language facets; the history facets appear per programme inside the panel.
   const showFacets = true;
@@ -158,7 +159,9 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
       </div>
 
       <p className="text-sm text-ink-soft">
-        <span className="text-ink font-[650] tabular-nums">{shown.length}</span> organisation{shown.length === 1 ? '' : 's'}{current ? ` in ${current.label}` : ''}
+        <span className="text-ink font-[650] tabular-nums">{shown.length}</span> {tally.subOrgs > 0 || tally.shared > 0 ? 'cards' : `organisation${shown.length === 1 ? '' : 's'}`}{current ? ` in ${current.label}` : ''}{filters.years.length ? ` ${[...filters.years].sort((a, b) => a - b).join(', ')}` : ''}
+        {tally.gsocOrgs > 0 && <>{': '}<B n={tally.gsocOrgs} /> GSoC organisation{tally.gsocOrgs === 1 ? '' : 's'} with <B n={tally.gsocProjects} /> project{tally.gsocProjects === 1 ? '' : 's'}{tally.shared > 0 && ` (${tally.shared} share${tally.shared === 1 ? 's' : ''} a card with another)`}{tally.subOrgs > 0 && <>, plus <B n={tally.subOrgs} /> sub-organisation{tally.subOrgs === 1 ? '' : 's'} of umbrellas</>}</>}
+        {tally.lfxOrgs > 0 && <>{tally.gsocOrgs > 0 ? '; ' : ': '}<B n={tally.lfxOrgs} /> with <B n={tally.lfxProjects} /> LFX mentorship{tally.lfxProjects === 1 ? '' : 's'}</>}
         {' · '}<span className="text-ink font-[650] tabular-nums">{withOurs}</span> with NST contributors
         {' · '}<span className="text-ink font-[650] tabular-nums">{totalContributors}</span> of us contributing
         {sort === 'language' && ranked.length > 0 && <span className="block md:inline md:ml-2 text-ink-faint">Sorted by how much of the code GitHub measures as {ranked.join(' and ')}, in the main repository of each organisation. Only the {measured} organisations with one clear main repository are listed; umbrellas and the rest have no single stack.</span>}
@@ -229,3 +232,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
 }
 
 export type { OrgCard, ProgramKey };
+
+function B({ n }: { n: number }) {
+  return <span className="text-ink font-[650] tabular-nums">{n.toLocaleString('en-US')}</span>;
+}

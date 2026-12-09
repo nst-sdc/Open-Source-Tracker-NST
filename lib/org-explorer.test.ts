@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildOrgExplorer, programMembership } from './org-explorer';
+import { buildOrgExplorer, programMembership, GSOC_ORGS } from './org-explorer';
+import { DEFAULT_FILTERS, filterCards, tallyOf } from './org-explorer-filter';
 
 describe('org explorer', () => {
   it('maps programme sections to filters and tags, case-insensitively', () => {
@@ -94,5 +95,26 @@ describe('org explorer', () => {
     expect(hl.programs).toContain('lfx');
     expect(hl.lfx?.projects).toBeGreaterThan(50);
     expect(hl.lfx?.years).toContain(2023);
+  });
+
+  it('adds up to the official GSoC totals for every year, and to the LFX programme list', () => {
+    const data = buildOrgExplorer({ index: {}, orgCache: {}, repoCache: {} });
+    const gsoc = new Map(GSOC_ORGS.map((o) => [o.slug, o]));
+    // organisations and accepted projects per year, from summerofcode.withgoogle.com (data/gsoc-orgs.json holds the same)
+    const official: Record<number, [number, number]> = { 2022: [202, 1054], 2023: [171, 904], 2024: [195, 1127], 2025: [185, 1191], 2026: [184, 1096] };
+    for (const [year, [orgs, projects]] of Object.entries(official)) {
+      const f = { ...DEFAULT_FILTERS, program: 'gsoc' as const, years: [Number(year)] };
+      const t = tallyOf(filterCards(data.cards, gsoc, f), f.years, 'gsoc');
+      expect([year, t.gsocOrgs, t.gsocProjects]).toEqual([year, orgs, projects]);
+      // every card in the list is one of the two kinds named in the line above it
+      expect(t.cards).toBe(t.gsocOrgs - t.shared + t.subOrgs);
+    }
+    // all years together: every accepted project since 2016, once
+    const all = tallyOf(filterCards(data.cards, gsoc, { ...DEFAULT_FILTERS, program: 'gsoc' }), [], 'gsoc');
+    expect(all.gsocProjects).toBe(GSOC_ORGS.reduce((n, o) => n + o.projects, 0));
+    expect(all.cards).toBe(all.gsocOrgs + all.subOrgs);
+    const lfx = { ...DEFAULT_FILTERS, program: 'lfx' as const, years: [2026] };
+    const tl = tallyOf(filterCards(data.cards, gsoc, lfx), lfx.years, 'lfx');
+    expect([tl.cards, tl.lfxOrgs, tl.lfxProjects]).toEqual([87, 87, 256]);
   });
 });

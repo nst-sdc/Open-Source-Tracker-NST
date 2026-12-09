@@ -56,6 +56,9 @@ export interface OrgCard {
   /** GSoC projects per year across every dataset record of this organisation
    *  (an umbrella like Apache has several), for the flip back and the sheet. */
   gsocSlots?: Record<string, number>;
+  /** How many organisations of the official GSoC list this card stands for, per year: usually 1, 2 where
+   *  two listed organisations share a GitHub account. Absent on a card that is only a sub-organisation. */
+  gsocOrgsByYear?: Record<string, number>;
   /** No GitHub organisation: `login` is the dataset slug, `url` the project website. */
   site?: boolean;
   /** LFX Mentorship history of this organisation's repositories (data/lfx-orgs.json). */

@@ -157,6 +157,18 @@ const GSOC_SLOTS_BY_LOGIN: ReadonlyMap<string, Record<string, number>> = (() => 
   return out;
 })();
 
+/** Official GSoC organisations per year behind one login (two where two listed organisations share an account). */
+const GSOC_ORGS_BY_LOGIN: ReadonlyMap<string, Record<string, number>> = (() => {
+  const out = new Map<string, Record<string, number>>();
+  for (const o of GSOC_ORGS) {
+    if (!o.github) continue;
+    const acc = out.get(o.github.toLowerCase()) ?? {};
+    for (const y of o.years) acc[String(y)] = (acc[String(y)] ?? 0) + 1;
+    out.set(o.github.toLowerCase(), acc);
+  }
+  return out;
+})();
+
 /** Which record holds each year of a login; with several records for one
  *  year (Apache and Apache DataFusion in 2025) the one with more projects. */
 const GSOC_SLUG_BY_YEAR: ReadonlyMap<string, Record<string, string>> = (() => {
@@ -228,14 +240,17 @@ export function programMembership(vouched: ReadonlyArray<string> = []): Map<stri
   };
   for (const source of [programOrgs, explorerPrograms] as Array<Record<string, unknown>>) {
     for (const [section, logins] of Object.entries(source)) {
-      const year = /^gsoc(\d{4})$/.exec(section)?.[1];
-      // GSoC years collapse into one tag; the years themselves ride along for the explorer's year filter.
-      const m = year ? { key: 'gsoc' as const, tag: 'GSoC' } : SECTION_TO_PROGRAM[section];
+      // GSoC and LFX membership come from the programmes' own records below, never from a hand-kept list:
+      // those lists tagged organisations with years and programmes the official sites do not confirm.
+      if (/^gsoc(\d{4})$/.test(section) || section === 'gsoc' || section === 'gsoc-archive' || section === 'lfx') continue;
+      const m = SECTION_TO_PROGRAM[section];
       if (!m || !Array.isArray(logins)) continue;
-      for (const login of logins as string[]) add(login, m.key, m.tag, year ? Number(year) : undefined);
+      for (const login of logins as string[]) add(login, m.key, m.tag);
     }
   }
-  // An organisation the LFX Mentorship site lists a programme for is an LFX organisation, whether or not the hand-kept list has it.
+  // GSoC: every organisation of the official lists, with the years it was on them.
+  for (const o of GSOC_ORGS) if (o.github) for (const y of o.years) add(o.github, 'gsoc', 'GSoC', y);
+  // LFX: every organisation the LFX Mentorship site lists a programme for.
   for (const o of LFX_ORGS) add(o.login, 'lfx', 'LFX');
   for (const login of vouched) add(login, 'vouched', 'NST vouched');
   return out;
@@ -289,6 +304,8 @@ export function buildOrgExplorer(input: {
     else if (UMBRELLA_LOGINS.has(lower)) card.mixedStack = true;
     const slots = GSOC_SLOTS_BY_LOGIN.get(lower);
     if (slots && Object.keys(slots).length) card.gsocSlots = slots;
+    const listed = GSOC_ORGS_BY_LOGIN.get(lower);
+    if (listed) card.gsocOrgsByYear = listed;
     const slugByYear = GSOC_SLUG_BY_YEAR.get(lower);
     if (slugByYear && Object.keys(slugByYear).length) card.gsocSlugByYear = slugByYear;
     if (via) {
@@ -362,6 +379,8 @@ export function buildOrgExplorer(input: {
       tags: ['GSoC'],
       years: [...o.years],
       gsocSlug: o.slug,
+      gsocSlots: { ...o.projectsByYear },
+      gsocOrgsByYear: Object.fromEntries(o.years.map((y) => [String(y), 1])),
       site: true,
       ...(umbrellaOf(o) ? { umbrella: umbrellaOf(o) } : orgSlots(o.slug)?.subs ? { mixedStack: true } : {}),
     });
