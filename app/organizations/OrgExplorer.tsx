@@ -9,7 +9,7 @@ import {
 } from '@/lib/org-explorer-filter';
 import type { OrgLanguageMap } from '@/lib/org-languages-shared';
 import { OrgCardView } from './OrgCardView';
-import { OrgSheet } from './OrgSheet';
+import { OrgSheet, PENDING_CHOICE_KEY } from './OrgSheet';
 import { useMyOrgs } from './useMyOrgs';
 import { FacetPanel } from './Facets';
 
@@ -53,6 +53,21 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
       .catch(() => {});
     return () => ctrl.abort();
   }, []);
+
+  // Back from signing in to add an organisation: open it again and finish the add the visitor asked for.
+  const { signedIn: mineSignedIn, add: mineAdd, has: mineHas } = mine;
+  useEffect(() => {
+    if (mineSignedIn === null) return;
+    let pending: string | null = null;
+    try { pending = window.sessionStorage.getItem(PENDING_CHOICE_KEY); if (pending) window.sessionStorage.removeItem(PENDING_CHOICE_KEY); } catch { /* nothing remembered */ }
+    if (!pending || !mineSignedIn) return;
+    const card = data.cards.find((c) => c.login.toLowerCase() === pending!.toLowerCase());
+    if (!card) return;
+    queueMicrotask(() => setOpenLogin(card.login));
+    if (!mineHas(card.login)) void mineAdd(card.login);
+    // Runs once, when the sign-in state is first known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mineSignedIn]);
 
   // The next state is computed in the handler and the URL synced there, never
   // inside a state updater, which React runs during render.

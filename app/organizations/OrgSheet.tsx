@@ -418,26 +418,54 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
   );
 }
 
-/** Add this organisation to "My organisations", or take it out; at most five, and only when signed in. */
+/** Remembers, across the trip to GitHub and back, which organisation a signed-out visitor wanted to add. */
+export const PENDING_CHOICE_KEY = 'org-choice-after-sign-in';
+
+/**
+ * Add this organisation to "My organisations", or take it out; at most five.
+ * Browsing never needs an account: the button is there for everyone, and a
+ * visitor who is not signed in is asked to sign in only when they press it.
+ */
 function ChoiceBar({ login, name, mine }: { login: string; name: string; mine: MyOrgs }) {
+  const [asking, setAsking] = useState(false);
   if (mine.signedIn === null) return null;
   const chosen = mine.has(login), full = mine.orgs.length >= mine.max, saving = mine.busy === login;
+  const signIn = () => {
+    // The sign-in returns to this page without its query, so the choice is kept here and finished on return.
+    try { window.sessionStorage.setItem(PENDING_CHOICE_KEY, login); } catch { /* private mode: they add it again after signing in */ }
+    window.location.href = `/api/auth/github?next=${encodeURIComponent('/organizations')}`;
+  };
+  if (!mine.signedIn) {
+    return (
+      <div className="rounded-xl border border-line bg-panel px-3.5 py-3">
+        {!asking ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button type="button" onClick={() => setAsking(true)} className="text-xs font-[650] px-3 py-1.5 rounded-lg border bg-brand-500 text-white border-brand-500 hover:bg-brand-600 transition-colors cursor-pointer">Add to my organisations</button>
+            <span className="text-xs text-ink-soft">Choose up to {mine.max} to focus on.</span>
+          </div>
+        ) : (
+          <div role="dialog" aria-label="Sign in to add this organisation">
+            <p className="text-sm text-ink font-[600]">Sign in to add {name} to your organisations?</p>
+            <p className="text-xs text-ink-soft mt-1">Your list is kept with your GitHub account, so we need to know who you are. You can keep exploring without signing in.</p>
+            <div className="flex flex-wrap items-center gap-2 mt-2.5">
+              <button type="button" onClick={signIn} className="text-xs font-[650] px-3 py-1.5 rounded-lg border bg-brand-500 text-white border-brand-500 hover:bg-brand-600 transition-colors cursor-pointer">Sign in with GitHub</button>
+              <button type="button" onClick={() => setAsking(false)} className="text-xs font-[600] px-3 py-1.5 rounded-lg border border-line-strong bg-ground text-ink-mid hover:text-ink transition-colors cursor-pointer">Not now</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="rounded-xl border border-line bg-panel px-3.5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-      {!mine.signedIn ? (
-        <p className="text-xs text-ink-soft"><a href="/api/auth/github" className="font-[600] text-brand-600 hover:underline underline-offset-2">Sign in with GitHub</a> to add {name} to your organisations (up to {mine.max}).</p>
-      ) : (
-        <>
-          <button type="button" disabled={saving || (!chosen && full)} onClick={() => (chosen ? mine.remove(login) : mine.add(login))}
-            className={`text-xs font-[650] px-3 py-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${chosen ? 'bg-ground text-ink-mid border-line-strong hover:text-error-600' : 'bg-brand-500 text-white border-brand-500 hover:bg-brand-600'}`}>
-            {saving ? 'Saving…' : chosen ? 'Remove from my organisations' : 'Add to my organisations'}
-          </button>
-          <span className="text-xs text-ink-soft tabular-nums">
-            {chosen ? `In your list · ${mine.orgs.length} of ${mine.max} chosen` : full ? `You have chosen ${mine.max} of ${mine.max}. Remove one to add this.` : `${mine.orgs.length} of ${mine.max} chosen`}
-          </span>
-          {mine.error && <span role="alert" className="basis-full text-xs text-error-600">{mine.error}</span>}
-        </>
-      )}
+      <button type="button" disabled={saving || (!chosen && full)} onClick={() => (chosen ? mine.remove(login) : mine.add(login))}
+        className={`text-xs font-[650] px-3 py-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${chosen ? 'bg-ground text-ink-mid border-line-strong hover:text-error-600' : 'bg-brand-500 text-white border-brand-500 hover:bg-brand-600'}`}>
+        {saving ? 'Saving…' : chosen ? 'Remove from my organisations' : 'Add to my organisations'}
+      </button>
+      <span className="text-xs text-ink-soft tabular-nums">
+        {chosen ? `In your list · ${mine.orgs.length} of ${mine.max} chosen` : full ? `You have chosen ${mine.max} of ${mine.max}. Remove one to add this.` : `${mine.orgs.length} of ${mine.max} chosen`}
+      </span>
+      {mine.error && <span role="alert" className="basis-full text-xs text-error-600">{mine.error}</span>}
     </div>
   );
 }
