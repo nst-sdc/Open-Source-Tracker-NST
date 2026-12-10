@@ -93,6 +93,8 @@ export function OrgCardView({ card: c, meta, years, program, profile, picked, on
   const flips = which !== null;
   const yearsLabel = which === 'lfx' ? 'LFX' : 'GSoC';
   const perYear = which === 'lfx' ? (c.lfx && c.lfx.years.length ? c.lfx.projects / c.lfx.years.length : 0) : (years.length ? (c.gsocSlots ? Object.values(c.gsocSlots).reduce((x, n) => x + n, 0) : (meta?.projects ?? 0)) / years.length : 0);
+  const projectsText = which === 'lfx' && c.lfx ? `${c.lfx.projects} LFX project${c.lfx.projects === 1 ? '' : 's'}`
+    : `${gsocProjects > 0 ? `${gsocProjects} GSoC project${gsocProjects === 1 ? '' : 's'}` : ''}${which === 'gsoc' && c.lfx ? `${gsocProjects > 0 ? ' · ' : ''}${c.lfx.projects} LFX` : ''}`;
   const face = 'bg-ground border border-line rounded-2xl shadow-card group-hover:shadow-card-hover group-hover:border-line-heavy transition-[box-shadow,border-color] duration-300';
 
   const front = (
@@ -138,16 +140,14 @@ export function OrgCardView({ card: c, meta, years, program, profile, picked, on
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pointer-events-none">
+      {/* Years on one line, the counts on the next: side by side they ran out of the card when both were long. */}
+      <div className="pointer-events-none min-w-0 overflow-hidden">
         <YearsLine years={which === 'lfx' ? (c.lfx?.years ?? []) : years} label={yearsLabel} />
-        <span className="text-[11px] text-ink-soft tabular-nums whitespace-nowrap">
-          {which === 'lfx' && c.lfx ? `${c.lfx.projects} LFX project${c.lfx.projects === 1 ? '' : 's'}` : gsocProjects > 0 ? `${gsocProjects} GSoC projects` : ''}
-          {which === 'gsoc' && c.lfx ? ` · ${c.lfx.projects} LFX` : ''}
-        </span>
       </div>
-      {perYear > 0 && (
+      {(perYear > 0 || projectsText) && (
         <p className="text-[11px] text-ink-soft tabular-nums pointer-events-none -mt-1" title="Slots divided by the years it took part, not by every year of the programme">
-          <span className="text-ink font-[650]">{perYear.toFixed(1)}</span> {yearsLabel} slots a year on average
+          {perYear > 0 && <><span className="text-ink font-[650]">{perYear.toFixed(1)}</span> {yearsLabel} slots a year on average</>}
+          {perYear > 0 && projectsText ? ' · ' : ''}{projectsText}
         </p>
       )}
 
