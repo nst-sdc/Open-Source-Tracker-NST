@@ -281,6 +281,7 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
   const restTotal = rest.reduce((a, n) => a + n, 0);
   const LIMIT = 12;
   const visible = all ? rows : rows.slice(0, LIMIT);
+  const hidden = rows.slice(visible.length);
   const missed = cal.filter((_, i) => !detail.years[i]);
   const cell = (n: number, i: number) => (
     <td key={cal[i]} className={`text-right tabular-nums px-1 ${detail.years[i] ? (n ? 'text-ink' : 'text-ink-faint/60') : 'text-ink-faint/60'}`} title={detail.years[i] ? `${cal[i]}: ${n} slot${n === 1 ? '' : 's'}` : `${name} was not in GSoC in ${cal[i]}`}>
@@ -335,7 +336,15 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
                   </tr>
                 );
               })}
-              {all && restTotal > 0 && (
+              {/* Every project is in some row, so each year's column adds up to the organisation's line below. */}
+              {hidden.length > 0 && (
+                <tr className="border-b border-line/60 text-ink-faint">
+                  <td className="py-1.5 pr-2">{hidden.length} more {shown === 'subs' ? 'sub-organisations' : 'repositories'}</td>
+                  {cal.map((_, i) => cell(hidden.reduce((n, r) => n + (r.years[i] ?? 0), 0), i))}
+                  <td /><td />
+                </tr>
+              )}
+              {restTotal > 0 && (
                 <tr className="border-b border-line/60 text-ink-faint">
                   <td className="py-1.5 pr-2">{shown === 'subs' ? 'Not placed' : 'No repository identified'}</td>
                   {rest.map(cell)}

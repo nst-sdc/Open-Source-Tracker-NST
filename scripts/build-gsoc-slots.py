@@ -16,8 +16,10 @@ import json, os, sys
 src = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/gsoc-ideas-archive/web/data/scores.json')
 s = json.load(open(src))
 orgs = {slug: {'years': r['years'], 'repos': []} for slug, r in s['orgs'].items()}
-for r in s['repos']:
-    if r['org'] in orgs: orgs[r['org']]['repos'].append({'name': r['repo'], 'years': r['years']})
+# Each organisation's repositories count its own projects only (a repository that served two
+# organisations has a row in each), so the rows never add up to more than the organisation ran.
+for slug, rows in s['org_repos'].items():
+    if slug in orgs: orgs[slug]['repos'] = [{'name': r['repo'], 'years': r['years']} for r in rows]
 for slug, u in s.get('suborgs', {}).items():
     orgs[slug]['subs'] = {'rows': [{'name': r['name'], 'years': r['years']} for r in u['rows']],
                           'unplaced': u['unplaced'], 'uncertain': u['low'], 'notes': u.get('notes') or ''}

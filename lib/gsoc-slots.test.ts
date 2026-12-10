@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { OrgSlots } from './gsoc-slots';
 import { rankSlotRows, slotStats, slotStatus, unaccounted } from './gsoc-slots';
 import { orgSlots } from './gsoc-slots-data';
 
@@ -57,5 +58,16 @@ describe('data/gsoc-slots.json', () => {
   });
   it('has nothing for a slug it does not know', () => {
     expect(orgSlots('constructor')).toBeNull();
+  });
+
+  it('never gives an organisation more projects in its repositories or sub-organisations than it ran', async () => {
+    const data = (await import('@/data/gsoc-slots.json')).default as unknown as { orgs: Record<string, OrgSlots> };
+    for (const [slug, o] of Object.entries(data.orgs)) {
+      o.years.forEach((n, i) => {
+        expect([slug, i, o.repos.reduce((a, r) => a + r.years[i], 0) <= n]).toEqual([slug, i, true]);
+        // sub-organisations plus the unplaced are exactly the organisation's projects
+        if (o.subs) expect([slug, i, o.subs.rows.reduce((a, r) => a + r.years[i], 0) + o.subs.unplaced[i]]).toEqual([slug, i, n]);
+      });
+    }
   });
 });
