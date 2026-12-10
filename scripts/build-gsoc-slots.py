@@ -21,7 +21,8 @@ orgs = {slug: {'years': r['years'], 'repos': []} for slug, r in s['orgs'].items(
 for slug, rows in s['org_repos'].items():
     if slug in orgs: orgs[slug]['repos'] = [{'name': r['repo'], 'years': r['years']} for r in rows]
 for slug, u in s.get('suborgs', {}).items():
-    orgs[slug]['subs'] = {'rows': [{'name': r['name'], 'years': r['years']} for r in u['rows']],
+    # A sub-organisation's row names a repository only when its projects clearly ran in one (the archive decides).
+    orgs[slug]['subs'] = {'rows': [{'name': r['name'], 'years': r['years'], **({'repo': r['repo']} if r.get('repo') else {})} for r in u['rows']],
                           'unplaced': u['unplaced'], 'uncertain': u['low'], 'notes': u.get('notes') or ''}
 # An organisation "works in one repository" when at least half its projects were tied to a repository and
 # four in five of those went to the same one. Umbrellas never qualify: their projects are spread by design.
@@ -36,4 +37,4 @@ out = {'years': s['meta']['years'], 'builtAt': s['meta']['built_at'], 'orgs': di
 dst = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'gsoc-slots.json')
 json.dump(out, open(dst, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(orgs), 'organisations,', sum(len(o['repos']) for o in orgs.values()), 'repositories,',
-      sum(len(o['subs']['rows']) for o in orgs.values() if 'subs' in o), 'sub-organisations in', sum('subs' in o for o in orgs.values()), 'umbrellas,', sum('mainRepo' in o for o in orgs.values()), 'one-repository organisations ->', dst, os.path.getsize(dst), 'bytes')
+      sum(len(o['subs']['rows']) for o in orgs.values() if 'subs' in o), 'sub-organisations in', sum('subs' in o for o in orgs.values()), 'umbrellas,', sum('repo' in r for o in orgs.values() if 'subs' in o for r in o['subs']['rows']), 'of them with one clear repository,', sum('mainRepo' in o for o in orgs.values()), 'one-repository organisations ->', dst, os.path.getsize(dst), 'bytes')

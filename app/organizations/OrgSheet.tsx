@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { GsocOrg, OrgCard, UmbrellaDetail, UmbrellaParent } from '@/lib/org-explorer-types';
 import { GSOC_FIRST_YEAR, GSOC_LAST_YEAR, LFX_FIRST_YEAR, LFX_LAST_YEAR, PROGRAM_FILTERS, gsocOfficialOrgUrl, goodFirstIssuesUrl, umbrellaMembers } from '@/lib/org-explorer-types';
@@ -164,7 +164,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
           {(c.umbrella || c.mixedStack) && !c.site && (
             <section>
               <h3 className="text-ink font-[650] text-sm mb-1">Languages in the code</h3>
-              <p className="text-xs text-ink-soft">Not shown: the projects are spread over sub-organisations, each with its own stack, so one profile for the whole organisation would describe none of them.{c.umbrella ? ' Open a member project above to see its languages.' : ''}</p>
+              <p className="text-xs text-ink-soft">Not shown: the projects are spread over sub-organisations, each with its own stack, so one profile for the whole organisation would describe none of them.{slotDetail?.subs ? ' Open a sub-organisation in the GSoC slots table to see the languages in its code.' : ''}</p>
             </section>
           )}
           {!c.site && !c.umbrella && !c.mixedStack && (
@@ -273,6 +273,7 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
   const cal = detail.calendar;
   const [mode, setMode] = useState<'subs' | 'repos'>('subs');
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const shown = detail.subs && mode === 'subs' ? 'subs' : 'repos';
   const source: ReadonlyArray<SlotRow> = shown === 'subs' ? detail.subs!.rows : detail.repos;
   const rows = rankSlotRows(source, cal);
@@ -322,18 +323,52 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
             <tbody>
               {visible.map((r) => {
                 const st = slotStatus(r.years, cal);
+                const isOpen = shown === 'subs' && open === r.name;
+                const langs = (r.languages ?? []).filter(([, p]) => p >= LANGUAGE_MIN_SHARE);
                 return (
-                  <tr key={r.name} className="border-b border-line/60 align-top">
-                    <td className="py-1.5 pr-2 min-w-[150px]">
-                      {shown === 'repos'
-                        ? <a href={`https://github.com/${r.name}`} target="_blank" rel="noopener noreferrer" className="font-[600] text-ink-mid hover:text-brand-600 hover:underline underline-offset-2 break-all">{r.name}</a>
-                        : <span className="font-[600] text-ink-mid">{r.name}</span>}
-                      <span className={`ml-1.5 inline-block text-[9.5px] font-[600] px-1.5 rounded-full border whitespace-nowrap ${TONE[st.tone]}`}>{st.label}</span>
-                    </td>
-                    {r.years.map(cell)}
-                    <td className="text-right tabular-nums pl-2 text-ink-soft" title={`${r.stats.total} slot${r.stats.total === 1 ? '' : 's'} in ${r.stats.active} year${r.stats.active === 1 ? '' : 's'}`}>{r.stats.active}</td>
-                    <td className="text-right tabular-nums pl-2 text-ink font-[650]">{r.stats.avg.toFixed(1)}</td>
-                  </tr>
+                  <Fragment key={r.name}>
+                    <tr className={`align-top ${isOpen ? '' : 'border-b border-line/60'}`}>
+                      <td className="py-1.5 pr-2 min-w-[150px]">
+                        {shown === 'repos'
+                          ? <a href={`https://github.com/${r.name}`} target="_blank" rel="noopener noreferrer" className="font-[600] text-ink-mid hover:text-brand-600 hover:underline underline-offset-2 break-all">{r.name}</a>
+                          : (
+                            <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.name)} title="Show the languages in its code" className="font-[600] text-ink-mid hover:text-brand-600 text-left cursor-pointer">
+                              <span className="inline-block w-3 text-ink-faint" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>{r.name}
+                            </button>
+                          )}
+                        <span className={`ml-1.5 inline-block text-[9.5px] font-[600] px-1.5 rounded-full border whitespace-nowrap ${TONE[st.tone]}`}>{st.label}</span>
+                      </td>
+                      {r.years.map(cell)}
+                      <td className="text-right tabular-nums pl-2 text-ink-soft" title={`${r.stats.total} slot${r.stats.total === 1 ? '' : 's'} in ${r.stats.active} year${r.stats.active === 1 ? '' : 's'}`}>{r.stats.active}</td>
+                      <td className="text-right tabular-nums pl-2 text-ink font-[650]">{r.stats.avg.toFixed(1)}</td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="border-b border-line/60">
+                        <td colSpan={cal.length + 3} className="pb-2.5 pl-3 pr-1">
+                          {r.repo && langs.length > 0 ? (
+                            <>
+                              <div className="flex h-2 rounded-full overflow-hidden bg-panel-2" role="img" aria-label={langs.map(([n, p]) => `${n} ${p}%`).join(', ')}>
+                                {langs.map(([n, p]) => <div key={n} title={`${n} ${p}%`} style={{ width: `${p}%`, backgroundColor: languageColor(n) }} />)}
+                              </div>
+                              <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
+                                {langs.map(([n, p]) => (
+                                  <span key={n} className="inline-flex items-center gap-1.5 text-[11px] text-ink-mid">
+                                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: languageColor(n) }} aria-hidden="true" />
+                                    {n} <span className="tabular-nums text-ink-faint">{p}%</span>
+                                  </span>
+                                ))}
+                              </div>
+                              <p className="text-[10.5px] text-ink-faint mt-1">
+                                GitHub, <a href={`https://github.com/${r.repo}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-600 hover:underline underline-offset-2">{r.repo}</a>, the repository its GSoC projects ran in.
+                              </p>
+                            </>
+                          ) : (
+                            <p className="text-[11px] text-ink-faint">Languages not shown: its projects do not point to one repository, so any profile would be a guess.</p>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
               {/* Every project is in some row, so each year's column adds up to the organisation's line below. */}

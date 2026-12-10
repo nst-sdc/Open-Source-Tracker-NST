@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OrgSlots } from './gsoc-slots';
 import { rankSlotRows, slotStats, slotStatus, unaccounted } from './gsoc-slots';
 import { orgSlots } from './gsoc-slots-data';
+import slotsJson from '@/data/gsoc-slots.json';
 
 const CAL = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
@@ -69,5 +70,27 @@ describe('data/gsoc-slots.json', () => {
         if (o.subs) expect([slug, i, o.subs.rows.reduce((a, r) => a + r.years[i], 0) + o.subs.unplaced[i]]).toEqual([slug, i, n]);
       });
     }
+  });
+
+  it('gives a sub-organisation languages only for the one repository its projects ran in', () => {
+    let withLangs = 0;
+    for (const slug of Object.keys(slotsJson.orgs)) {
+      const d = orgSlots(slug)!;
+      for (const r of d.subs?.rows ?? []) {
+        // No repository, no languages; a repository always comes with its measured shares.
+        expect(Boolean(r.repo)).toBe(Boolean(r.languages?.length));
+        if (!r.languages) continue;
+        withLangs += 1;
+        const total = r.languages.reduce((n, [, p]) => n + p, 0);
+        expect(total).toBeGreaterThan(90);
+        expect(total).toBeLessThan(100.6);
+      }
+      // Repository rows and organisations never carry a sub-organisation's profile.
+      for (const r of d.repos) expect(r.languages).toBeUndefined();
+    }
+    expect(withLangs).toBeGreaterThan(150);
+    const beam = orgSlots('apache-software-foundation')!.subs!.rows.find((r) => r.name === 'Beam')!;
+    expect(beam.repo).toBe('apache/beam');
+    expect(beam.languages![0][0]).toBe('Java');
   });
 });

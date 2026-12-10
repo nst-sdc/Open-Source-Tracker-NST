@@ -5,7 +5,15 @@
  * the tests; the data itself is read on the server (lib/gsoc-slots-data.ts).
  */
 
-export interface SlotRow { name: string; /** Slots in each year of `GsocSlots.years`, same order. */ years: number[] }
+export interface SlotRow {
+  name: string;
+  /** Slots in each year of `GsocSlots.years`, same order. */
+  years: number[];
+  /** Sub-organisation rows only: the one repository its projects clearly ran in ("owner/name"), when there is one. */
+  repo?: string;
+  /** Languages of that repository as GitHub measures them: name and share of bytes (0-100), most first. */
+  languages?: Array<[name: string, percent: number]>;
+}
 
 export interface OrgSlots {
   /** The organisation's own slots per year; 0 means it was not in GSoC that year. */
