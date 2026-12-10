@@ -30,9 +30,9 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
 
       <LanguagePicker langs={facets.langs} selected={filters.langs} measured={measured} onToggle={(v) => onToggle('langs', v)} />
 
-      {(program === 'gsoc' || program === 'lfx' || program === 'sob') && (
+      {(program === 'all' || program === 'gsoc' || program === 'lfx' || program === 'sob') && (
       <section>
-        <h3 className="text-[11px] uppercase tracking-wider text-ink-soft font-[650] mb-2">{program === 'lfx' ? 'LFX year' : program === 'sob' ? 'Summer of Bitcoin year' : 'GSoC year'}</h3>
+        <h3 className="text-[11px] uppercase tracking-wider text-ink-soft font-[650] mb-2">{program === 'lfx' ? 'LFX year' : program === 'sob' ? 'Summer of Bitcoin year' : program === 'all' ? 'Year (GSoC or LFX)' : 'GSoC year'}</h3>
         <div className="grid grid-cols-4 gap-1.5">
           {facets.years.map((y) => {
             const on = filters.years.includes(y.value);
