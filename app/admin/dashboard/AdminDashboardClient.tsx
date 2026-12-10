@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import UsageTab from './UsageTab';
 import FormsTab from './FormsTab';
 import ClosedPrsTab from './ClosedPrsTab';
+import OrgChoicesTab from './OrgChoicesTab';
 import type { FlaggedPR, FlagReason } from '@/lib/flagged';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -438,7 +439,7 @@ interface Props {
   students: string[];
 }
 
-type DashboardTab = 'queue' | 'browse' | 'flagged' | 'students' | 'events' | 'achievers' | 'requests' | 'ownRepos' | 'vouchedOrgs' | 'gateRules' | 'usage' | 'forms' | 'closedPrs';
+type DashboardTab = 'queue' | 'browse' | 'flagged' | 'students' | 'events' | 'achievers' | 'requests' | 'ownRepos' | 'vouchedOrgs' | 'gateRules' | 'usage' | 'forms' | 'closedPrs' | 'orgChoices';
 
 export default function AdminDashboardClient({ flaggedPRs: initialFlagged, reviewedPRIds: initialReviewed, students }: Props) {
   const router = useRouter();
@@ -625,6 +626,7 @@ export default function AdminDashboardClient({ flaggedPRs: initialFlagged, revie
             { id: 'usage', label: 'Usage', badge: null },
             { id: 'forms', label: 'Forms', badge: null },
             { id: 'closedPrs', label: 'Closed PRs', badge: null },
+            { id: 'orgChoices', label: 'Org choices', badge: null },
           ] as const).map(({ id, label, badge }) => (
             <button key={id} id={`tab-${id}`} onClick={() => setTab(id as DashboardTab)}
               className={`relative px-4 py-2 rounded-lg text-sm font-[500] transition-all ${
@@ -879,6 +881,8 @@ export default function AdminDashboardClient({ flaggedPRs: initialFlagged, revie
         {tab === 'forms' && <FormsTab />}
 
         {tab === 'closedPrs' && <ClosedPrsTab />}
+
+        {tab === 'orgChoices' && <OrgChoicesTab />}
       </div>
 
       {/* Flag modal */}
