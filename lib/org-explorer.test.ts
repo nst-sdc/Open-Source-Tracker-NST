@@ -117,4 +117,21 @@ describe('org explorer', () => {
     const tl = tallyOf(filterCards(data.cards, gsoc, lfx), lfx.years, 'lfx');
     expect([tl.cards, tl.lfxOrgs, tl.lfxProjects]).toEqual([87, 87, 256]);
   });
+
+  it('counts Summer of Bitcoin projects from its past-year pages, within the totals it states', () => {
+    const data = buildOrgExplorer({ index: {}, orgCache: {}, repoCache: {} });
+    const gsoc = new Map(GSOC_ORGS.map((o) => [o.slug, o]));
+    expect(data.sobTotals['2025']).toEqual({ projects: 66, orgs: 32 });
+    for (const year of [2021, 2022, 2023, 2024, 2025]) {
+      const f = { ...DEFAULT_FILTERS, program: 'sob' as const, years: [year] };
+      const t = tallyOf(filterCards(data.cards, gsoc, f), f.years, 'sob');
+      // every card listed for the year has a funded project that year, and none is invented
+      expect(t.cards).toBe(t.sobOrgs);
+      expect(t.sobOrgs).toBeGreaterThan(10);
+      expect(t.sobOrgs).toBeLessThanOrEqual(data.sobTotals[String(year)].orgs);
+      expect(t.sobProjects).toBeLessThanOrEqual(data.sobTotals[String(year)].projects + 1);
+    }
+    const bitcoin = data.cards.find((c) => c.login.toLowerCase() === 'bitcoin')!;
+    expect(bitcoin.sob?.projectsByYear['2025']).toBeGreaterThan(0);
+  });
 });

@@ -1,0 +1,869 @@
+{
+ "totals": {
+  "2021": {
+   "projects": 49,
+   "orgs": 22,
+   "listed": 50,
+   "source": "https://www.summerofbitcoin.org/program-details/2021/r/recb5dFNrRPnjHrWy"
+  },
+  "2022": {
+   "projects": 72,
+   "orgs": 29,
+   "listed": 72,
+   "source": "https://www.summerofbitcoin.org/program-details/2022/r/recPLKAWw1UFZb7Sl"
+  },
+  "2023": {
+   "projects": 36,
+   "orgs": 23,
+   "listed": 36,
+   "source": "https://www.summerofbitcoin.org/program-details/2023/r/reckGTBbHuT6Amdhk"
+  },
+  "2024": {
+   "projects": 52,
+   "orgs": 29,
+   "listed": 51,
+   "source": "https://www.summerofbitcoin.org/program-details/2024/r/rectcEvzVdwHh7gwb"
+  },
+  "2025": {
+   "projects": 66,
+   "orgs": 32,
+   "listed": 66,
+   "source": "https://www.summerofbitcoin.org/program-details/2025/r/recAe9uPotfR3ofxL"
+  },
+  "2026": {
+   "projects": 50,
+   "orgs": 26,
+   "listed": null,
+   "source": "https://blog.summerofbitcoin.org/"
+  }
+ },
+ "orgs": [
+  {
+   "login": "ACINQ",
+   "names": [
+    "Eclair"
+   ],
+   "projects": 2,
+   "years": [
+    2022,
+    2023
+   ],
+   "projectsByYear": {
+    "2022": 1,
+    "2023": 1
+   }
+  },
+  {
+   "login": "altangent",
+   "names": [
+    "node-lightning"
+   ],
+   "projects": 1,
+   "years": [
+    2021
+   ],
+   "projectsByYear": {
+    "2021": 1
+   }
+  },
+  {
+   "login": "arkade-os",
+   "names": [
+    "Ark"
+   ],
+   "projects": 1,
+   "years": [
+    2025
+   ],
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
+   "login": "bcoin-org",
+   "names": [
+    "bcoin"
+   ],
+   "projects": 11,
+   "years": [
+    2021,
+    2022,
+    2023
+   ],
+   "projectsByYear": {
+    "2021": 2,
+    "2022": 7,
+    "2023": 2
+   }
+  },
+  {
+   "login": "bitcoin",
+   "names": [
+    "Bitcoin Core",
+    "Bitcoin-Core"
+   ],
+   "projects": 26,
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2021": 18,
+    "2022": 4,
+    "2023": 1,
+    "2024": 2,
+    "2025": 1
+   }
+  },
+  {
+   "login": "bitcoin-core",
+   "names": [
+    "libsecp256k1"
+   ],
+   "projects": 3,
+   "years": [
+    2021,
+    2022,
+    2023
+   ],
+   "projectsByYear": {
+    "2021": 1,
+    "2022": 1,
+    "2023": 1
+   }
+  },
+  {
+   "login": "bitcoin-s",
+   "names": [
+    "Bitcoin-S"
+   ],
+   "projects": 3,
+   "years": [
+    2021,
+    2022
+   ],
+   "projectsByYear": {
+    "2021": 2,
+    "2022": 1
+   }
+  },
+  {
+   "login": "BitcoinDesign",
+   "names": [
+    "Here Comes Bitcoin"
+   ],
+   "projects": 2,
+   "years": [
+    2024
+   ],
+   "projectsByYear": {
+    "2024": 2
+   }
+  },
+  {
+   "login": "bitcoindevkit",
+   "names": [
+    "Bitcoin Dev Kit",
+    "BDK"
+   ],
+   "projects": 14,
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2021": 1,
+    "2022": 8,
+    "2023": 2,
+    "2024": 1,
+    "2025": 2
+   }
+  },
+  {
+   "login": "bithyve",
+   "names": [
+    "Hexawallet",
+    "Bitcoin Tribe"
+   ],
+   "projects": 6,
+   "years": [
+    2022,
+    2023
+   ],
+   "projectsByYear": {
+    "2022": 5,
+    "2023": 1
+   }
+  },
+  {
+   "login": "block-core",
+   "names": [
+    "Blockcore",
+    "Angor"
+   ],
+   "projects": 6,
+   "years": [
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2024": 4,
+    "2025": 2
+   }
+  },
+  {
+   "login": "Blockstream",
+   "names": [
+    "Esplora Block Explorer"
+   ],
+   "projects": 1,
+   "years": [
+    2022
+   ],
+   "projectsByYear": {
+    "2022": 1
+   }
+  },
+  {
+   "login": "braidpool",
+   "names": [
+    "braidpool"
+   ],
+   "projects": 7,
+   "years": [
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2024": 1,
+    "2025": 6
+   }
+  },
+  {
+   "login": "breez",
+   "names": [
+    "Breez"
+   ],
+   "projects": 3,
+   "years": [
+    2022,
+    2023,
+    2025
+   ],
+   "projectsByYear": {
+    "2022": 1,
+    "2023": 1,
+    "2025": 1
+   }
+  },
+  {
+   "login": "btcpayserver",
+   "names": [
+    "BTCPayServer & NBXplorer"
+   ],
+   "projects": 2,
+   "years": [
+    2021
+   ],
+   "projectsByYear": {
+    "2021": 2
+   }
+  },
+  {
+   "login": "caravan-bitcoin",
+   "names": [
+    "Caravan"
+   ],
+   "projects": 6,
+   "years": [
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2024": 3,
+    "2025": 3
+   }
+  },
+  {
+   "login": "citadel-tech",
+   "names": [
+    "Coinswap"
+   ],
+   "projects": 6,
+   "years": [
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2024": 3,
+    "2025": 3
+   }
+  },
+  {
+   "login": "cryptoadvance",
+   "names": [
+    "Specter Desktop"
+   ],
+   "projects": 6,
+   "years": [
+    2021,
+    2022
+   ],
+   "projectsByYear": {
+    "2021": 2,
+    "2022": 4
+   }
+  },
+  {
+   "login": "Cypherock",
+   "names": [
+    "Cypherock"
+   ],
+   "projects": 4,
+   "years": [
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2024": 1,
+    "2025": 3
+   }
+  },
+  {
+   "login": "debian-cryptoanarchy",
+   "names": [
+    "Cryptoanarchy Debian"
+   ],
+   "projects": 1,
+   "years": [
+    2022
+   ],
+   "projectsByYear": {
+    "2022": 1
+   }
+  },
+  {
+   "login": "demand-open-source",
+   "names": [
+    "Demand"
+   ],
+   "projects": 3,
+   "years": [
+    2025
+   ],
+   "projectsByYear": {
+    "2025": 3
+   }
+  },
+  {
+   "login": "ElementsProject",
+   "names": [
+    "Core Lightning",
+    "Core-Lightning",
+    "Lightning-Network"
+   ],
+   "projects": 11,
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2021": 1,
+    "2022": 5,
+    "2023": 1,
+    "2024": 3,
+    "2025": 1
+   }
+  },
+  {
+   "login": "fedimint",
+   "names": [
+    "Fedimint"
+   ],
+   "projects": 7,
+   "years": [
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2022": 2,
+    "2023": 2,
+    "2024": 1,
+    "2025": 2
+   }
+  },
+  {
+   "login": "GaloyMoney",
+   "names": [
+    "Galoy"
+   ],
+   "projects": 8,
+   "years": [
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2022": 2,
+    "2023": 2,
+    "2024": 2,
+    "2025": 2
+   }
+  },
+  {
+   "login": "getAlby",
+   "names": [
+    "Alby"
+   ],
+   "projects": 8,
+   "years": [
+    2022,
+    2023,
+    2025
+   ],
+   "projectsByYear": {
+    "2022": 4,
+    "2023": 2,
+    "2025": 2
+   }
+  },
+  {
+   "login": "joinmarket-webui",
+   "names": [
+    "Jam"
+   ],
+   "projects": 4,
+   "years": [
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2024": 3,
+    "2025": 1
+   }
+  },
+  {
+   "login": "LedgerHQ",
+   "names": [
+    "Ledger Bitcoin App"
+   ],
+   "projects": 1,
+   "years": [
+    2023
+   ],
+   "projectsByYear": {
+    "2023": 1
+   }
+  },
+  {
+   "login": "lightningdevkit",
+   "names": [
+    "LDK"
+   ],
+   "projects": 9,
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024
+   ],
+   "projectsByYear": {
+    "2021": 2,
+    "2022": 2,
+    "2023": 4,
+    "2024": 1
+   }
+  },
+  {
+   "login": "lightningnetwork",
+   "names": [
+    "LND"
+   ],
+   "projects": 8,
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2021": 3,
+    "2022": 2,
+    "2023": 1,
+    "2024": 1,
+    "2025": 1
+   }
+  },
+  {
+   "login": "revault",
+   "names": [
+    "Revault"
+   ],
+   "projects": 2,
+   "years": [
+    2021
+   ],
+   "projectsByYear": {
+    "2021": 2
+   }
+  },
+  {
+   "login": "Ride-The-Lightning",
+   "names": [
+    "RTL"
+   ],
+   "projects": 2,
+   "years": [
+    2021,
+    2022
+   ],
+   "projectsByYear": {
+    "2021": 1,
+    "2022": 1
+   }
+  },
+  {
+   "login": "RoboSats",
+   "names": [
+    "Robosats"
+   ],
+   "projects": 4,
+   "years": [
+    2024
+   ],
+   "projectsByYear": {
+    "2024": 4
+   }
+  },
+  {
+   "login": "rust-bitcoin",
+   "names": [
+    "Rust miniscript"
+   ],
+   "projects": 5,
+   "years": [
+    2021,
+    2022,
+    2023
+   ],
+   "projectsByYear": {
+    "2021": 1,
+    "2022": 1,
+    "2023": 3
+   }
+  },
+  {
+   "login": "SeedSigner",
+   "names": [
+    "SeedSigner"
+   ],
+   "projects": 7,
+   "years": [
+    2025
+   ],
+   "projectsByYear": {
+    "2025": 7
+   }
+  },
+  {
+   "login": "shopstr-eng",
+   "names": [
+    "Shopstr"
+   ],
+   "projects": 3,
+   "years": [
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2024": 1,
+    "2025": 2
+   }
+  },
+  {
+   "login": "spesmilo",
+   "names": [
+    "Electrum Wallet"
+   ],
+   "projects": 2,
+   "years": [
+    2021
+   ],
+   "projectsByYear": {
+    "2021": 2
+   }
+  },
+  {
+   "login": "stratum-mining",
+   "names": [
+    "StratumV2"
+   ],
+   "projects": 2,
+   "years": [
+    2023
+   ],
+   "projectsByYear": {
+    "2023": 2
+   }
+  },
+  {
+   "login": "talaia-labs",
+   "names": [
+    "The Eye of Satoshi",
+    "Eye of Satoshi"
+   ],
+   "projects": 5,
+   "years": [
+    2022,
+    2023
+   ],
+   "projectsByYear": {
+    "2022": 2,
+    "2023": 3
+   }
+  },
+  {
+   "login": "UpstreamData",
+   "names": [
+    "Pyasic"
+   ],
+   "projects": 2,
+   "years": [
+    2024
+   ],
+   "projectsByYear": {
+    "2024": 2
+   }
+  },
+  {
+   "login": "vinteumorg",
+   "names": [
+    "Floresta"
+   ],
+   "projects": 3,
+   "years": [
+    2024
+   ],
+   "projectsByYear": {
+    "2024": 3
+   }
+  },
+  {
+   "login": "ZeusLN",
+   "names": [
+    "Zeus"
+   ],
+   "projects": 4,
+   "years": [
+    2024,
+    2025
+   ],
+   "projectsByYear": {
+    "2024": 1,
+    "2025": 3
+   }
+  }
+ ],
+ "unmapped": [
+  {
+   "name": "Bitcoin Design",
+   "projectsByYear": {
+    "2023": 2
+   }
+  },
+  {
+   "name": "Bitcoin Dev Project",
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
+   "name": "Bitcoin-Design",
+   "projectsByYear": {
+    "2024": 3
+   }
+  },
+  {
+   "name": "Bitcoin-Fuzz",
+   "projectsByYear": {
+    "2024": 1,
+    "2025": 1
+   }
+  },
+  {
+   "name": "Bitcoin-Keeper",
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
+   "name": "Bitcoin-Tribe",
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
+   "name": "BitcoinJS",
+   "projectsByYear": {
+    "2024": 1
+   }
+  },
+  {
+   "name": "ChatBTC",
+   "projectsByYear": {
+    "2025": 5
+   }
+  },
+  {
+   "name": "Core Lightning Toolkit",
+   "projectsByYear": {
+    "2023": 2
+   }
+  },
+  {
+   "name": "Electrs",
+   "projectsByYear": {
+    "2022": 1
+   }
+  },
+  {
+   "name": "Formstr",
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
+   "name": "gocoin",
+   "projectsByYear": {
+    "2024": 1
+   }
+  },
+  {
+   "name": "JoinMarket",
+   "projectsByYear": {
+    "2021": 2
+   }
+  },
+  {
+   "name": "lampo",
+   "projectsByYear": {
+    "2024": 2,
+    "2025": 1
+   }
+  },
+  {
+   "name": "libbitcoin",
+   "projectsByYear": {
+    "2024": 2
+   }
+  },
+  {
+   "name": "Lightning Network",
+   "projectsByYear": {
+    "2022": 4
+   }
+  },
+  {
+   "name": "LN Capital",
+   "projectsByYear": {
+    "2022": 2
+   }
+  },
+  {
+   "name": "LN History",
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
+   "name": "lnprototest",
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
+   "name": "Mempool.space",
+   "projectsByYear": {
+    "2021": 2
+   }
+  },
+  {
+   "name": "Nostr Components",
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
+   "name": "P2Pool",
+   "projectsByYear": {
+    "2025": 3
+   }
+  },
+  {
+   "name": "Padawan Wallet",
+   "projectsByYear": {
+    "2021": 2,
+    "2022": 4
+   }
+  },
+  {
+   "name": "Padawan wallet",
+   "projectsByYear": {
+    "2023": 1
+   }
+  },
+  {
+   "name": "Photon-SDK",
+   "projectsByYear": {
+    "2021": 1
+   }
+  },
+  {
+   "name": "python-bitcoin-utils",
+   "projectsByYear": {
+    "2024": 1
+   }
+  },
+  {
+   "name": "Saving Satoshi",
+   "projectsByYear": {
+    "2025": 2
+   }
+  },
+  {
+   "name": "Stratum Mining",
+   "projectsByYear": {
+    "2022": 1
+   }
+  },
+  {
+   "name": "Utreexo",
+   "projectsByYear": {
+    "2021": 2,
+    "2022": 4,
+    "2024": 1
+   }
+  },
+  {
+   "name": "VLS",
+   "projectsByYear": {
+    "2022": 1,
+    "2023": 1,
+    "2025": 1
+   }
+  }
+ ]
+}

@@ -14,7 +14,7 @@ export type SortKey = 'recommended' | 'language' | 'contributors' | 'recent' | '
 export interface SortOption { key: SortKey; label: string; hint: string }
 
 /** Programmes the explorer has a year-by-year history for. */
-export const HISTORY_PROGRAMS: ReadonlySet<ProgramKey> = new Set<ProgramKey>(['gsoc', 'lfx']);
+export const HISTORY_PROGRAMS: ReadonlySet<ProgramKey> = new Set<ProgramKey>(['gsoc', 'lfx', 'sob']);
 
 const COMMON_SORTS: ReadonlyArray<SortOption> = [
   { key: 'recommended', label: 'Recommended', hint: 'Where NST already contributes first, then the longest-running organisations' },
@@ -33,8 +33,8 @@ export function sortsFor(program: ProgramKey | 'all'): SortOption[] {
   // The default everywhere: under "All" and programmes without a history it counts GSoC and LFX slots together.
   const perYear: SortOption = { key: 'slots-avg', label: 'Most slots a year', hint: 'Most GSoC and LFX slots per year it took part: the average is over the years it was there, not every year' };
   if (!HISTORY_PROGRAMS.has(program as ProgramKey)) return [perYear, ...COMMON_SORTS, ...NAME_SORTS];
-  const P = program === 'gsoc' ? 'GSoC' : 'LFX';
-  const slot = program === 'gsoc' ? 'projects' : 'mentorships';
+  const P = program === 'gsoc' ? 'GSoC' : program === 'sob' ? 'Summer of Bitcoin' : 'LFX';
+  const slot = program === 'lfx' ? 'mentorships' : 'projects';
   return [
     { key: 'slots-avg', label: `Most ${P} slots a year`, hint: `Most ${P} ${slot} per year it took part: the average is over the years it was there, not every year` },
     ...COMMON_SORTS,
@@ -121,6 +121,7 @@ export function yearsOf(card: OrgCard, gsoc: GsocMap, program: ProgramKey | 'all
   const g = card.years ?? metaOf(card, gsoc)?.years ?? [];
   const l = card.lfx?.years ?? [];
   if (program === 'lfx') return l;
+  if (program === 'sob') return card.sob?.years ?? [];
   if (program === 'gsoc') return g;
   return [...new Set([...g, ...l])].sort((a, b) => a - b);
 }
@@ -130,6 +131,7 @@ export function projectsOf(card: OrgCard, gsoc: GsocMap, program: ProgramKey | '
   const g = metaOf(card, gsoc)?.projects ?? 0;
   const l = card.lfx?.projects ?? 0;
   if (program === 'lfx') return l;
+  if (program === 'sob') return card.sob?.projects ?? 0;
   if (program === 'gsoc') return g;
   return g + l;
 }
@@ -144,7 +146,7 @@ export function slotsPerYearOf(card: OrgCard, gsoc: GsocMap, program: ProgramKey
   const official = card.gsocSlots ? Object.values(card.gsocSlots).reduce((a, n) => a + n, 0) : 0;
   const g = official || (metaOf(card, gsoc)?.projects ?? 0);
   const l = card.lfx?.projects ?? 0;
-  const total = program === 'lfx' ? l : program === 'gsoc' ? g : g + l;
+  const total = program === 'lfx' ? l : program === 'sob' ? (card.sob?.projects ?? 0) : program === 'gsoc' ? g : g + l;
   const years = yearsOf(card, gsoc, program).length;
   return years ? total / years : 0;
 }
@@ -227,6 +229,9 @@ export interface Tally {
   /** Organisations with an LFX programme in the selected years, and those programmes. */
   lfxOrgs: number;
   lfxProjects: number;
+  /** Organisations with a funded Summer of Bitcoin project in the selected years, and those projects (SoB chip only). */
+  sobOrgs: number;
+  sobProjects: number;
 }
 
 /**
@@ -237,7 +242,7 @@ export interface Tally {
  * two listed organisations counts as two.
  */
 export function tallyOf(cards: ReadonlyArray<OrgCard>, years: ReadonlyArray<number>, program: ProgramKey | 'all'): Tally {
-  const t: Tally = { cards: cards.length, gsocOrgs: 0, gsocProjects: 0, shared: 0, subOrgs: 0, lfxOrgs: 0, lfxProjects: 0 };
+  const t: Tally = { cards: cards.length, gsocOrgs: 0, gsocProjects: 0, shared: 0, subOrgs: 0, lfxOrgs: 0, lfxProjects: 0, sobOrgs: 0, sobProjects: 0 };
   const wanted = (y: string) => years.length === 0 || years.includes(Number(y));
   const sum = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).reduce((n, [y, v]) => (wanted(y) ? n + v : n), 0);
   for (const c of cards) {
@@ -253,6 +258,10 @@ export function tallyOf(cards: ReadonlyArray<OrgCard>, years: ReadonlyArray<numb
     if (program === 'all' || program === 'lfx') {
       const n = sum(c.lfx?.projectsByYear);
       if (n > 0) { t.lfxOrgs += 1; t.lfxProjects += n; }
+    }
+    if (program === 'sob') {
+      const n = sum(c.sob?.projectsByYear);
+      if (n > 0) { t.sobOrgs += 1; t.sobProjects += n; }
     }
   }
   return t;

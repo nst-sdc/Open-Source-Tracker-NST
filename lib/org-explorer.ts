@@ -14,8 +14,9 @@ import programOrgs from '@/data/program-orgs.json';
 import explorerPrograms from '@/data/explorer-programs.json';
 import gsocOrgsJson from '@/data/gsoc-orgs.json';
 import lfxOrgsJson from '@/data/lfx-orgs.json';
+import sobOrgsJson from '@/data/sob-orgs.json';
 import { busiestRepo, type OrgIndex } from './org-index';
-import { PROGRAM_FILTERS, type ProgramKey, type OrgCard, type OrgExplorerData, type GsocOrg, type LfxHistory } from './org-explorer-types';
+import { PROGRAM_FILTERS, type ProgramKey, type OrgCard, type OrgExplorerData, type GsocOrg, type LfxHistory, type ProgramHistory } from './org-explorer-types';
 
 export { PROGRAM_FILTERS, type ProgramKey, type OrgCard, type OrgExplorerData, type GsocOrg } from './org-explorer-types';
 import { umbrellaMembers, type UmbrellaDetail, type UmbrellaParent } from './org-explorer-types';
@@ -189,6 +190,14 @@ const GSOC_SLUG_BY_YEAR: ReadonlyMap<string, Record<string, string>> = (() => {
   return out;
 })();
 
+/** Summer of Bitcoin: funded projects per organisation and year, and the totals the programme states for each year. */
+export const SOB = sobOrgsJson as unknown as {
+  totals: Record<string, { projects: number; orgs: number; listed: number | null; source: string }>;
+  orgs: Array<{ login: string; names: string[]; projects: number; years: number[]; projectsByYear: Record<string, number> }>;
+  unmapped: Array<{ name: string; projectsByYear: Record<string, number> }>;
+};
+const SOB_BY_LOGIN: ReadonlyMap<string, ProgramHistory> = new Map(SOB.orgs.map((o) => [o.login.toLowerCase(), { years: o.years, projects: o.projects, projectsByYear: o.projectsByYear }]));
+
 /** LFX Mentorship history (the LFX Mentorship site's programme list; scripts/build-lfx-orgs.py) by lower-case login. */
 export const LFX_ORGS: ReadonlyArray<LfxHistory & { login: string }> = lfxOrgsJson as unknown as Array<LfxHistory & { login: string }>;
 const LFX_BY_LOGIN: ReadonlyMap<string, LfxHistory> = new Map(LFX_ORGS.map(({ login, ...h }) => [login.toLowerCase(), h]));
@@ -252,6 +261,8 @@ export function programMembership(vouched: ReadonlyArray<string> = []): Map<stri
   for (const o of GSOC_ORGS) if (o.github) for (const y of o.years) add(o.github, 'gsoc', 'GSoC', y);
   // LFX: every organisation the LFX Mentorship site lists a programme for.
   for (const o of LFX_ORGS) add(o.login, 'lfx', 'LFX');
+  // Summer of Bitcoin: every organisation with a funded project on its past-year pages, besides the current list.
+  for (const o of SOB.orgs) add(o.login, 'sob', 'Summer of Bitcoin');
   for (const login of vouched) add(login, 'vouched', 'NST vouched');
   return out;
 }
@@ -322,6 +333,8 @@ export function buildOrgExplorer(input: {
     }
     const lfx = LFX_BY_LOGIN.get(lower);
     if (lfx) card.lfx = lfx;
+    const sob = SOB_BY_LOGIN.get(lower);
+    if (sob) card.sob = sob;
     cards.set(lower, card);
     return card;
   };
@@ -398,5 +411,6 @@ export function buildOrgExplorer(input: {
   tally('all', () => true);
   for (const f of PROGRAM_FILTERS) tally(f.key, (c) => c.programs.includes(f.key));
 
-  return { cards: list, counts, generatedAt: (input.now ?? new Date()).toISOString() };
+  const sobTotals = Object.fromEntries(Object.entries(SOB.totals).map(([y, t]) => [y, { projects: t.projects, orgs: t.orgs }]));
+  return { cards: list, counts, generatedAt: (input.now ?? new Date()).toISOString(), sobTotals };
 }
