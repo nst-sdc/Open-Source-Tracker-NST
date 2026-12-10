@@ -5,7 +5,7 @@
  * One key per person, so two people saving at once never overwrite each
  * other, plus an index of who has a list, for the admin page.
  */
-import { kvRead, kvSet } from './kv';
+import { kvConfigured, kvPipeline, kvRead, kvSet } from './kv';
 import { addChoice, removeChoice, type ChoiceRefusal, type UserChoices } from './org-choices-shared';
 
 export * from './org-choices-shared';
@@ -54,12 +54,39 @@ export async function unchooseOrg(github: string, login: string, now = new Date(
   return save(base, removeChoice(base.orgs, login), now);
 }
 
-/** Everyone's lists, for the admin page. People whose list is empty are left out. */
-export async function allChoices(): Promise<{ ok: boolean; all: UserChoices[] }> {
+/** Reads many people's lists: one round trip per 500 on the real store, key by key on the disk fallback. */
+async function readMany(logins: string[]): Promise<{ ok: boolean; lists: Array<UserChoices | null> }> {
+  if (!kvConfigured()) {
+    const rows = await Promise.all(logins.map((g) => readChoices(g)));
+    return { ok: rows.every((r) => r.ok), lists: rows.map((r) => r.choices) };
+  }
+  const lists: Array<UserChoices | null> = [];
+  for (let i = 0; i < logins.length; i += 500) {
+    const { ok, results } = await kvPipeline(logins.slice(i, i + 500).map((g) => ['GET', keyFor(g)]));
+    if (!ok) return { ok: false, lists: [] };
+    for (const raw of results) {
+      let v: unknown = null;
+      try { v = typeof raw === 'string' ? JSON.parse(raw) : null; } catch { v = null; }
+      lists.push(v && typeof v === 'object' && Array.isArray((v as UserChoices).orgs) ? (v as UserChoices) : null);
+    }
+  }
+  return { ok: true, lists };
+}
+
+/**
+ * Everyone's lists, for the admin page. People whose list is empty are left out.
+ *
+ * `alsoCheck` is the roster. The index is one shared list, so two people
+ * saving in the same instant can leave one of them out of it; looking under
+ * every roster login as well means nobody's choices go missing from the page.
+ */
+export async function allChoices(alsoCheck: string[] = []): Promise<{ ok: boolean; all: UserChoices[] }> {
   const { ok, value } = await kvRead<string[]>(INDEX_KEY);
   if (!ok) return { ok: false, all: [] };
-  const rows = await Promise.all((Array.isArray(value) ? value : []).map((g) => readChoices(g)));
-  if (rows.some((r) => !r.ok)) return { ok: false, all: [] };
-  const all = rows.map((r) => r.choices).filter((c): c is UserChoices => !!c && c.orgs.length > 0);
+  const logins = [...new Set([...(Array.isArray(value) ? value : []), ...alsoCheck].map((g) => g.toLowerCase()))];
+  if (logins.length === 0) return { ok: true, all: [] };
+  const read = await readMany(logins);
+  if (!read.ok) return { ok: false, all: [] };
+  const all = read.lists.filter((c): c is UserChoices => !!c && c.orgs.length > 0);
   return { ok: true, all: all.sort((a, b) => a.github.localeCompare(b.github)) };
 }

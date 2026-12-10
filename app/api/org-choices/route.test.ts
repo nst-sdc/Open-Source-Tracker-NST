@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { getViewer } = vi.hoisted(() => ({ getViewer: vi.fn() }));
 const { explorerCard } = vi.hoisted(() => ({ explorerCard: vi.fn() }));
 const store = vi.hoisted(() => new Map<string, unknown>());
+const pipe = vi.hoisted(() => ({ on: false }));
 const roster = vi.hoisted(() => ({ list: [] as Array<{ github: string }> }));
 
 vi.mock('@/lib/session', () => ({ getViewer }));
@@ -12,6 +13,8 @@ vi.mock('@/lib/org-choices-known', () => ({ explorerCard }));
 vi.mock('@/lib/kv', () => ({
   kvRead: vi.fn(async (k: string) => ({ ok: true, value: store.get(k) ?? null })),
   kvSet: vi.fn(async (k: string, v: unknown) => { store.set(k, JSON.parse(JSON.stringify(v))); return true; }),
+  kvConfigured: () => pipe.on,
+  kvPipeline: vi.fn(async (cmds: string[][]) => ({ ok: true, results: cmds.map(([, k]) => (store.has(k) ? JSON.stringify(store.get(k)) : null)) })),
 }));
 vi.mock('@/lib/kv-students', () => ({
   getStudentsKV: vi.fn(async () => roster.list),
@@ -29,6 +32,7 @@ const mine = async () => (await (await GET(new Request('http://localhost/api/org
 
 beforeEach(() => {
   store.clear();
+  pipe.on = false;
   roster.list = [{ github: 'Asha' }, { github: 'ravi' }];
   vi.clearAllMocks();
   // Every lower-case name is a card on the page, spelled with a capital there.
@@ -101,5 +105,18 @@ describe('/api/org-choices', () => {
     expect(ok).toBe(true);
     expect(all.map((u) => [u.github, u.orgs.length])).toEqual([['asha', 2], ['ravi', 1]]);
     expect(spreadOf(all).orgs.map((o) => [o.login, o.people])).toEqual([['zulip', ['asha', 'ravi']], ['cncf', ['asha']]]);
+  });
+
+  it('still lists a student whose name fell out of the index, when the roster is checked too', async () => {
+    as('Asha'); await add('zulip');
+    as('ravi'); await add('django');
+    store.set('org_choices_index', ['asha']); // two saves at once lost ravi's entry
+    expect((await allChoices()).all.map((p) => p.github)).toEqual(['Asha']);
+    for (const on of [false, true]) {
+      pipe.on = on; // disk fallback, then the real store's single round trip
+      const { ok, all } = await allChoices(roster.list.map((s) => s.github));
+      expect(ok).toBe(true);
+      expect(all.map((p) => p.github)).toEqual(['Asha', 'ravi']);
+    }
   });
 });

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Spread, UserChoices } from '@/lib/org-choices-shared';
 
-interface Report { max: number; people: UserChoices[]; spread: Spread }
+interface RosterEntry { github: string; name?: string; campus?: string; year?: string }
+interface Report { max: number; people: UserChoices[]; spread: Spread; roster?: RosterEntry[] }
+interface StudentRow { github: string; name?: string; campus?: string; year?: string; orgs: UserChoices['orgs'] }
 
 function Tile({ label, value, note }: { label: string; value: string | number; note?: string }) {
   return (
@@ -17,14 +19,17 @@ function Tile({ label, value, note }: { label: string; value: string | number; n
 
 /**
  * Who chose which organisations ("My organisations" on the organisations
- * page), by organisation and by person, to see how the choices are spread.
+ * page), as a table of students or a table of organisations, to see how the choices are spread.
  * An admin can remove a choice; adding is only ever done by the person.
  */
 export default function OrgChoicesTab() {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<'orgs' | 'people'>('orgs');
+  const [view, setView] = useState<'people' | 'orgs'>('people');
+  const [show, setShow] = useState<'all' | 'chose' | 'none'>('all');
   const [query, setQuery] = useState('');
+  const [campus, setCampus] = useState('');
+  const [year, setYear] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -52,13 +57,40 @@ export default function OrgChoicesTab() {
   };
 
   const q = query.trim().toLowerCase();
-  const orgs = useMemo(() => (report?.spread.orgs ?? []).filter((o) => !q || o.name.toLowerCase().includes(q) || o.login.toLowerCase().includes(q) || o.people.some((p) => p.toLowerCase().includes(q))), [report, q]);
-  const people = useMemo(() => (report?.people ?? []).filter((p) => !q || p.github.toLowerCase().includes(q) || (p.name ?? '').toLowerCase().includes(q) || p.orgs.some((o) => o.name.toLowerCase().includes(q) || o.login.toLowerCase().includes(q))), [report, q]);
+  // Every student on the roster, with what they chose; anyone who chose but is no longer on the roster is kept at the end.
+  const students = useMemo<StudentRow[]>(() => {
+    const chosen = new Map((report?.people ?? []).map((p) => [p.github.toLowerCase(), p]));
+    const rows: StudentRow[] = (report?.roster ?? []).map((r) => {
+      const c = chosen.get(r.github.toLowerCase());
+      chosen.delete(r.github.toLowerCase());
+      return { ...r, name: r.name || c?.name, orgs: c?.orgs ?? [] };
+    });
+    for (const c of chosen.values()) rows.push({ github: c.github, name: c.name, orgs: c.orgs });
+    return rows.sort((a, b) => b.orgs.length - a.orgs.length || (a.name || a.github).localeCompare(b.name || b.github));
+  }, [report]);
+  const inGroup = useCallback((p: { campus?: string; year?: string }) => (!campus || (p.campus ?? 'none') === campus) && (!year || (p.year ?? 'none') === year), [campus, year]);
+  const group = useMemo(() => students.filter(inGroup), [students, inGroup]);
+  const campuses = useMemo(() => [...new Set(students.map((p) => p.campus).filter((c): c is string => !!c))].sort(), [students]);
+  // All four years are always offered, even when the roster has nobody in one of them yet.
+  const years = useMemo(() => [...new Set(['1st year', '2nd year', '3rd year', '4th year', ...students.map((p) => p.year).filter((y): y is string => !!y)])].sort(), [students]);
+  // The organisations table counts only the students in the chosen campus and year.
+  const orgs = useMemo(() => {
+    const logins = new Set(group.map((p) => p.github.toLowerCase()));
+    return (report?.spread.orgs ?? [])
+      .map((o) => ({ ...o, people: o.people.filter((p) => logins.has(p.toLowerCase())) }))
+      .filter((o) => o.people.length > 0 && (!q || o.name.toLowerCase().includes(q) || o.login.toLowerCase().includes(q) || o.people.some((p) => p.toLowerCase().includes(q))))
+      .sort((a, b) => b.people.length - a.people.length || a.name.localeCompare(b.name));
+  }, [report, q, group]);
+  const people = useMemo(() => group.filter((p) => (show === 'all' || (show === 'chose') === p.orgs.length > 0)
+    && (!q || p.github.toLowerCase().includes(q) || (p.name ?? '').toLowerCase().includes(q) || (p.campus ?? '').toLowerCase().includes(q) || p.orgs.some((o) => o.name.toLowerCase().includes(q) || o.login.toLowerCase().includes(q)))), [group, q, show]);
+  const waiting = group.filter((p) => p.orgs.length === 0).length;
 
   if (error && !report) return <p className="text-sm text-error-600">{error}</p>;
   if (!report) return <p className="text-sm text-ink-soft">Loading choices…</p>;
   const s = report.spread;
-  const most = s.orgs[0]?.people.length ?? 0;
+  const most = orgs[0]?.people.length ?? 0;
+  const chose = group.length - waiting;
+  const sel = 'bg-ground border border-line rounded-lg px-2 py-1.5 text-sm text-ink cursor-pointer';
 
   return (
     <div className="space-y-6">
@@ -78,20 +110,41 @@ export default function OrgChoicesTab() {
       {error && <p role="alert" className="text-sm text-error-600">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-lg border border-line overflow-hidden text-xs font-[600]" role="group" aria-label="Group the choices by">
-          {(['orgs', 'people'] as const).map((v) => (
+        <div className="inline-flex rounded-lg border border-line overflow-hidden text-xs font-[600]" role="group" aria-label="Show the table of">
+          {(['people', 'orgs'] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-1.5 cursor-pointer transition-colors ${view === v ? 'bg-brand-500 text-white' : 'bg-ground text-ink-mid hover:text-ink'}`}>
-              {v === 'orgs' ? 'By organisation' : 'By person'}
+              {v === 'orgs' ? 'Organisations' : 'Students'}
             </button>
           ))}
         </div>
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a person or an organisation" aria-label="Find a person or an organisation"
           className="bg-ground border border-line rounded-lg px-3 py-1.5 text-sm text-ink w-64 focus:outline-none focus:border-brand-300" />
+        <select value={campus} onChange={(e) => setCampus(e.target.value)} aria-label="Campus" className={sel}>
+          <option value="">All campuses</option>
+          {campuses.map((c) => <option key={c} value={c}>{c}</option>)}
+          <option value="none">No campus set</option>
+        </select>
+        <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year" className={sel}>
+          <option value="">All years</option>
+          {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          <option value="none">No year set</option>
+        </select>
+        {view === 'people' && (
+          <select value={show} onChange={(e) => setShow(e.target.value as typeof show)} aria-label="Which students to list" className="bg-ground border border-line rounded-lg px-2 py-1.5 text-sm text-ink cursor-pointer">
+            <option value="all">All students ({group.length})</option>
+            <option value="chose">Have chosen ({chose})</option>
+            <option value="none">Nothing chosen yet ({waiting})</option>
+          </select>
+        )}
         <button type="button" onClick={load} className="text-xs font-[600] text-brand-600 hover:underline underline-offset-2 cursor-pointer">Refresh</button>
       </div>
 
-      {s.picks === 0 ? (
-        <p className="text-sm text-ink-soft">Nobody has chosen an organisation yet.</p>
+      <p className="text-sm text-ink-mid" aria-live="polite">
+        <span className="font-[650] text-ink tabular-nums">{chose}</span> of <span className="tabular-nums">{group.length}</span> students{campus || year ? ` in ${[campus === 'none' ? 'no campus set' : campus, year === 'none' ? 'no year set' : year].filter(Boolean).join(', ')}` : ''} have chosen{group.length ? ` (${Math.round((chose / group.length) * 100)}%)` : ''}; <span className="tabular-nums">{waiting}</span> have not.
+      </p>
+
+      {view === 'orgs' && orgs.length === 0 ? (
+        <p className="text-sm text-ink-soft">No organisation chosen here yet.</p>
       ) : view === 'orgs' ? (
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
@@ -133,7 +186,9 @@ export default function OrgChoicesTab() {
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="text-[11px] uppercase tracking-wide text-ink-faint border-b border-line">
-                <th className="text-left font-[600] py-2 pr-3">Person</th>
+                <th className="text-left font-[600] py-2 pr-3">Student</th>
+                <th className="text-left font-[600] px-3">Campus</th>
+                <th className="text-left font-[600] px-3">Year</th>
                 <th className="text-right font-[600] px-3 w-20">Chosen</th>
                 <th className="text-left font-[600] pl-3">Organisations</th>
               </tr>
@@ -145,8 +200,11 @@ export default function OrgChoicesTab() {
                     <a href={`/contributors/${encodeURIComponent(p.github)}`} target="_blank" rel="noopener noreferrer" className="font-[600] text-ink hover:text-brand-600">{p.name || p.github}</a>
                     <div className="text-[11px] text-ink-faint">@{p.github}</div>
                   </td>
-                  <td className="px-3 text-right tabular-nums font-[650] text-ink">{p.orgs.length} <span className="text-ink-faint font-[500]">of {report.max}</span></td>
+                  <td className="px-3 py-2 text-ink-mid whitespace-nowrap">{p.campus ?? '—'}</td>
+                  <td className="px-3 py-2 text-ink-mid whitespace-nowrap">{p.year ?? '—'}</td>
+                  <td className="px-3 py-2 text-right tabular-nums font-[650] text-ink whitespace-nowrap">{p.orgs.length} <span className="text-ink-faint font-[500]">of {report.max}</span></td>
                   <td className="pl-3 py-2">
+                    {p.orgs.length === 0 && <span className="text-xs text-ink-faint">Nothing chosen yet</span>}
                     <div className="flex flex-wrap gap-1.5">
                       {p.orgs.map((o) => (
                         <span key={o.login} className="inline-flex items-center gap-1 rounded-full border border-line bg-ground text-xs text-ink-mid pl-2 pr-1 py-0.5">
@@ -158,6 +216,7 @@ export default function OrgChoicesTab() {
                   </td>
                 </tr>
               ))}
+              {people.length === 0 && <tr><td colSpan={5} className="py-4 text-sm text-ink-soft">No student matches.</td></tr>}
             </tbody>
           </table>
         </div>
