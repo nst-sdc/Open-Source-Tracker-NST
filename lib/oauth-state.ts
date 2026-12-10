@@ -26,6 +26,9 @@ const RETURN_ALLOWLIST = new Set([
   'check-work',
   'contributors',
   'documentation',
+  // Hosted forms (app/forms/[slug]) ask students to sign in and must come
+  // back to the same form, not the home page.
+  'forms',
   'get-started',
   'interest',
   'issues',
