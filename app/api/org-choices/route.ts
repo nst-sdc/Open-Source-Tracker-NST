@@ -4,22 +4,27 @@ import { getViewer, type Viewer } from '@/lib/session';
 import { isSameOrigin } from '@/lib/same-origin';
 import { checkRateLimit, rateLimitedResponse } from '@/lib/rate-limit';
 import { explorerCard } from '@/lib/org-choices-known';
+import { getStudentsKV, findStudent } from '@/lib/kv-students';
 import { MAX_ORG_CHOICES, ORG_LOGIN_RE, REFUSAL_TEXT, chooseOrg, readChoices, unchooseOrg } from '@/lib/org-choices';
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/org-choices — the signed-in person's own list (empty when signed out). */
+const NOT_ON_ROSTER = 'Only students on the tracker can choose organisations. Join the tracker first.';
+
+/** GET /api/org-choices — the signed-in person's own list (empty when signed out), and whether they may choose. */
 export async function GET(request: Request): Promise<Response> {
   const session = await getViewer(request);
-  if (session.status !== 'authenticated') return NextResponse.json({ signedIn: false, orgs: [], max: MAX_ORG_CHOICES });
+  if (session.status !== 'authenticated') return NextResponse.json({ signedIn: false, onRoster: false, orgs: [], max: MAX_ORG_CHOICES });
+  const onRoster = !!findStudent(await getStudentsKV(), session.viewer.login);
   const { ok, choices } = await readChoices(session.viewer.login);
   if (!ok) return NextResponse.json({ error: 'Could not read your list right now. Try again shortly.' }, { status: 503 });
-  return NextResponse.json({ signedIn: true, github: session.viewer.login, orgs: choices?.orgs ?? [], max: MAX_ORG_CHOICES });
+  return NextResponse.json({ signedIn: true, onRoster, github: session.viewer.login, orgs: choices?.orgs ?? [], max: MAX_ORG_CHOICES });
 }
 
 /**
- * Who may write: the signed-in GitHub account, for its own list only. The
- * person never comes from the body; it is whoever GitHub says is calling.
+ * Who may write: a signed-in GitHub account that is on the tracker's roster,
+ * for its own list only. The person never comes from the body; it is whoever
+ * GitHub says is calling.
  */
 async function owner(request: Request): Promise<{ error: Response } | { viewer: Viewer }> {
   if (!isSameOrigin(request)) return { error: NextResponse.json({ error: 'Cross-origin request refused' }, { status: 403 }) };
@@ -28,6 +33,8 @@ async function owner(request: Request): Promise<{ error: Response } | { viewer: 
   if (session.status !== 'authenticated') return { error: NextResponse.json({ error: 'Sign in with GitHub to choose organisations.' }, { status: 401 }) };
   const limited = await checkRateLimit(`rl:org-choices:user:${session.viewer.id}`, 60, 3600);
   if (!limited.allowed) return { error: rateLimitedResponse(limited.retryAfter) };
+  // Choosing is for students on the tracker; anyone may still browse.
+  if (!findStudent(await getStudentsKV(), session.viewer.login)) return { error: NextResponse.json({ error: NOT_ON_ROSTER, reason: 'not-on-roster' }, { status: 403 }) };
   return { viewer: session.viewer };
 }
 

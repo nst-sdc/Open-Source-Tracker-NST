@@ -456,6 +456,14 @@ function ChoiceBar({ login, name, mine }: { login: string; name: string; mine: M
       </div>
     );
   }
+  if (!mine.onRoster) {
+    return (
+      <div className="rounded-xl border border-line bg-panel px-3.5 py-3">
+        <p className="text-sm text-ink font-[600]">Choosing organisations is for students on the tracker.</p>
+        <p className="text-xs text-ink-soft mt-1">You are signed in, but your GitHub account is not on the tracker yet. <Link href="/join" className="font-[600] text-brand-600 hover:underline underline-offset-2">Join the tracker</Link> and you can add up to {mine.max}. Exploring stays open to everyone.</p>
+      </div>
+    );
+  }
   return (
     <div className="rounded-xl border border-line bg-panel px-3.5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
       <button type="button" disabled={saving || (!chosen && full)} onClick={() => (chosen ? mine.remove(login) : mine.add(login))}

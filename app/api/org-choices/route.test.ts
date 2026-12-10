@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { getViewer } = vi.hoisted(() => ({ getViewer: vi.fn() }));
 const { explorerCard } = vi.hoisted(() => ({ explorerCard: vi.fn() }));
 const store = vi.hoisted(() => new Map<string, unknown>());
+const roster = vi.hoisted(() => ({ list: [] as Array<{ github: string }> }));
 
 vi.mock('@/lib/session', () => ({ getViewer }));
 vi.mock('@/lib/same-origin', () => ({ isSameOrigin: (r: Request) => r.headers.get('x-cross') !== '1' }));
@@ -12,6 +13,10 @@ vi.mock('@/lib/kv', () => ({
   kvRead: vi.fn(async (k: string) => ({ ok: true, value: store.get(k) ?? null })),
   kvSet: vi.fn(async (k: string, v: unknown) => { store.set(k, JSON.parse(JSON.stringify(v))); return true; }),
 }));
+vi.mock('@/lib/kv-students', () => ({
+  getStudentsKV: vi.fn(async () => roster.list),
+  findStudent: (list: Array<{ github: string }>, login: string) => list.find((s) => s.github.toLowerCase() === login.toLowerCase()),
+}));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const { GET, POST, DELETE } = await import('./route');
@@ -20,10 +25,11 @@ const { allChoices, spreadOf } = await import('@/lib/org-choices');
 const as = (login: string | null) => getViewer.mockResolvedValue(login ? { status: 'authenticated', viewer: { id: login.length, login, name: login, avatarUrl: '' } } : { status: 'anonymous' });
 const add = (org: unknown, headers: Record<string, string> = {}) => POST(new Request('http://localhost/api/org-choices', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ org }) }));
 const del = (org: string) => DELETE(new Request(`http://localhost/api/org-choices?org=${org}`, { method: 'DELETE' }));
-const mine = async () => (await (await GET(new Request('http://localhost/api/org-choices'))).json()) as { signedIn: boolean; orgs: Array<{ login: string; name: string }> };
+const mine = async () => (await (await GET(new Request('http://localhost/api/org-choices'))).json()) as { signedIn: boolean; onRoster: boolean; orgs: Array<{ login: string; name: string }> };
 
 beforeEach(() => {
   store.clear();
+  roster.list = [{ github: 'Asha' }, { github: 'ravi' }];
   vi.clearAllMocks();
   // Every lower-case name is a card on the page, spelled with a capital there.
   explorerCard.mockImplementation(async (login: string) => (/^[a-z0-9-]+$/i.test(login) && login !== 'nope' ? { login: login.toLowerCase(), name: `Org ${login.toLowerCase()}` } : null));
@@ -68,6 +74,18 @@ describe('/api/org-choices', () => {
     as('asha');
     await add('zulip');
     expect((await add('zulip')).status).toBe(409);
+  });
+
+  it('lets only students on the roster choose; anyone else can still look', async () => {
+    as('visitor');
+    expect(await mine()).toMatchObject({ signedIn: true, onRoster: false, orgs: [] });
+    const res = await add('zulip');
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ reason: 'not-on-roster' });
+    expect((await del('zulip')).status).toBe(403);
+    expect(store.size).toBe(0);
+    as('asha');
+    expect(await mine()).toMatchObject({ signedIn: true, onRoster: true });
   });
 
   it('refuses a request from another origin', async () => {

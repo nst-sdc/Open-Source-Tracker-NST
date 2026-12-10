@@ -55,7 +55,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   }, []);
 
   // Back from signing in to add an organisation: open it again and finish the add the visitor asked for.
-  const { signedIn: mineSignedIn, add: mineAdd, has: mineHas } = mine;
+  const { signedIn: mineSignedIn, onRoster: mineOnRoster, add: mineAdd, has: mineHas } = mine;
   useEffect(() => {
     if (mineSignedIn === null) return;
     let pending: string | null = null;
@@ -64,7 +64,8 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
     const card = data.cards.find((c) => c.login.toLowerCase() === pending!.toLowerCase());
     if (!card) return;
     queueMicrotask(() => setOpenLogin(card.login));
-    if (!mineHas(card.login)) void mineAdd(card.login);
+    // Someone not on the roster sees why they cannot add, in the sheet that just opened.
+    if (mineOnRoster && !mineHas(card.login)) void mineAdd(card.login);
     // Runs once, when the sign-in state is first known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mineSignedIn]);
