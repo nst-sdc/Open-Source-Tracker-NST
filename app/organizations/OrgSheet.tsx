@@ -7,11 +7,12 @@ import { GSOC_FIRST_YEAR, GSOC_LAST_YEAR, LFX_FIRST_YEAR, LFX_LAST_YEAR, PROGRAM
 import { GsocProjects } from './GsocProjects';
 import { OrgLogo, YearsLine } from './OrgCardView';
 import { languageColor, LANGUAGE_MIN_SHARE, type OrgLanguageProfile } from '@/lib/org-languages-shared';
+import type { MyOrgs } from './useMyOrgs';
 import { rankSlotRows, recentConsistency, slotStats, slotStatus, unaccounted, type OrgSlotsDetail, type SlotRow, type SlotTone } from '@/lib/gsoc-slots';
 
 /** The side panel for one organisation: what it is, its GSoC history,
  *  what it builds with, who from NST is already there, and where to start. */
-export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, onPick, onOpen }: {
+export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, onPick, onOpen, mine }: {
   card: OrgCard;
   meta?: GsocOrg;
   years: ReadonlyArray<number>;
@@ -22,6 +23,8 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
   onPick: (kind: 'tech' | 'topic' | 'category' | 'lang', value: string) => void;
   /** Open another organisation's sheet by login, when the explorer has a card for it. */
   onOpen?: (login: string) => boolean;
+  /** The signed-in person's chosen organisations, to add this one to or remove it from. */
+  mine?: MyOrgs;
 }) {
   // The organisation's current GSoC ideas list, once the projects section has read it from the official site.
   const [ideasList, setIdeasList] = useState<string | null>(null);
@@ -115,6 +118,8 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
               </Link>
             )}
           </div>
+
+          {mine && <ChoiceBar login={c.login} name={c.name} mine={mine} />}
 
           {c.description && <p className="text-ink-mid text-sm leading-relaxed">{c.description}</p>}
 
@@ -410,6 +415,66 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
         {' '}More slots means more room, not better odds: nobody publishes how many people applied.
       </p>
     </section>
+  );
+}
+
+/** Remembers, across the trip to GitHub and back, which organisation a signed-out visitor wanted to add. */
+export const PENDING_CHOICE_KEY = 'org-choice-after-sign-in';
+
+/**
+ * Add this organisation to "My organisations", or take it out; at most five.
+ * Browsing never needs an account: the button is there for everyone, and a
+ * visitor who is not signed in is asked to sign in only when they press it.
+ */
+function ChoiceBar({ login, name, mine }: { login: string; name: string; mine: MyOrgs }) {
+  const [asking, setAsking] = useState(false);
+  if (mine.signedIn === null) return null;
+  const chosen = mine.has(login), full = mine.orgs.length >= mine.max, saving = mine.busy === login;
+  const signIn = () => {
+    // The sign-in returns to this page without its query, so the choice is kept here and finished on return.
+    try { window.sessionStorage.setItem(PENDING_CHOICE_KEY, login); } catch { /* private mode: they add it again after signing in */ }
+    window.location.href = `/api/auth/github?next=${encodeURIComponent('/organizations')}`;
+  };
+  if (!mine.signedIn) {
+    return (
+      <div className="rounded-xl border border-line bg-panel px-3.5 py-3">
+        {!asking ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button type="button" onClick={() => setAsking(true)} className="text-xs font-[650] px-3 py-1.5 rounded-lg border bg-brand-500 text-white border-brand-500 hover:bg-brand-600 transition-colors cursor-pointer">Add to my organisations</button>
+            <span className="text-xs text-ink-soft">Choose up to {mine.max} to focus on.</span>
+          </div>
+        ) : (
+          <div role="dialog" aria-label="Sign in to add this organisation">
+            <p className="text-sm text-ink font-[600]">Sign in to add {name} to your organisations?</p>
+            <p className="text-xs text-ink-soft mt-1">Your list is kept with your GitHub account, so we need to know who you are. You can keep exploring without signing in.</p>
+            <div className="flex flex-wrap items-center gap-2 mt-2.5">
+              <button type="button" onClick={signIn} className="text-xs font-[650] px-3 py-1.5 rounded-lg border bg-brand-500 text-white border-brand-500 hover:bg-brand-600 transition-colors cursor-pointer">Sign in with GitHub</button>
+              <button type="button" onClick={() => setAsking(false)} className="text-xs font-[600] px-3 py-1.5 rounded-lg border border-line-strong bg-ground text-ink-mid hover:text-ink transition-colors cursor-pointer">Not now</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (!mine.onRoster) {
+    return (
+      <div className="rounded-xl border border-line bg-panel px-3.5 py-3">
+        <p className="text-sm text-ink font-[600]">Choosing organisations is for students on the tracker.</p>
+        <p className="text-xs text-ink-soft mt-1">You are signed in, but your GitHub account is not on the tracker yet. <Link href="/join" className="font-[600] text-brand-600 hover:underline underline-offset-2">Join the tracker</Link> and you can add up to {mine.max}. Exploring stays open to everyone.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-xl border border-line bg-panel px-3.5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <button type="button" disabled={saving || (!chosen && full)} onClick={() => (chosen ? mine.remove(login) : mine.add(login))}
+        className={`text-xs font-[650] px-3 py-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${chosen ? 'bg-ground text-ink-mid border-line-strong hover:text-error-600' : 'bg-brand-500 text-white border-brand-500 hover:bg-brand-600'}`}>
+        {saving ? 'Saving…' : chosen ? 'Remove from my organisations' : 'Add to my organisations'}
+      </button>
+      <span className="text-xs text-ink-soft tabular-nums">
+        {chosen ? `In your list · ${mine.orgs.length} of ${mine.max} chosen` : full ? `You have chosen ${mine.max} of ${mine.max}. Remove one to add this.` : `${mine.orgs.length} of ${mine.max} chosen`}
+      </span>
+      {mine.error && <span role="alert" className="basis-full text-xs text-error-600">{mine.error}</span>}
+    </div>
   );
 }
 
