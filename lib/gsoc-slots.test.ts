@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrgSlots } from './gsoc-slots';
-import { rankSlotRows, slotStats, slotStatus, unaccounted } from './gsoc-slots';
+import { rankSlotRows, recentConsistency, slotStats, slotStatus, unaccounted } from './gsoc-slots';
 import { orgSlots } from './gsoc-slots-data';
 import slotsJson from '@/data/gsoc-slots.json';
 
@@ -17,14 +17,23 @@ describe('slotStats', () => {
 });
 
 describe('rankSlotRows', () => {
-  it('orders by average, then years, then slots', () => {
+  it('weighs recent years more than early ones', () => {
+    expect(recentConsistency([1, 1, 1, 1, 1, 1, 1])).toBe(100);
+    expect(recentConsistency([0, 0, 0, 0, 2, 9, 1])).toBe(64);
+    expect(recentConsistency([4, 4, 4, 0, 0, 0, 0])).toBe(21);
+    expect(recentConsistency([0, 0, 0, 0, 0, 0, 0])).toBe(0);
+  });
+
+  it('orders by steadiness in recent years, then average, then slots', () => {
     const rows = [
-      { name: 'one-year', years: [0, 0, 0, 0, 3, 0, 0] },
-      { name: 'steady', years: [3, 3, 3, 3, 3, 3, 3] },
-      { name: 'big', years: [0, 5, 4, 3, 2, 2, 3] },
-      { name: 'small', years: [1, 1, 0, 1, 1, 0, 1] },
+      { name: 'early-big', years: [9, 9, 9, 9, 0, 0, 0] },
+      { name: 'steady', years: [1, 1, 1, 1, 1, 1, 1] },
+      { name: 'recent', years: [0, 0, 0, 0, 2, 2, 2] },
+      { name: 'recent-bigger', years: [0, 0, 0, 0, 5, 5, 5] },
+      { name: 'gap', years: [1, 1, 0, 1, 1, 0, 1] },
     ];
-    expect(rankSlotRows(rows, CAL).map((r) => r.name)).toEqual(['big', 'steady', 'one-year', 'small']);
+    // steady 100, gap 68, recent and recent-bigger 64 (the bigger average first), early-big 36
+    expect(rankSlotRows(rows, CAL).map((r) => r.name)).toEqual(['steady', 'gap', 'recent-bigger', 'recent', 'early-big']);
   });
 });
 

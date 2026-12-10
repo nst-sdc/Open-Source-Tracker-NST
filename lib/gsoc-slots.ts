@@ -44,11 +44,26 @@ export function slotStats(years: ReadonlyArray<number>, calendar: ReadonlyArray<
   return { total, active, avg: active ? total / active : 0, first, last };
 }
 
-/** Highest average first; equal averages go to more years, then more slots, then the more recent year. */
-export function rankSlotRows<T extends SlotRow>(rows: ReadonlyArray<T>, calendar: ReadonlyArray<number>): Array<T & { stats: SlotStats }> {
+/**
+ * How steadily a row has had slots, with recent years counting more: the
+ * oldest year of the table weighs 1, the next 2, and so on up to the latest.
+ * The weights of the years with at least one slot are added and given as a
+ * share of all the weights (0 to 100). Over 2020-2026 a row with slots in
+ * 2024, 2025 and 2026 gets (5+6+7)/28 = 64; one with slots in 2020, 2021
+ * and 2022 gets (1+2+3)/28 = 21. How many slots a year had does not matter
+ * here: that is what the average is for.
+ */
+export function recentConsistency(years: ReadonlyArray<number>): number {
+  let got = 0, all = 0;
+  years.forEach((n, i) => { all += i + 1; if (n > 0) got += i + 1; });
+  return all ? Math.round((got / all) * 100) : 0;
+}
+
+/** Steadiest in recent years first (recentConsistency); equal ones go to the higher average, then more slots. */
+export function rankSlotRows<T extends SlotRow>(rows: ReadonlyArray<T>, calendar: ReadonlyArray<number>): Array<T & { stats: SlotStats; consistency: number }> {
   return rows
-    .map((r) => ({ ...r, stats: slotStats(r.years, calendar) }))
-    .sort((a, b) => b.stats.avg - a.stats.avg || b.stats.active - a.stats.active || b.stats.total - a.stats.total || (b.stats.last ?? 0) - (a.stats.last ?? 0) || a.name.localeCompare(b.name));
+    .map((r) => ({ ...r, stats: slotStats(r.years, calendar), consistency: recentConsistency(r.years) }))
+    .sort((a, b) => b.consistency - a.consistency || b.stats.avg - a.stats.avg || b.stats.total - a.stats.total || a.name.localeCompare(b.name));
 }
 
 export type SlotTone = 'steady' | 'new' | 'dropped' | 'gone';

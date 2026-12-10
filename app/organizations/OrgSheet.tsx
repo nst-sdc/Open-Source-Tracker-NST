@@ -7,7 +7,7 @@ import { GSOC_FIRST_YEAR, GSOC_LAST_YEAR, LFX_FIRST_YEAR, LFX_LAST_YEAR, PROGRAM
 import { GsocProjects } from './GsocProjects';
 import { OrgLogo, YearsLine } from './OrgCardView';
 import { languageColor, LANGUAGE_MIN_SHARE, type OrgLanguageProfile } from '@/lib/org-languages-shared';
-import { rankSlotRows, slotStats, slotStatus, unaccounted, type OrgSlotsDetail, type SlotRow, type SlotTone } from '@/lib/gsoc-slots';
+import { rankSlotRows, recentConsistency, slotStats, slotStatus, unaccounted, type OrgSlotsDetail, type SlotRow, type SlotTone } from '@/lib/gsoc-slots';
 
 /** The side panel for one organisation: what it is, its GSoC history,
  *  what it builds with, who from NST is already there, and where to start. */
@@ -266,8 +266,8 @@ const TONE: Record<SlotTone, string> = {
 
 /**
  * Accepted projects per year, 2020 onwards, split by sub-organisation (for an
- * umbrella) or by repository. Ordered by average slots a year, where the
- * average divides by the years with at least one slot.
+ * umbrella) or by repository. Ordered by how steadily a row has had slots,
+ * recent years counting more (recentConsistency), then by average slots a year.
  */
 function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }) {
   const cal = detail.calendar;
@@ -318,6 +318,7 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
                 {cal.map((y) => <th key={y} className="text-right font-[600] px-1 tabular-nums">{String(y).slice(2)}</th>)}
                 <th className="text-right font-[600] pl-2" title="Years with at least one slot">Yrs</th>
                 <th className="text-right font-[600] pl-2" title="Total slots ÷ years with at least one slot">Avg</th>
+                <th className="text-right font-[600] pl-2" title="How steadily it has had slots, recent years counting more: the oldest year weighs 1, the latest the most. 100 means slots in every year.">Steady</th>
               </tr>
             </thead>
             <tbody>
@@ -339,11 +340,12 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
                       </td>
                       {r.years.map(cell)}
                       <td className="text-right tabular-nums pl-2 text-ink-soft" title={`${r.stats.total} slot${r.stats.total === 1 ? '' : 's'} in ${r.stats.active} year${r.stats.active === 1 ? '' : 's'}`}>{r.stats.active}</td>
-                      <td className="text-right tabular-nums pl-2 text-ink font-[650]">{r.stats.avg.toFixed(1)}</td>
+                      <td className="text-right tabular-nums pl-2 text-ink-soft">{r.stats.avg.toFixed(1)}</td>
+                      <td className="text-right tabular-nums pl-2 text-ink font-[650]" title={`Years with slots, weighted ${cal.map((y, i) => `${y}×${i + 1}`).join(', ')}, as a share of all the weights`}>{r.consistency}</td>
                     </tr>
                     {isOpen && (
                       <tr className="border-b border-line/60">
-                        <td colSpan={cal.length + 3} className="pb-2.5 pl-3 pr-1">
+                        <td colSpan={cal.length + 4} className="pb-2.5 pl-3 pr-1">
                           {r.repo && langs.length > 0 ? (
                             <>
                               <div className="flex h-2 rounded-full overflow-hidden bg-panel-2" role="img" aria-label={langs.map(([n, p]) => `${n} ${p}%`).join(', ')}>
@@ -375,14 +377,14 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
                 <tr className="border-b border-line/60 text-ink-faint">
                   <td className="py-1.5 pr-2">{hidden.length} more {shown === 'subs' ? 'sub-organisations' : 'repositories'}</td>
                   {cal.map((_, i) => cell(hidden.reduce((n, r) => n + (r.years[i] ?? 0), 0), i))}
-                  <td /><td />
+                  <td /><td /><td />
                 </tr>
               )}
               {restTotal > 0 && (
                 <tr className="border-b border-line/60 text-ink-faint">
                   <td className="py-1.5 pr-2">{shown === 'subs' ? 'Not placed' : 'No repository identified'}</td>
                   {rest.map(cell)}
-                  <td /><td />
+                  <td /><td /><td />
                 </tr>
               )}
               <tr className="font-[650] border-t border-line-strong">
@@ -390,6 +392,7 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
                 {detail.years.map(cell)}
                 <td className="text-right tabular-nums pl-2">{org.active}</td>
                 <td className="text-right tabular-nums pl-2">{org.avg.toFixed(1)}</td>
+                <td className="text-right tabular-nums pl-2">{recentConsistency(detail.years)}</td>
               </tr>
             </tbody>
           </table>
@@ -402,8 +405,8 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
       )}
       <p className="text-[11px] text-ink-faint mt-2 leading-relaxed">
         {shown === 'subs'
-          ? `GSoC does not record sub-organisations: each project was placed by reading its title, abstract and code link${detail.subs!.uncertain ? `, and ${detail.subs!.uncertain} placement${detail.subs!.uncertain === 1 ? ' is' : 's are'} uncertain` : ''}${restTotal ? `; ${restTotal} could not be placed` : ''}. Highest average first.`
-          : `A project counts for the repository its contributor sent most pull requests to during GSoC${restTotal ? `; ${restTotal} of ${org.total} projects could not be tied to one` : ''}. Highest average first.`}
+          ? `GSoC does not record sub-organisations: each project was placed by reading its title, abstract and code link${detail.subs!.uncertain ? `, and ${detail.subs!.uncertain} placement${detail.subs!.uncertain === 1 ? ' is' : 's are'} uncertain` : ''}${restTotal ? `; ${restTotal} could not be placed` : ''}. Steadiest in recent years first: each year with a slot counts its weight (${cal[0]} weighs 1, ${cal[cal.length - 1]} weighs ${cal.length}), shown as a share of all the weights; equal ones go to the higher average.`
+          : `A project counts for the repository its contributor sent most pull requests to during GSoC${restTotal ? `; ${restTotal} of ${org.total} projects could not be tied to one` : ''}. Steadiest in recent years first: each year with a slot counts its weight (${cal[0]} weighs 1, ${cal[cal.length - 1]} weighs ${cal.length}), shown as a share of all the weights; equal ones go to the higher average.`}
         {' '}More slots means more room, not better odds: nobody publishes how many people applied.
       </p>
     </section>
