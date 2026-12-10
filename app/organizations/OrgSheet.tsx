@@ -164,7 +164,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
           {(c.umbrella || c.mixedStack) && !c.site && (
             <section>
               <h3 className="text-ink font-[650] text-sm mb-1">Languages in the code</h3>
-              <p className="text-xs text-ink-soft">Not shown: the projects are spread over sub-organisations, each with its own stack, so one profile for the whole organisation would describe none of them.{slotDetail?.subs ? ' Open a sub-organisation in the GSoC slots table to see the languages in its code.' : ''}</p>
+              <p className="text-xs text-ink-soft">Not shown: the projects are spread over sub-organisations, each with its own stack, so one profile for the whole organisation would describe none of them.{slotDetail?.subs ? ' Open a sub-organisation or a repository in the GSoC slots table to see the languages in its code.' : ''}</p>
             </section>
           )}
           {!c.site && !c.umbrella && !c.mixedStack && (
@@ -193,7 +193,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
               ) : measuring === 'busy' || measuring === 'idle' ? (
                 <p className="text-xs text-ink-faint">Reading the repositories on GitHub…</p>
               ) : measuring === 'none' ? (
-                <p className="text-xs text-ink-soft">Not shown: no single repository clearly holds this organisation&apos;s code, so one language profile would describe none of its projects.</p>
+                <p className="text-xs text-ink-soft">Not shown: no single repository clearly holds this organisation&apos;s code, so one language profile would describe none of its projects.{slotDetail?.repos.length ? ' Open a repository in the GSoC slots table to see the languages in its code.' : ''}</p>
               ) : (
                 <p className="text-xs text-ink-faint">GitHub did not answer just now; the background refresh will fill this in.</p>
               )}
@@ -323,19 +323,18 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
             <tbody>
               {visible.map((r) => {
                 const st = slotStatus(r.years, cal);
-                const isOpen = shown === 'subs' && open === r.name;
+                const isOpen = open === `${shown}:${r.name}`;
                 const langs = (r.languages ?? []).filter(([, p]) => p >= LANGUAGE_MIN_SHARE);
                 return (
                   <Fragment key={r.name}>
                     <tr className={`align-top ${isOpen ? '' : 'border-b border-line/60'}`}>
                       <td className="py-1.5 pr-2 min-w-[150px]">
-                        {shown === 'repos'
-                          ? <a href={`https://github.com/${r.name}`} target="_blank" rel="noopener noreferrer" className="font-[600] text-ink-mid hover:text-brand-600 hover:underline underline-offset-2 break-all">{r.name}</a>
-                          : (
-                            <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.name)} title="Show the languages in its code" className="font-[600] text-ink-mid hover:text-brand-600 text-left cursor-pointer">
-                              <span className="inline-block w-3 text-ink-faint" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>{r.name}
-                            </button>
-                          )}
+                        <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : `${shown}:${r.name}`)} title="Show the languages in its code" className="font-[600] text-ink-mid hover:text-brand-600 text-left cursor-pointer break-all">
+                          <span className="inline-block w-3 text-ink-faint" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>{r.name}
+                        </button>
+                        {shown === 'repos' && (
+                          <a href={`https://github.com/${r.name}`} target="_blank" rel="noopener noreferrer" aria-label={`${r.name} on GitHub`} title="Open on GitHub" className="ml-1 text-ink-faint hover:text-brand-600">↗</a>
+                        )}
                         <span className={`ml-1.5 inline-block text-[9.5px] font-[600] px-1.5 rounded-full border whitespace-nowrap ${TONE[st.tone]}`}>{st.label}</span>
                       </td>
                       {r.years.map(cell)}
@@ -359,11 +358,11 @@ function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }
                                 ))}
                               </div>
                               <p className="text-[10.5px] text-ink-faint mt-1">
-                                GitHub, <a href={`https://github.com/${r.repo}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-600 hover:underline underline-offset-2">{r.repo}</a>, the repository its GSoC projects ran in.
+                                GitHub, <a href={`https://github.com/${r.repo}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-600 hover:underline underline-offset-2">{r.repo}</a>{shown === 'subs' ? ', the repository its GSoC projects ran in' : ', this repository only'}.
                               </p>
                             </>
                           ) : (
-                            <p className="text-[11px] text-ink-faint">Languages not shown: its projects do not point to one repository, so any profile would be a guess.</p>
+                            <p className="text-[11px] text-ink-faint">{shown === 'subs' ? 'Languages not shown: its projects do not point to one repository, so any profile would be a guess.' : 'Languages not shown: GitHub has no language data for this repository (it has moved, gone, or holds no code).'}</p>
                           )}
                         </td>
                       </tr>

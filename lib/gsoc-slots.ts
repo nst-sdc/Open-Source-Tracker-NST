@@ -9,7 +9,7 @@ export interface SlotRow {
   name: string;
   /** Slots in each year of `GsocSlots.years`, same order. */
   years: number[];
-  /** Sub-organisation rows only: the one repository its projects clearly ran in ("owner/name"), when there is one. */
+  /** The repository the languages are of ("owner/name"): the row's own, or the one a sub-organisation's projects clearly ran in. */
   repo?: string;
   /** Languages of that repository as GitHub measures them: name and share of bytes (0-100), most first. */
   languages?: Array<[name: string, percent: number]>;

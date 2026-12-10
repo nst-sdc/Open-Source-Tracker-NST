@@ -72,8 +72,8 @@ describe('data/gsoc-slots.json', () => {
     }
   });
 
-  it('gives a sub-organisation languages only for the one repository its projects ran in', () => {
-    let withLangs = 0;
+  it('gives languages per repository, and a sub-organisation only the one repository its projects ran in', () => {
+    let withLangs = 0, repoLangs = 0;
     for (const slug of Object.keys(slotsJson.orgs)) {
       const d = orgSlots(slug)!;
       for (const r of d.subs?.rows ?? []) {
@@ -82,12 +82,18 @@ describe('data/gsoc-slots.json', () => {
         if (!r.languages) continue;
         withLangs += 1;
         const total = r.languages.reduce((n, [, p]) => n + p, 0);
-        expect(total).toBeGreaterThan(90);
+        // Languages under 1% and beyond the first eight are left out, so the shares need not reach 100.
+        expect(total).toBeGreaterThan(60);
         expect(total).toBeLessThan(100.6);
       }
-      // Repository rows and organisations never carry a sub-organisation's profile.
-      for (const r of d.repos) expect(r.languages).toBeUndefined();
+      // A repository row's languages are that repository's own; GitHub may answer with its present name after a rename.
+      for (const r of d.repos) {
+        if (!r.languages) continue;
+        repoLangs += 1;
+        expect(r.repo).toMatch(/^[\w.-]+\/[\w.-]+$/);
+      }
     }
+    expect(repoLangs).toBeGreaterThan(1500);
     expect(withLangs).toBeGreaterThan(150);
     const beam = orgSlots('apache-software-foundation')!.subs!.rows.find((r) => r.name === 'Beam')!;
     expect(beam.repo).toBe('apache/beam');
