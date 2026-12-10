@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildOrgExplorer, programMembership } from './org-explorer';
+import { buildOrgExplorer, programMembership, GSOC_ORGS } from './org-explorer';
+import { DEFAULT_FILTERS, filterCards, tallyOf } from './org-explorer-filter';
 
 describe('org explorer', () => {
   it('maps programme sections to filters and tags, case-insensitively', () => {
@@ -44,6 +45,9 @@ describe('org explorer', () => {
     expect(numfocus.umbrella).toEqual({ members: expect.any(Number), subOrgs: 20, latestYear: 2026, program: 'numfocus' });
     expect(numfocus.umbrella!.members).toBeGreaterThan(10);
     expect(numfocus.gsocSlots?.['2025']).toBe(31);
+    // Apache has three dataset records and only one carries the umbrella detail; ML4SCI is an umbrella by its placed projects only
+    expect(data.cards.find((c) => c.login.toLowerCase() === 'apache')?.umbrella).toMatchObject({ slug: 'apache-software-foundation' });
+    expect(data.cards.find((c) => c.login.toLowerCase() === 'ml4sci')).toMatchObject({ mixedStack: true });
     expect(data.cards.find((c) => c.login === 'psf')?.umbrella).toEqual({ members: expect.any(Number), subOrgs: 10, latestYear: 2026 });
     // A sub-organisation the ideas list names, even with no code link yet, is a GSoC organisation here.
     const gammapy = data.cards.find((c) => c.login.toLowerCase() === 'gammapy')!;
@@ -91,5 +95,43 @@ describe('org explorer', () => {
     expect(hl.programs).toContain('lfx');
     expect(hl.lfx?.projects).toBeGreaterThan(50);
     expect(hl.lfx?.years).toContain(2023);
+  });
+
+  it('adds up to the official GSoC totals for every year, and to the LFX programme list', () => {
+    const data = buildOrgExplorer({ index: {}, orgCache: {}, repoCache: {} });
+    const gsoc = new Map(GSOC_ORGS.map((o) => [o.slug, o]));
+    // organisations and accepted projects per year, from summerofcode.withgoogle.com (data/gsoc-orgs.json holds the same)
+    const official: Record<number, [number, number]> = { 2022: [202, 1054], 2023: [171, 904], 2024: [195, 1127], 2025: [185, 1191], 2026: [184, 1096] };
+    for (const [year, [orgs, projects]] of Object.entries(official)) {
+      const f = { ...DEFAULT_FILTERS, program: 'gsoc' as const, years: [Number(year)] };
+      const t = tallyOf(filterCards(data.cards, gsoc, f), f.years, 'gsoc');
+      expect([year, t.gsocOrgs, t.gsocProjects]).toEqual([year, orgs, projects]);
+      // every card in the list is one of the two kinds named in the line above it
+      expect(t.cards).toBe(t.gsocOrgs - t.shared + t.subOrgs);
+    }
+    // all years together: every accepted project since 2016, once
+    const all = tallyOf(filterCards(data.cards, gsoc, { ...DEFAULT_FILTERS, program: 'gsoc' }), [], 'gsoc');
+    expect(all.gsocProjects).toBe(GSOC_ORGS.reduce((n, o) => n + o.projects, 0));
+    expect(all.cards).toBe(all.gsocOrgs + all.subOrgs);
+    const lfx = { ...DEFAULT_FILTERS, program: 'lfx' as const, years: [2026] };
+    const tl = tallyOf(filterCards(data.cards, gsoc, lfx), lfx.years, 'lfx');
+    expect([tl.cards, tl.lfxOrgs, tl.lfxProjects]).toEqual([87, 87, 256]);
+  });
+
+  it('counts Summer of Bitcoin projects from its past-year pages, within the totals it states', () => {
+    const data = buildOrgExplorer({ index: {}, orgCache: {}, repoCache: {} });
+    const gsoc = new Map(GSOC_ORGS.map((o) => [o.slug, o]));
+    expect(data.sobTotals['2025']).toEqual({ projects: 66, orgs: 32 });
+    for (const year of [2021, 2022, 2023, 2024, 2025]) {
+      const f = { ...DEFAULT_FILTERS, program: 'sob' as const, years: [year] };
+      const t = tallyOf(filterCards(data.cards, gsoc, f), f.years, 'sob');
+      // every card listed for the year has a funded project that year, and none is invented
+      expect(t.cards).toBe(t.sobOrgs);
+      expect(t.sobOrgs).toBeGreaterThan(10);
+      expect(t.sobOrgs).toBeLessThanOrEqual(data.sobTotals[String(year)].orgs);
+      expect(t.sobProjects).toBeLessThanOrEqual(data.sobTotals[String(year)].projects + 1);
+    }
+    const bitcoin = data.cards.find((c) => c.login.toLowerCase() === 'bitcoin')!;
+    expect(bitcoin.sob?.projectsByYear['2025']).toBeGreaterThan(0);
   });
 });

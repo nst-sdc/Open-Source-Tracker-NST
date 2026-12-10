@@ -9,16 +9,16 @@
 import type { GsocOrg, OrgCard, ProgramKey } from './org-explorer-types';
 import { combinedShare, type OrgLanguageMap } from './org-languages-shared';
 
-export type SortKey = 'recommended' | 'language' | 'contributors' | 'recent' | 'oldest' | 'years' | 'slots' | 'newest' | 'name' | 'name-desc';
+export type SortKey = 'recommended' | 'language' | 'contributors' | 'recent' | 'oldest' | 'years' | 'slots' | 'slots-avg' | 'newest' | 'name' | 'name-desc';
 
 export interface SortOption { key: SortKey; label: string; hint: string }
 
 /** Programmes the explorer has a year-by-year history for. */
-export const HISTORY_PROGRAMS: ReadonlySet<ProgramKey> = new Set<ProgramKey>(['gsoc', 'lfx']);
+export const HISTORY_PROGRAMS: ReadonlySet<ProgramKey> = new Set<ProgramKey>(['gsoc', 'lfx', 'sob']);
 
 const COMMON_SORTS: ReadonlyArray<SortOption> = [
   { key: 'recommended', label: 'Recommended', hint: 'Where NST already contributes first, then the longest-running organisations' },
-  { key: 'language', label: 'Language share', hint: 'Most of the chosen languages in the code first (GitHub bytes across the most-starred repositories)' },
+  { key: 'language', label: 'Language share', hint: 'Most of the chosen languages in the code first (GitHub bytes in the main repository of each organisation)' },
   { key: 'contributors', label: 'Most NST contributors', hint: 'Organisations with the most of our students' },
 ];
 const NAME_SORTS: ReadonlyArray<SortOption> = [
@@ -30,10 +30,13 @@ const NAME_SORTS: ReadonlyArray<SortOption> = [
  *  orders (slots, years, recent, oldest, new) only where there is a history,
  *  worded for that programme; nothing GSoC- or LFX-specific under "All". */
 export function sortsFor(program: ProgramKey | 'all'): SortOption[] {
-  if (!HISTORY_PROGRAMS.has(program as ProgramKey)) return [...COMMON_SORTS, ...NAME_SORTS];
-  const P = program === 'gsoc' ? 'GSoC' : 'LFX';
-  const slot = program === 'gsoc' ? 'projects' : 'mentorships';
+  // The default everywhere: under "All" and programmes without a history it counts GSoC and LFX slots together.
+  const perYear: SortOption = { key: 'slots-avg', label: 'Most slots a year', hint: 'Most GSoC and LFX slots per year it took part: the average is over the years it was there, not every year' };
+  if (!HISTORY_PROGRAMS.has(program as ProgramKey)) return [perYear, ...COMMON_SORTS, ...NAME_SORTS];
+  const P = program === 'gsoc' ? 'GSoC' : program === 'sob' ? 'Summer of Bitcoin' : 'LFX';
+  const slot = program === 'lfx' ? 'mentorships' : 'projects';
   return [
+    { key: 'slots-avg', label: `Most ${P} slots a year`, hint: `Most ${P} ${slot} per year it took part: the average is over the years it was there, not every year` },
     ...COMMON_SORTS,
     { key: 'slots', label: `Most ${P} slots`, hint: `Most ${P} ${slot} over the years: the most places` },
     { key: 'years', label: `Most years in ${P}`, hint: `Most years as a ${P} organisation: the steadiest bets` },
@@ -46,6 +49,12 @@ export function sortsFor(program: ProgramKey | 'all'): SortOption[] {
 
 /** Every sort key, for parsing URLs. */
 export const SORTS: ReadonlyArray<SortOption> = sortsFor('gsoc');
+
+/** The order every view starts in: average slots per year taken part. */
+export const DEFAULT_SORT: SortKey = 'slots-avg';
+/** No order chosen yet: language share when the selection names a language, else the default. */
+export const AUTO_SORT = 'auto';
+export type SortChoice = SortKey | typeof AUTO_SORT;
 
 export interface ExplorerFilters {
   program: ProgramKey | 'all';
@@ -62,10 +71,10 @@ export interface ExplorerFilters {
   /** Languages as GitHub names them; an organisation must have every one of
    *  them in its code (above the noise floor). */
   langs: string[];
-  sort: SortKey;
+  sort: SortChoice;
 }
 
-export const DEFAULT_FILTERS: ExplorerFilters = { program: 'all', onlyOurs: false, search: '', years: [], categories: [], techs: [], topics: [], langs: [], sort: 'recommended' };
+export const DEFAULT_FILTERS: ExplorerFilters = { program: 'all', onlyOurs: false, search: '', years: [], categories: [], techs: [], topics: [], langs: [], sort: AUTO_SORT };
 
 export type GsocMap = ReadonlyMap<string, GsocOrg>;
 export type LangMap = Readonly<OrgLanguageMap>;
@@ -74,16 +83,29 @@ export const NO_LANGS: LangMap = {};
 export function langsOf(card: OrgCard, langs: LangMap) {
   // An umbrella's own repositories (a website, some templates) say nothing
   // about the code its member projects write, so it has no language profile.
-  return card.site || card.umbrella ? undefined : langs[card.login.toLowerCase()];
+  return card.site || card.umbrella || card.mixedStack ? undefined : langs[card.login.toLowerCase()];
 }
 
-/** The sort that applies: a language pick sorts by share unless another order
- *  was chosen, and an order the programme has no data for falls back to
- *  recommended (a GSoC history order carried over to the CNCF chip). */
-export function effectiveSort(f: ExplorerFilters): SortKey {
-  const available = sortsFor(f.program).some((s) => s.key === f.sort) && (f.sort !== 'language' || f.langs.length > 0);
-  const sort = available ? f.sort : 'recommended';
-  return f.langs.length > 0 && sort === 'recommended' ? 'language' : sort;
+/**
+ * The languages the selection is about, for ranking by how much of the code
+ * they are: the picked languages, or else a technology filter or a search
+ * word that names a language GitHub measures ("rust", "c++"). `known` maps
+ * lower-case names to GitHub's spelling.
+ */
+export function rankLanguages(f: ExplorerFilters, known: ReadonlyMap<string, string>): string[] {
+  if (f.langs.length) return f.langs;
+  const words = [...f.techs, ...f.search.toLowerCase().split(/[\s,]+/)].map((w) => w.trim()).filter(Boolean);
+  return [...new Set(words.map((w) => known.get(w.toLowerCase())).filter((n): n is string => !!n))];
+}
+
+/** The sort that applies: a selection about a language sorts by its share of
+ *  the code unless another order was chosen, and an order the programme has
+ *  no data for falls back to the default (a GSoC history order carried over
+ *  to the CNCF chip). */
+export function effectiveSort(f: ExplorerFilters, ranked: ReadonlyArray<string> = f.langs): SortKey {
+  const available = f.sort !== AUTO_SORT && sortsFor(f.program).some((s) => s.key === f.sort) && (f.sort !== 'language' || ranked.length > 0);
+  if (available) return f.sort as SortKey;
+  return ranked.length > 0 ? 'language' : DEFAULT_SORT;
 }
 
 export function metaOf(card: OrgCard, gsoc: GsocMap): GsocOrg | undefined {
@@ -99,6 +121,7 @@ export function yearsOf(card: OrgCard, gsoc: GsocMap, program: ProgramKey | 'all
   const g = card.years ?? metaOf(card, gsoc)?.years ?? [];
   const l = card.lfx?.years ?? [];
   if (program === 'lfx') return l;
+  if (program === 'sob') return card.sob?.years ?? [];
   if (program === 'gsoc') return g;
   return [...new Set([...g, ...l])].sort((a, b) => a - b);
 }
@@ -108,8 +131,24 @@ export function projectsOf(card: OrgCard, gsoc: GsocMap, program: ProgramKey | '
   const g = metaOf(card, gsoc)?.projects ?? 0;
   const l = card.lfx?.projects ?? 0;
   if (program === 'lfx') return l;
+  if (program === 'sob') return card.sob?.projects ?? 0;
   if (program === 'gsoc') return g;
   return g + l;
+}
+
+/**
+ * Average slots per year the organisation took part in the programme. It
+ * divides by its own years, never by the length of the period, so a year sat
+ * out does not pull it down. GSoC slots come from the official per-year counts
+ * on the card when it has them, which is also what the card prints.
+ */
+export function slotsPerYearOf(card: OrgCard, gsoc: GsocMap, program: ProgramKey | 'all' = 'all'): number {
+  const official = card.gsocSlots ? Object.values(card.gsocSlots).reduce((a, n) => a + n, 0) : 0;
+  const g = official || (metaOf(card, gsoc)?.projects ?? 0);
+  const l = card.lfx?.projects ?? 0;
+  const total = program === 'lfx' ? l : program === 'sob' ? (card.sob?.projects ?? 0) : program === 'gsoc' ? g : g + l;
+  const years = yearsOf(card, gsoc, program).length;
+  return years ? total / years : 0;
 }
 
 /** What the organisation says it builds with: the GSoC dataset's technologies,
@@ -152,6 +191,7 @@ export function filterCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, f: Exp
 export function sortCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, sort: SortKey, langs: LangMap = NO_LANGS, picked: ReadonlyArray<string> = [], program: ProgramKey | 'all' = 'all'): OrgCard[] {
   const years = (c: OrgCard) => yearsOf(c, gsoc, program).length;
   const projects = (c: OrgCard) => projectsOf(c, gsoc, program);
+  const perYear = (c: OrgCard) => slotsPerYearOf(c, gsoc, program);
   const first = (c: OrgCard) => { const y = yearsOf(c, gsoc, program); return y.length ? Math.min(...y) : 0; };
   const last = (c: OrgCard) => { const y = yearsOf(c, gsoc, program); return y.length ? Math.max(...y) : 0; };
   const share = (c: OrgCard) => combinedShare(langsOf(c, langs), picked);
@@ -166,12 +206,65 @@ export function sortCards(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, sort: So
     oldest: (a, b) => (first(a) || 9999) - (first(b) || 9999) || years(b) - years(a) || byName(a, b),
     years: (a, b) => years(b) - years(a) || projects(b) - projects(a) || byName(a, b),
     slots: (a, b) => projects(b) - projects(a) || years(b) - years(a) || byName(a, b),
+    // Per year it took part: an organisation that sat a year out is not pulled down by it.
+    'slots-avg': (a, b) => perYear(b) - perYear(a) || years(b) - years(a) || projects(b) - projects(a) || recommended(a, b),
     // Newest first; organisations without a known first year go last.
     newest: (a, b) => (first(b) || -1) - (first(a) || -1) || projects(b) - projects(a) || byName(a, b),
     name: byName,
     'name-desc': (a, b) => byName(b, a),
   };
   return [...cards].sort(cmp[sort]);
+}
+
+export interface Tally {
+  /** Cards in the list. */
+  cards: number;
+  /** Organisations of the official GSoC list among them, and their projects, in the selected years (all years when none is selected). */
+  gsocOrgs: number;
+  gsocProjects: number;
+  /** Listed organisations that have no card of their own because they share a GitHub account with another (single year only). */
+  shared: number;
+  /** Cards that are only a sub-organisation of a GSoC umbrella: their projects are already counted under the umbrella. */
+  subOrgs: number;
+  /** Organisations with an LFX programme in the selected years, and those programmes. */
+  lfxOrgs: number;
+  lfxProjects: number;
+  /** Organisations with a funded Summer of Bitcoin project in the selected years, and those projects (SoB chip only). */
+  sobOrgs: number;
+  sobProjects: number;
+}
+
+/**
+ * What the listed cards add up to, so the line above the list can be checked
+ * against the programmes' own totals: GSoC 2026 with no other filter must
+ * give the official number of organisations and projects. A sub-organisation
+ * card adds no projects (the umbrella has them), and a card that stands for
+ * two listed organisations counts as two.
+ */
+export function tallyOf(cards: ReadonlyArray<OrgCard>, years: ReadonlyArray<number>, program: ProgramKey | 'all'): Tally {
+  const t: Tally = { cards: cards.length, gsocOrgs: 0, gsocProjects: 0, shared: 0, subOrgs: 0, lfxOrgs: 0, lfxProjects: 0, sobOrgs: 0, sobProjects: 0 };
+  const wanted = (y: string) => years.length === 0 || years.includes(Number(y));
+  const sum = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).reduce((n, [y, v]) => (wanted(y) ? n + v : n), 0);
+  for (const c of cards) {
+    if (program === 'all' || program === 'gsoc') {
+      const listed = Object.entries(c.gsocOrgsByYear ?? {}).filter(([y]) => wanted(y)).map(([, n]) => n);
+      if (listed.length) {
+        // One year: the official count for that year. Several years or none: the organisation once.
+        t.gsocOrgs += years.length === 1 ? listed[0] : 1;
+        if (years.length === 1) t.shared += listed[0] - 1;
+        t.gsocProjects += sum(c.gsocSlots);
+      } else if (c.via && c.via.some((p) => years.length === 0 || p.years.some((y) => years.includes(y)))) t.subOrgs += 1;
+    }
+    if (program === 'all' || program === 'lfx') {
+      const n = sum(c.lfx?.projectsByYear);
+      if (n > 0) { t.lfxOrgs += 1; t.lfxProjects += n; }
+    }
+    if (program === 'sob') {
+      const n = sum(c.sob?.projectsByYear);
+      if (n > 0) { t.sobOrgs += 1; t.sobProjects += n; }
+    }
+  }
+  return t;
 }
 
 export interface Facet { value: string; count: number }
@@ -244,7 +337,7 @@ const SORT_KEYS = new Set<string>(SORTS.map((s) => s.key));
 export function parseFilters(params: URLSearchParams, programKeys: ReadonlySet<string>): ExplorerFilters {
   const list = (k: string) => (params.get(k) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const program = params.get('program') ?? 'all';
-  const sort = params.get('sort') ?? 'recommended';
+  const sort = params.get('sort') ?? AUTO_SORT;
   return {
     program: programKeys.has(program) ? (program as ProgramKey) : 'all',
     onlyOurs: params.get('ours') === '1',
@@ -254,7 +347,7 @@ export function parseFilters(params: URLSearchParams, programKeys: ReadonlySet<s
     techs: list('tech').map((t) => t.toLowerCase()),
     topics: list('topic').map((t) => t.toLowerCase()),
     langs: list('lang'),
-    sort: SORT_KEYS.has(sort) ? (sort as SortKey) : 'recommended',
+    sort: SORT_KEYS.has(sort) ? (sort as SortKey) : AUTO_SORT,
   };
 }
 
@@ -268,6 +361,6 @@ export function filtersToParams(f: ExplorerFilters): URLSearchParams {
   if (f.techs.length) p.set('tech', f.techs.join(','));
   if (f.topics.length) p.set('topic', f.topics.join(','));
   if (f.langs.length) p.set('lang', f.langs.join(','));
-  if (f.sort !== 'recommended') p.set('sort', f.sort);
+  if (f.sort !== AUTO_SORT) p.set('sort', f.sort);
   return p;
 }

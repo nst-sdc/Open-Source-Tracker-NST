@@ -14,12 +14,14 @@ import programOrgs from '@/data/program-orgs.json';
 import explorerPrograms from '@/data/explorer-programs.json';
 import gsocOrgsJson from '@/data/gsoc-orgs.json';
 import lfxOrgsJson from '@/data/lfx-orgs.json';
+import sobOrgsJson from '@/data/sob-orgs.json';
 import { busiestRepo, type OrgIndex } from './org-index';
-import { PROGRAM_FILTERS, type ProgramKey, type OrgCard, type OrgExplorerData, type GsocOrg, type LfxHistory } from './org-explorer-types';
+import { PROGRAM_FILTERS, type ProgramKey, type OrgCard, type OrgExplorerData, type GsocOrg, type LfxHistory, type ProgramHistory } from './org-explorer-types';
 
 export { PROGRAM_FILTERS, type ProgramKey, type OrgCard, type OrgExplorerData, type GsocOrg } from './org-explorer-types';
 import { umbrellaMembers, type UmbrellaDetail, type UmbrellaParent } from './org-explorer-types';
 import gsocUmbrellasJson from '../data/gsoc-umbrellas.json';
+import { orgSlots } from './gsoc-slots-data';
 
 /** What each umbrella's ideas lists and project code links say, by dataset slug. */
 export const GSOC_UMBRELLAS: Readonly<Record<string, UmbrellaDetail>> = gsocUmbrellasJson as unknown as Record<string, UmbrellaDetail>;
@@ -115,7 +117,33 @@ function umbrellaOf(o: GsocOrg): OrgCard['umbrella'] | undefined {
 /** Lower-case GitHub logins of the GSoC umbrella organisations: their own
  *  repositories say nothing about the code their mentees write, so they
  *  are not measured for languages. */
-export const UMBRELLA_LOGINS: ReadonlySet<string> = new Set(GSOC_ORGS.filter((o) => o.umbrella && o.github).map((o) => o.github!.toLowerCase()));
+export const UMBRELLA_LOGINS: ReadonlySet<string> = new Set(GSOC_ORGS.filter((o) => (o.umbrella || orgSlots(o.slug)?.subs) && o.github).map((o) => o.github!.toLowerCase()));
+
+/** The umbrella record of a login: a login can have several dataset records
+ *  (Apache has three) and only one of them carries the umbrella detail. */
+const UMBRELLA_RECORD_BY_LOGIN: ReadonlyMap<string, GsocOrg> = new Map(
+  GSOC_ORGS.filter((o) => o.github && umbrellaOf(o)).map((o) => [o.github!.toLowerCase(), o]),
+);
+
+/** Lower-case login -> the repository most of its located GSoC projects ran
+ *  in. A main repository picked from the account's stars that is not this
+ *  one is not trusted (OpenELIS's starred repository is its old code base). */
+export const BUSIEST_REPO_BY_LOGIN: ReadonlyMap<string, string> = new Map(
+  GSOC_ORGS.flatMap((o): Array<[string, string]> => {
+    const repo = o.github ? orgSlots(o.slug)?.busiestRepo : undefined;
+    return repo ? [[o.github!.toLowerCase(), repo]] : [];
+  }),
+);
+
+/** Lower-case login -> the one repository its GSoC projects run in
+ *  (data/gsoc-slots.json): its languages are measured there, not across
+ *  whatever else the account holds. */
+export const MAIN_REPO_BY_LOGIN: ReadonlyMap<string, string> = new Map(
+  GSOC_ORGS.flatMap((o): Array<[string, string]> => {
+    const repo = o.github && !UMBRELLA_LOGINS.has(o.github.toLowerCase()) ? orgSlots(o.slug)?.mainRepo : undefined;
+    return repo ? [[o.github!.toLowerCase(), repo]] : [];
+  }),
+);
 
 /** Projects per year summed over every record of a login. */
 const GSOC_SLOTS_BY_LOGIN: ReadonlyMap<string, Record<string, number>> = (() => {
@@ -126,6 +154,18 @@ const GSOC_SLOTS_BY_LOGIN: ReadonlyMap<string, Record<string, number>> = (() => 
     const acc = out.get(key) ?? {};
     for (const [y, n] of Object.entries(o.projectsByYear)) acc[y] = (acc[y] ?? 0) + n;
     out.set(key, acc);
+  }
+  return out;
+})();
+
+/** Official GSoC organisations per year behind one login (two where two listed organisations share an account). */
+const GSOC_ORGS_BY_LOGIN: ReadonlyMap<string, Record<string, number>> = (() => {
+  const out = new Map<string, Record<string, number>>();
+  for (const o of GSOC_ORGS) {
+    if (!o.github) continue;
+    const acc = out.get(o.github.toLowerCase()) ?? {};
+    for (const y of o.years) acc[String(y)] = (acc[String(y)] ?? 0) + 1;
+    out.set(o.github.toLowerCase(), acc);
   }
   return out;
 })();
@@ -150,7 +190,15 @@ const GSOC_SLUG_BY_YEAR: ReadonlyMap<string, Record<string, string>> = (() => {
   return out;
 })();
 
-/** LFX Mentorship history (2019–2023 from the LFX Mentorship Metrics dump) by lower-case login. */
+/** Summer of Bitcoin: funded projects per organisation and year, and the totals the programme states for each year. */
+export const SOB = sobOrgsJson as unknown as {
+  totals: Record<string, { projects: number; orgs: number; listed: number | null; source: string }>;
+  orgs: Array<{ login: string; names: string[]; projects: number; years: number[]; projectsByYear: Record<string, number> }>;
+  unmapped: Array<{ name: string; projectsByYear: Record<string, number> }>;
+};
+const SOB_BY_LOGIN: ReadonlyMap<string, ProgramHistory> = new Map(SOB.orgs.map((o) => [o.login.toLowerCase(), { years: o.years, projects: o.projects, projectsByYear: o.projectsByYear }]));
+
+/** LFX Mentorship history (the LFX Mentorship site's programme list; scripts/build-lfx-orgs.py) by lower-case login. */
 export const LFX_ORGS: ReadonlyArray<LfxHistory & { login: string }> = lfxOrgsJson as unknown as Array<LfxHistory & { login: string }>;
 const LFX_BY_LOGIN: ReadonlyMap<string, LfxHistory> = new Map(LFX_ORGS.map(({ login, ...h }) => [login.toLowerCase(), h]));
 import type { OrgCacheMap } from './org-cache';
@@ -201,13 +249,20 @@ export function programMembership(vouched: ReadonlyArray<string> = []): Map<stri
   };
   for (const source of [programOrgs, explorerPrograms] as Array<Record<string, unknown>>) {
     for (const [section, logins] of Object.entries(source)) {
-      const year = /^gsoc(\d{4})$/.exec(section)?.[1];
-      // GSoC years collapse into one tag; the years themselves ride along for the explorer's year filter.
-      const m = year ? { key: 'gsoc' as const, tag: 'GSoC' } : SECTION_TO_PROGRAM[section];
+      // GSoC and LFX membership come from the programmes' own records below, never from a hand-kept list:
+      // those lists tagged organisations with years and programmes the official sites do not confirm.
+      if (/^gsoc(\d{4})$/.test(section) || section === 'gsoc' || section === 'gsoc-archive' || section === 'lfx') continue;
+      const m = SECTION_TO_PROGRAM[section];
       if (!m || !Array.isArray(logins)) continue;
-      for (const login of logins as string[]) add(login, m.key, m.tag, year ? Number(year) : undefined);
+      for (const login of logins as string[]) add(login, m.key, m.tag);
     }
   }
+  // GSoC: every organisation of the official lists, with the years it was on them.
+  for (const o of GSOC_ORGS) if (o.github) for (const y of o.years) add(o.github, 'gsoc', 'GSoC', y);
+  // LFX: every organisation the LFX Mentorship site lists a programme for.
+  for (const o of LFX_ORGS) add(o.login, 'lfx', 'LFX');
+  // Summer of Bitcoin: every organisation with a funded project on its past-year pages, besides the current list.
+  for (const o of SOB.orgs) add(o.login, 'sob', 'Summer of Bitcoin');
   for (const login of vouched) add(login, 'vouched', 'NST vouched');
   return out;
 }
@@ -254,10 +309,14 @@ export function buildOrgExplorer(input: {
     };
     if (years.size) card.years = [...years].sort((a, b) => a - b);
     if (gsoc) card.gsocSlug = gsoc.slug;
-    const umbrella = gsoc ? umbrellaOf(gsoc) : undefined;
-    if (umbrella) card.umbrella = umbrella;
+    const umbrellaRecord = UMBRELLA_RECORD_BY_LOGIN.get(lower);
+    const umbrella = umbrellaRecord ? umbrellaOf(umbrellaRecord) : undefined;
+    if (umbrella) card.umbrella = umbrellaRecord!.slug === gsoc?.slug ? umbrella : { ...umbrella, slug: umbrellaRecord!.slug };
+    else if (UMBRELLA_LOGINS.has(lower)) card.mixedStack = true;
     const slots = GSOC_SLOTS_BY_LOGIN.get(lower);
     if (slots && Object.keys(slots).length) card.gsocSlots = slots;
+    const listed = GSOC_ORGS_BY_LOGIN.get(lower);
+    if (listed) card.gsocOrgsByYear = listed;
     const slugByYear = GSOC_SLUG_BY_YEAR.get(lower);
     if (slugByYear && Object.keys(slugByYear).length) card.gsocSlugByYear = slugByYear;
     if (via) {
@@ -274,6 +333,8 @@ export function buildOrgExplorer(input: {
     }
     const lfx = LFX_BY_LOGIN.get(lower);
     if (lfx) card.lfx = lfx;
+    const sob = SOB_BY_LOGIN.get(lower);
+    if (sob) card.sob = sob;
     cards.set(lower, card);
     return card;
   };
@@ -331,8 +392,10 @@ export function buildOrgExplorer(input: {
       tags: ['GSoC'],
       years: [...o.years],
       gsocSlug: o.slug,
+      gsocSlots: { ...o.projectsByYear },
+      gsocOrgsByYear: Object.fromEntries(o.years.map((y) => [String(y), 1])),
       site: true,
-      ...(umbrellaOf(o) ? { umbrella: umbrellaOf(o) } : {}),
+      ...(umbrellaOf(o) ? { umbrella: umbrellaOf(o) } : orgSlots(o.slug)?.subs ? { mixedStack: true } : {}),
     });
   }
 
@@ -348,5 +411,6 @@ export function buildOrgExplorer(input: {
   tally('all', () => true);
   for (const f of PROGRAM_FILTERS) tally(f.key, (c) => c.programs.includes(f.key));
 
-  return { cards: list, counts, generatedAt: (input.now ?? new Date()).toISOString() };
+  const sobTotals = Object.fromEntries(Object.entries(SOB.totals).map(([y, t]) => [y, { projects: t.projects, orgs: t.orgs }]));
+  return { cards: list, counts, generatedAt: (input.now ?? new Date()).toISOString(), sobTotals };
 }

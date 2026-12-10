@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GsocOrg, OrgCard } from './org-explorer-types';
-import { DEFAULT_FILTERS, NO_LANGS, effectiveSort, sortsFor, facetsOf, filterCards, filtersToParams, parseFilters, sortCards, yearRanges } from './org-explorer-filter';
+import { DEFAULT_FILTERS, NO_LANGS, effectiveSort, rankLanguages, sortsFor, facetsOf, filterCards, filtersToParams, parseFilters, sortCards, yearRanges } from './org-explorer-filter';
 import type { OrgLanguageMap } from './org-languages-shared';
 
 const card = (login: string, extra: Partial<OrgCard> = {}): OrgCard => ({
@@ -49,6 +49,8 @@ describe('org explorer filters', () => {
     expect(sortCards(g, gsoc, 'recommended').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']);
     expect(sortCards(g, gsoc, 'years').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']);
     expect(sortCards(g, gsoc, 'slots').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']);
+    // per year it took part: 60 over 8 years, 8 over 2, 3 over 1
+    expect(sortCards(g, gsoc, 'slots-avg').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']);
     expect(sortCards(g, gsoc, 'newest').map((c) => c.login)).toEqual(['newbie', 'sympy', 'oldweb']);
     expect(sortCards(g, gsoc, 'recent').map((c) => c.login)).toEqual(['sympy', 'newbie', 'oldweb']); // 2026 (8 yrs), 2026 (1 yr), 2017
     expect(sortCards(g, gsoc, 'oldest').map((c) => c.login)).toEqual(['sympy', 'oldweb', 'newbie']); // 2016 (8 yrs), 2016 (2 yrs), 2026
@@ -81,6 +83,14 @@ describe('org explorer filters', () => {
     expect(facetsOf(cards, gsoc, langs).langs).toEqual([{ value: 'Python', count: 2 }, { value: 'C', count: 1 }, { value: 'PHP', count: 1 }, { value: 'TypeScript', count: 1 }]);
     // a chosen order wins over the automatic language sort
     expect(effectiveSort({ ...f, sort: 'name' })).toBe('name');
+    // a technology filter or a search word that names a measured language ranks by its share too
+    const known = new Map([['python', 'Python'], ['c++', 'C++'], ['typescript', 'TypeScript']]);
+    expect(rankLanguages({ ...DEFAULT_FILTERS, search: 'python web' }, known)).toEqual(['Python']);
+    expect(rankLanguages({ ...DEFAULT_FILTERS, techs: ['c++'], search: 'physics' }, known)).toEqual(['C++']);
+    expect(rankLanguages({ ...DEFAULT_FILTERS, search: 'bioinformatics' }, known)).toEqual([]);
+    expect(rankLanguages({ ...DEFAULT_FILTERS, langs: ['TypeScript'], search: 'python' }, known)).toEqual(['TypeScript']);
+    expect(effectiveSort({ ...DEFAULT_FILTERS, search: 'python' }, ['Python'])).toBe('language');
+    expect(effectiveSort({ ...DEFAULT_FILTERS, search: 'python', sort: 'slots' , program: 'gsoc' }, ['Python'])).toBe('slots');
   });
 
   it('counts facets over the given cards', () => {
@@ -93,14 +103,25 @@ describe('org explorer filters', () => {
   });
 
   it('offers programme-specific sort orders only where there is a history', () => {
-    expect(sortsFor('all').map((s) => s.key)).toEqual(['recommended', 'language', 'contributors', 'name', 'name-desc']);
-    expect(sortsFor('cncf').map((s) => s.key)).toEqual(['recommended', 'language', 'contributors', 'name', 'name-desc']);
+    expect(sortsFor('all').map((s) => s.key)).toEqual(['slots-avg', 'recommended', 'language', 'contributors', 'name', 'name-desc']);
+    expect(sortsFor('cncf').map((s) => s.key)).toEqual(['slots-avg', 'recommended', 'language', 'contributors', 'name', 'name-desc']);
+    // average slots a year is the order every view starts in
+    expect(DEFAULT_FILTERS.sort).toBe('auto');
+    expect(sortsFor('gsoc')[0]).toMatchObject({ key: 'slots-avg', label: 'Most GSoC slots a year' });
+    expect(effectiveSort(DEFAULT_FILTERS)).toBe('slots-avg');
+    expect(parseFilters(new URLSearchParams(''), new Set(['gsoc'])).sort).toBe('auto');
+    // with a language picked, language share leads until an order is chosen, and choosing average slots then sticks
+    expect(effectiveSort({ ...DEFAULT_FILTERS, langs: ['Rust'] })).toBe('language');
+    expect(effectiveSort({ ...DEFAULT_FILTERS, langs: ['Rust'], sort: 'slots-avg' })).toBe('slots-avg');
+    expect(filtersToParams({ ...DEFAULT_FILTERS, langs: ['Rust'], sort: 'slots-avg' }).get('sort')).toBe('slots-avg');
+    expect(parseFilters(new URLSearchParams('lang=Rust&sort=slots-avg'), new Set(['gsoc'])).sort).toBe('slots-avg');
+    expect(filtersToParams({ ...DEFAULT_FILTERS, sort: 'recommended' }).get('sort')).toBe('recommended');
     expect(sortsFor('gsoc').find((s) => s.key === 'slots')?.label).toBe('Most GSoC slots');
     expect(sortsFor('lfx').find((s) => s.key === 'newest')?.label).toBe('New to LFX');
     // a history order carried to a programme without history falls back
-    expect(effectiveSort({ ...DEFAULT_FILTERS, program: 'cncf', sort: 'slots' })).toBe('recommended');
+    expect(effectiveSort({ ...DEFAULT_FILTERS, program: 'cncf', sort: 'slots' })).toBe('slots-avg');
     expect(effectiveSort({ ...DEFAULT_FILTERS, program: 'lfx', sort: 'slots' })).toBe('slots');
-    expect(effectiveSort({ ...DEFAULT_FILTERS, sort: 'language' })).toBe('recommended'); // no language picked
+    expect(effectiveSort({ ...DEFAULT_FILTERS, sort: 'language' })).toBe('slots-avg'); // no language picked
   });
 
   it('formats year ranges', () => {

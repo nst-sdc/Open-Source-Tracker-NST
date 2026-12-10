@@ -20,7 +20,7 @@ export const PROGRAM_FILTERS: ReadonlyArray<{ key: ProgramKey; label: string; hi
   { key: 'sob', label: 'Summer of Bitcoin', hint: 'Bitcoin and Lightning projects that take Summer of Bitcoin interns' },
   { key: 'lfdt', label: 'LFDT', hint: 'LF Decentralized Trust (Hyperledger, Hiero) mentorships' },
   { key: 'outreachy', label: 'Outreachy', hint: 'Communities that regularly host Outreachy interns' },
-  { key: 'esoc', label: 'ESoC', hint: 'ESoC organisations' },
+  { key: 'esoc', label: 'ESoC', hint: 'Organisations that hosted a European Summer of Code project in 2025 or 2026 (esoc.dev). ESoC publishes project calls, not how many people it accepted' },
   { key: 'codeheat', label: 'Codeheat', hint: 'FOSSASIA Codeheat' },
   { key: 'ospp', label: 'OSPP', hint: 'Open Source Promotion Plan communities' },
   { key: 'vouched', label: 'NST vouched', hint: 'Organisations an NST admin vouched for' },
@@ -56,10 +56,15 @@ export interface OrgCard {
   /** GSoC projects per year across every dataset record of this organisation
    *  (an umbrella like Apache has several), for the flip back and the sheet. */
   gsocSlots?: Record<string, number>;
+  /** How many organisations of the official GSoC list this card stands for, per year: usually 1, 2 where
+   *  two listed organisations share a GitHub account. Absent on a card that is only a sub-organisation. */
+  gsocOrgsByYear?: Record<string, number>;
   /** No GitHub organisation: `login` is the dataset slug, `url` the project website. */
   site?: boolean;
   /** LFX Mentorship history of this organisation's repositories (data/lfx-orgs.json). */
   lfx?: LfxHistory;
+  /** Summer of Bitcoin projects of this organisation per year, from the programme's past-year pages (data/sob-orgs.json). */
+  sob?: ProgramHistory;
   /** A GSoC umbrella: the slots are the organisation's, the work happens in
    *  member projects. `members` counts the member organisations seen in the
    *  projects' code links; `program` is the explorer filter that lists the
@@ -71,7 +76,13 @@ export interface OrgCard {
     subOrgs: number;
     latestYear?: number;
     program?: ProgramKey;
+    /** The dataset record the umbrella detail is filed under, when it is not the card's own record. */
+    slug?: string;
   };
+  /** Its GSoC projects are spread over sub-organisations (an umbrella by the
+   *  project placements in data/gsoc-slots.json), so one language profile
+   *  would describe none of them: no languages are shown or ranked. */
+  mixedStack?: boolean;
   /** A sub-organisation of one or more GSoC umbrellas: the umbrellas whose
    *  ideas lists named it and whose GSoC projects its code hosted. */
   via?: UmbrellaParent[];
@@ -208,5 +219,7 @@ export interface OrgExplorerData {
   /** Organisations, and distinct contributors, per programme filter, for the chips. */
   counts: Record<ProgramKey | 'all', { orgs: number; withContributors: number; contributors: number }>;
   generatedAt: string;
+  /** What Summer of Bitcoin itself states per year, to set beside what the list shows: funded projects and organisations. */
+  sobTotals: Record<string, { projects: number; orgs: number }>;
 }
 
