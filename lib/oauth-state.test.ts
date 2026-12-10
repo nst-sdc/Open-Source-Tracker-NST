@@ -18,6 +18,8 @@ describe('sanitizeReturnPath', () => {
     ['/issues#top', '/issues'],
     ['/interest', '/interest'],
     ['/organizations?program=gsoc', '/organizations'],
+    ['/forms/mentor-signup', '/forms/mentor-signup'],
+    ['/forms/mentor-signup?step=2', '/forms/mentor-signup'],
   ])('keeps the same-site path %s', (input, expected) => {
     expect(sanitizeReturnPath(input)).toBe(expected);
   });
