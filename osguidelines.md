@@ -1,6 +1,6 @@
 # Starting with open source and GSoC
 
-A step-by-step guide for NST students. Getting into GSoC is decided months before you apply, by how well an organisation's mentors already know you. This guide walks the path in the order that works: find the right organisation, use the tool, help the community, then write a proposal people already expect from you.
+A step-by-step guide for NST students. Screenshots below use Sugar Labs as an example organisation. Getting into GSoC is decided months before you apply, by how well an organisation's mentors already know you. This guide walks the path in the order that works: find the right organisation, use the tool, help the community, then write a proposal people already expect from you.
 
 ## Contents
 
@@ -39,18 +39,43 @@ Both approaches share the same problems:
 - You cannot see whether anyone you know already contributes there.
 - You still have to open GitHub separately to see what the code is written in.
 
+
+![The official GSoC 2026 organisations page](docs/osguidelines/01-gsoc-official-list.png)
+*The official list: 183 organisations in 2026, 50 per page, and you open each one to learn anything.*
+
+![gsocorganizations.dev with Python ticked](docs/osguidelines/02-gsoc-community-site.png)
+*A community site with Python ticked: still 278 organisations.*
+
 Use these lists to get a feel for what is out there, then move to the tracker to narrow down.
 
 ## Step 2: Narrow down on the tracker
 
 The [Organizations page](https://os.nstsdc.org/organizations) puts every GSoC, LFX, Summer of Bitcoin and ESoC organisation in one place, with the numbers the official lists leave out.
 
+![The tracker Organizations page](docs/osguidelines/03-tracker-organizations.png)
+*Pick a programme from the tabs. Every card shows its average GSoC slots a year.*
+
 1. **Pick the program and the year.** Start with GSoC and the latest year. Cards marked with the current year are taking contributors now.
 2. **Read the slots first.** Each card shows the organisation's average slots a year. Hover over a card to see its slots for every year since 2016. Steady slots every year mean a real chance; gaps and single slots mean heavy competition.
+
+![Slots by year for Sugar Labs and Meshery](docs/osguidelines/04-slots-by-year.png)
+*Hover over a card. Sugar Labs has taken 8 to 11 every year since 2017; Meshery has no slots in most years.*
 3. **Filter by what you know.** Use the Language and Year filters to keep only organisations whose code you can read today.
+
+![Filtered by Python and 2026](docs/osguidelines/05-filter-language-year.png)
+*Click Python under Language and 2026 under Year: 1,863 cards become 46.*
 4. **Look for NST names.** "From NST" shows students from our campuses already contributing there. They are the fastest people to ask.
+
+![From NST counts on organisation cards](docs/osguidelines/06-from-nst.png)
+*"From NST" counts students from our campuses with merged work there. Click "See who" for names.*
 5. **Open the card.** The panel shows the GSoC and LFX history, past project titles, slots by repository, the languages in the code, the website, the ideas list and good first issues.
+
+![An organisation panel on the tracker](docs/osguidelines/07-org-panel.png)
+*Click a card to open its panel: links to the website, GitHub, good first issues and the ideas list, then slots by repository.*
 6. **Save your shortlist.** Sign in with GitHub and use "Add to my organisations" so you can come back to three to five choices.
+
+![Add to my organisations sign-in prompt](docs/osguidelines/08-add-to-my-organisations.png)
+*"Add to my organisations" asks you to sign in with GitHub the first time.*
 
 Aim for a shortlist of three. More than that splits your time too thin to be noticed anywhere.
 
@@ -67,6 +92,9 @@ For each organisation on your shortlist, answer these questions before committin
 | Is it friendly to newcomers? | A CONTRIBUTING guide, a chat channel, labelled issues | Clear setup steps and people answering questions |
 | How many slots does it take? | Tracker card, slots by year | Two or more a year |
 
+![A GitHub organisation page](docs/osguidelines/09-github-top-languages.png)
+*On the organisation's GitHub page, "Top languages" shows the stack at a glance.*
+
 Drop any organisation that fails two of these. Keep the one you would happily use even without GSoC.
 
 ## Step 4: Get inside the organisation
@@ -79,6 +107,9 @@ Before touching code, become a user of the project and a face in its community.
 4. **Play around with it.** Use the tool the way a real user would, try its edge cases and read its docs as you go.
 5. **Read before you ask.** Search the channel history and closed issues first. When you do ask, say what you tried and what you saw.
 
+![A GSoC ideas repository](docs/osguidelines/11-ideas-list.png)
+*Most organisations keep their ideas list and proposal template in a GSoC repository or wiki.*
+
 By the end of the first week you should be able to run the project locally and explain what it does to a friend.
 
 ## Step 5: Work with issues
@@ -90,6 +121,9 @@ Issues are where you learn the codebase and where maintainers first learn your n
 - **File issues from what you found while playing.** A good issue has a short title, steps to reproduce, what you expected, what happened, and your version and system.
 - **Ask whether it is intended.** When something looks odd, ask in the channel: "Is this intentional, or a bug?" The answer teaches you the design, and often turns into an issue you can own.
 - **One at a time.** Finish one issue before claiming the next. Abandoned claims are remembered.
+
+![A GitHub issues list](docs/osguidelines/10-issues-open-closed.png)
+*The issues tab: switch between Open and Closed to see what is wanted and how past fixes were done.*
 
 Start with documentation, setup steps and small bugs. Size up as reviews come back.
 
