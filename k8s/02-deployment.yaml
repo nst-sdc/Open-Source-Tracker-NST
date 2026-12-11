@@ -76,12 +76,23 @@ spec:
               port: 3000
             initialDelaySeconds: 5
             periodSeconds: 10
+            # The default 1 s is too short when a pod is busy rendering: a
+            # slow answer took busy pods out of the Service, which pushed
+            # their traffic onto the others.
+            timeoutSeconds: 5
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /api/health
               port: 3000
             initialDelaySeconds: 10
             periodSeconds: 20
+            # Restart only a pod that is really stuck (2 minutes of no
+            # answer), never one that is merely busy. With the default 1 s
+            # timeout a traffic spike got busy pods killed, and each restart
+            # made the spike worse for the rest.
+            timeoutSeconds: 10
+            failureThreshold: 6
           # Raised from the original 100m/500m request/limit after measuring
           # real CPU throttling in production use: rendering the ~1,900-student
           # leaderboard page is CPU-heavy (large JSON parse + big React tree),

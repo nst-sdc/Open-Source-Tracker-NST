@@ -1,5 +1,5 @@
 import type { GitHubUser, StudentPR, StudentIssue } from './github';
-import { kvGet, kvSet } from './kv';
+import { StoreUnavailableError, kvGet, kvRead, kvSet } from './kv';
 import { PR_VALUE_VERSION } from './pr-value';
 
 const TTL_MS = 60 * 60 * 1000; // 1 hour (in ms for freshness check)
@@ -18,6 +18,46 @@ function getCacheKey(username: string): string {
 
 export async function readProfileCache(username: string): Promise<ProfileCacheEntry | null> {
   return kvGet<ProfileCacheEntry>(getCacheKey(username));
+}
+
+/**
+ * Reads many profiles for a totals rebuild, telling "the store did not answer"
+ * apart from "this student has no profile yet".
+ *
+ * readProfileCache cannot: a failed read comes back as null, exactly like a
+ * student who was never fetched. A rebuild that trusted it turned every
+ * failed read into a student with zero pull requests and then saved that as
+ * the leaderboard (11 Dec 2026: 193 students with stored work showed zero
+ * while about a fifth of store reads were failing). Here each failed read is
+ * retried with a short pause, and if any still fails the whole rebuild is
+ * refused, so the last correct totals stay in place.
+ */
+export async function readProfileCachesStrict(
+  usernames: string[],
+  io: { read: (key: string) => Promise<{ ok: boolean; value: ProfileCacheEntry | null }>; pause: (ms: number) => Promise<void> } = {
+    read: (key) => kvRead<ProfileCacheEntry>(key),
+    pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  },
+  batchSize = 50,
+  attempts = 4,
+): Promise<Array<ProfileCacheEntry | null>> {
+  const out: Array<ProfileCacheEntry | null> = new Array(usernames.length).fill(null);
+  let pending = usernames.map((_, i) => i);
+  for (let attempt = 0; attempt < attempts && pending.length > 0; attempt++) {
+    if (attempt > 0) await io.pause(250 * attempt);
+    const failed: number[] = [];
+    for (let i = 0; i < pending.length; i += batchSize) {
+      const batch = pending.slice(i, i + batchSize);
+      const results = await Promise.all(batch.map((idx) => io.read(getCacheKey(usernames[idx])).catch(() => ({ ok: false, value: null }))));
+      results.forEach((r, j) => {
+        if (r.ok) out[batch[j]] = r.value;
+        else failed.push(batch[j]);
+      });
+    }
+    pending = failed;
+  }
+  if (pending.length > 0) throw new StoreUnavailableError(`The stored profiles of ${pending.length} of ${usernames.length} students`);
+  return out;
 }
 
 export function isProfileFresh(entry: ProfileCacheEntry): boolean {
