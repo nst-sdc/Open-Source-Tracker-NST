@@ -9,7 +9,8 @@ import {
 } from '@/lib/org-explorer-filter';
 import type { OrgLanguageMap } from '@/lib/org-languages-shared';
 import { OrgCardView } from './OrgCardView';
-import { OrgSheet } from './OrgSheet';
+import { OrgSheet, PENDING_CHOICE_KEY } from './OrgSheet';
+import { useMyOrgs } from './useMyOrgs';
 import { FacetPanel } from './Facets';
 
 const PAGE = 48;
@@ -37,6 +38,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   const [loading, setLoading] = useState(true);
   const [openLogin, setOpenLogin] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const mine = useMyOrgs();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -51,6 +53,22 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
       .catch(() => {});
     return () => ctrl.abort();
   }, []);
+
+  // Back from signing in to add an organisation: open it again and finish the add the visitor asked for.
+  const { signedIn: mineSignedIn, onRoster: mineOnRoster, add: mineAdd, has: mineHas } = mine;
+  useEffect(() => {
+    if (mineSignedIn === null) return;
+    let pending: string | null = null;
+    try { pending = window.sessionStorage.getItem(PENDING_CHOICE_KEY); if (pending) window.sessionStorage.removeItem(PENDING_CHOICE_KEY); } catch { /* nothing remembered */ }
+    if (!pending || !mineSignedIn) return;
+    const card = data.cards.find((c) => c.login.toLowerCase() === pending!.toLowerCase());
+    if (!card) return;
+    queueMicrotask(() => setOpenLogin(card.login));
+    // Someone not on the roster sees why they cannot add, in the sheet that just opened.
+    if (mineOnRoster && !mineHas(card.login)) void mineAdd(card.login);
+    // Runs once, when the sign-in state is first known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mineSignedIn]);
 
   // The next state is computed in the handler and the URL synced there, never
   // inside a state updater, which React runs during render.
@@ -160,6 +178,19 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
         </div>
       </div>
 
+      {mine.signedIn && mine.orgs.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-ink font-[650]">My organisations</span>
+          <span className="text-ink-faint tabular-nums text-xs">{mine.orgs.length} of {mine.max}</span>
+          {mine.orgs.map((o) => (
+            <span key={o.login} className="inline-flex items-center gap-1 rounded-full border border-brand-100 bg-brand-500/10 text-brand-600 text-xs font-[600] pl-2.5 pr-1 py-0.5">
+              <button type="button" onClick={() => { if (!openByLogin(o.login)) setOpenLogin(null); }} title={`Open ${o.name}`} className="hover:underline underline-offset-2 cursor-pointer">{o.name}</button>
+              <button type="button" onClick={() => mine.remove(o.login)} disabled={mine.busy === o.login} aria-label={`Remove ${o.name} from my organisations`} className="w-4 h-4 inline-flex items-center justify-center rounded-full hover:bg-brand-500/20 cursor-pointer disabled:opacity-50">×</button>
+            </span>
+          ))}
+        </div>
+      )}
+
       <p className="text-sm text-ink-soft">
         <span className="text-ink font-[650] tabular-nums">{shown.length}</span> {tally.subOrgs > 0 || tally.shared > 0 ? 'cards' : `organisation${shown.length === 1 ? '' : 's'}`}{current ? ` in ${current.label}` : ''}{filters.years.length ? ` ${[...filters.years].sort((a, b) => a - b).join(', ')}` : ''}
         {tally.gsocOrgs > 0 && <>{': '}<B n={tally.gsocOrgs} /> GSoC organisation{tally.gsocOrgs === 1 ? '' : 's'} with <B n={tally.gsocProjects} /> project{tally.gsocProjects === 1 ? '' : 's'}{tally.shared > 0 && ` (${tally.shared} share${tally.shared === 1 ? 's' : ''} a card with another)`}{tally.subOrgs > 0 && <>, plus <B n={tally.subOrgs} /> sub-organisation{tally.subOrgs === 1 ? '' : 's'} of umbrellas</>}</>}
@@ -218,7 +249,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
       {open && (
         <OrgSheet card={open} meta={open.gsocSlug ? gsoc.get(open.gsocSlug) : undefined} years={yearsOf(open, gsoc, 'gsoc')} profile={langsOf(open, langs)}
           onMeasured={(login, profile) => setLangs((m) => ({ ...m, [login.toLowerCase()]: profile }))}
-          onClose={() => setOpenLogin(null)} onPick={pickFromSheet} onOpen={openByLogin} />
+          onClose={() => setOpenLogin(null)} onPick={pickFromSheet} onOpen={openByLogin} mine={mine} />
       )}
 
       {drawer && showFacets && (
