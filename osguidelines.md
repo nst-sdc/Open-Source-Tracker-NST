@@ -125,7 +125,7 @@ Tick these off in order. Each one should take about a week.
 
 - [ ] Shortlist three organisations on the tracker, using slots, language and NST contributors
 - [ ] Judge each with the Step 3 table and keep one or two
-- [ ] Join the community channel and introduce yourself
+- [ ] Join the community channel.
 - [ ] Install the project and note every setup problem
 - [ ] File your first issue or docs fix from those notes
 - [ ] Reproduce and fix a small issue
