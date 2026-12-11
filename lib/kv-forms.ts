@@ -13,7 +13,8 @@
  * short lock and are reconciled by the refresh tick (reconcileRosterForForms)
  * in case the lock was busy.
  */
-import { kvDel, kvGet, kvSet } from './kv';
+import { StoreUnavailableError, kvDel, kvGet, kvSet } from './kv';
+import { readSeeded } from './kv-seeded';
 import { hashEntries, runCommands, withLock } from './kv-commands';
 import { addStudent, getStudentsKV, findStudent, updateStudentDetails, RosterUnavailableError } from './kv-students';
 import { DEFAULT_FORMS, rosterDetails, type FormDef, type FormResponse, type RosterCampus, type RosterYear } from './form-defs';
@@ -23,15 +24,30 @@ export const responsesKey = (slug: string) => `form_resp:${slug}`;
 /** The pre-hash list key, carried over on first read. */
 const legacyListKey = (slug: string) => `form_responses:${slug}`;
 
-/** Every definition; seeds the defaults the first time, so /interest exists on day one. */
-export async function getForms(): Promise<FormDef[]> {
-  const list = await kvGet<FormDef[]>(FORMS_KEY);
-  const forms = Array.isArray(list) ? list : [];
+/**
+ * Every definition; adds the built-in forms the first time, so /interest
+ * exists on day one. Only a list the store really returned is ever written
+ * back: a failed read once looked like "no forms yet" and the defaults were
+ * saved over the edited ones.
+ */
+async function readForms(): Promise<{ forms: FormDef[]; writable: boolean }> {
+  const { value, writable } = await readSeeded<FormDef[]>(FORMS_KEY, () => DEFAULT_FORMS);
+  const forms = Array.isArray(value) ? value : [];
   const missing = DEFAULT_FORMS.filter((d) => !forms.some((f) => f.slug === d.slug));
-  if (missing.length === 0) return forms;
+  if (missing.length === 0) return { forms, writable };
   const seeded = [...forms, ...missing];
-  await kvSet(FORMS_KEY, seeded);
-  return seeded;
+  if (writable) await kvSet(FORMS_KEY, seeded);
+  return { forms: seeded, writable };
+}
+
+export async function getForms(): Promise<FormDef[]> {
+  return (await readForms()).forms;
+}
+
+async function formsForWrite(): Promise<FormDef[]> {
+  const { forms, writable } = await readForms();
+  if (!writable) throw new StoreUnavailableError('The forms list');
+  return forms;
 }
 
 export async function getForm(slug: string): Promise<FormDef | null> {
@@ -39,7 +55,7 @@ export async function getForm(slug: string): Promise<FormDef | null> {
 }
 
 export async function saveForm(def: FormDef): Promise<boolean> {
-  const forms = await getForms();
+  const forms = await formsForWrite();
   const i = forms.findIndex((f) => f.slug === def.slug);
   if (i >= 0) forms[i] = { ...def, createdAt: forms[i].createdAt };
   else forms.push(def);
@@ -49,7 +65,7 @@ export async function saveForm(def: FormDef): Promise<boolean> {
 /** Removes the definition and its responses. Default forms cannot be deleted, only closed. */
 export async function deleteForm(slug: string): Promise<{ ok: boolean; error?: string }> {
   if (DEFAULT_FORMS.some((d) => d.slug === slug)) return { ok: false, error: 'This form is built in; close it instead.' };
-  const forms = await getForms();
+  const forms = await formsForWrite();
   const kept = forms.filter((f) => f.slug !== slug);
   if (kept.length === forms.length) return { ok: false, error: 'No such form.' };
   if (!(await kvSet(FORMS_KEY, kept))) return { ok: false, error: 'The store did not accept the change.' };
