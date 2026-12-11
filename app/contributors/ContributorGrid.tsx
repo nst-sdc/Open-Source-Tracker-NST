@@ -164,19 +164,12 @@ function RecognitionStar({ recognition }: { recognition?: Recognition }) {
 
 /**
  * Cricbuzz-style movement marker next to a rank: ▲3 climbed three places,
- * ▼1 dropped one, NEW first ranked since yesterday's snapshot. Unchanged
- * rows show nothing so the column stays quiet.
+ * ▼1 dropped one since yesterday's snapshot. Unchanged rows, and rows that
+ * were not ranked yesterday, show nothing so the column stays quiet.
  */
 export function MoveBadge({ move, className = '' }: { move?: RankMovement; className?: string }) {
   if (!move) return null;
-  if (move.isNew) {
-    return (
-      <span title="Ranked for the first time since yesterday" className={`inline-flex items-center text-[9.5px] font-[700] tracking-wide text-brand-600 ${className}`}>
-        NEW
-      </span>
-    );
-  }
-  if (move.delta === 0) return null;
+  if (move.isNew || move.delta === 0) return null;
   const up = move.delta > 0;
   const places = Math.abs(move.delta);
   return (
