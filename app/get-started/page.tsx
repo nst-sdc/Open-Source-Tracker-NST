@@ -158,7 +158,7 @@ const onboardingSteps = [
   {
     n: '2',
     title: 'Pick a project you already use',
-    desc: 'Not the biggest or most famous one. A tool or library you have personally used, so you already know what it is for and can tell when it is behaving oddly. If you are learning React, look at a React library you have installed.',
+    desc: 'Not the biggest or most famous one. A tool or library you have personally used, so you already know what it is for and can tell when it is behaving oddly. If you are learning React, look at a React library you have installed. Then paste it into Repo Activity on this tracker: if pull requests from outside contributors get merged every month and its maintainers are active, it is a good place to start.',
   },
   {
     n: '3',
@@ -625,11 +625,25 @@ export default async function GetStartedPage() {
               When something goes wrong
             </Link>
             <Link
+              href="/repo-activity"
+              className="rounded-lg border border-line-strong bg-ground px-3.5 py-2 text-sm font-medium text-ink-mid hover:border-line-heavy hover:text-ink transition-colors"
+            >
+              Check a repo&apos;s activity
+            </Link>
+            <Link
               href="/achievers"
               className="rounded-lg border border-line-strong bg-ground px-3.5 py-2 text-sm font-medium text-ink-mid hover:border-line-heavy hover:text-ink transition-colors"
             >
               Wall of Fame
             </Link>
+            <a
+              href="https://github.com/nst-sdc/Open-Source-Tracker-NST/blob/main/osguidelines.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-line-strong bg-ground px-3.5 py-2 text-sm font-medium text-ink-mid hover:border-line-heavy hover:text-ink transition-colors"
+            >
+              Full open source and GSoC guide
+            </a>
           </div>
         </section>
       </div>
