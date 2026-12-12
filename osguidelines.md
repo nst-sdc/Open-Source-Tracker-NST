@@ -31,6 +31,7 @@ This guide is written for NST students. It has four parts:
   - [Step 1: Finding organisations the slow way](#step-1-finding-organisations-the-slow-way)
   - [Step 2: Narrow down on the tracker](#step-2-narrow-down-on-the-tracker)
   - [Step 3: Explore and judge each organisation](#step-3-explore-and-judge-each-organisation)
+    - [Check the pulse on Repo Activity](#check-the-pulse-on-repo-activity)
   - [Step 4: Get inside the organisation](#step-4-get-inside-the-organisation)
   - [Step 5: Work with issues](#step-5-work-with-issues)
   - [Step 6: Help the community, not just your PR count](#step-6-help-the-community-not-just-your-pr-count)
@@ -238,6 +239,7 @@ The [Organizations page](https://os.nstsdc.org/organizations) puts every GSoC, L
 | Whether anyone you know is there | Ask around | "From NST" with names |
 | Where to start | Hunt for links | Website, GitHub, ideas list and good first issues in one panel |
 | Remembering your choices | 40 browser tabs | "Add to my organisations" |
+| Whether a repo is alive, and who merges | Scroll through pull requests by hand | Repo Activity: contributors per month, maintainers and the days they are active |
 
 ![The tracker Organizations page](docs/osguidelines/03-tracker-organizations.png)
 *Pick a programme from the tabs. Every card shows its average GSoC slots a year.*
@@ -287,11 +289,39 @@ For each organisation on your shortlist, spend about 30 minutes exploring before
 2. **Open the website.** What does it build, and who uses it?
 3. **Open its GitHub organisation.** Sort repositories by recent activity. Note the one or two that matter, and their languages.
 4. **Read the ideas list,** if there is one. Which ideas excite you?
-5. **Check the pulse.** Open the main repo's issues and pull requests. Are people answering? How fast?
+5. **Check the pulse on [Repo Activity](https://os.nstsdc.org/repo-activity).** Paste the main repo and read how active it is. More on this just below.
 6. **Find the community.** Where do people talk, and is it friendly?
 
 ![Clip: judging an organisation on GitHub](docs/osguidelines/clips/05-judge-an-organisation.gif)
 *Clip: what it builds, which repos matter, and whether the tech stack matches yours.*
+
+### Check the pulse on Repo Activity
+
+The tracker's [Repo Activity](https://os.nstsdc.org/repo-activity) page shows how alive a repository is, in one scan. Open it from **Repo Activity** in the top menu, or from the "Repo activity" link in an organisation's panel.
+
+1. **Paste the repository** as `owner/name`, for example `sugarlabs/musicblocks`, and click **Scan Repository**.
+2. **Pick a time period**, from the last 24 hours to the last 12 months. Three months is a good start.
+3. **Read the numbers.** Stars, forks and open issues, then **Contributors per month**: how many community contributors opened a pull request each month, and how many pull requests were merged.
+
+![Repo Activity for sugarlabs/musicblocks](docs/osguidelines/12-repo-activity.png)
+*Paste a repository and pick a period. Contributors per month shows whether outside pull requests are being opened and merged.*
+
+4. **Meet the maintainers.** Switch the list to **Maintainers & bots** to see who has merge access, how many other people's pull requests each of them merged, and **when maintainers are active**: a calendar of the days they merge or review, and their busiest weekdays.
+
+![When maintainers are active](docs/osguidelines/13-maintainers-active.png)
+*Music Blocks maintainers are busiest on Thursdays. Post your questions and review requests on their active days.*
+
+5. **See who is contributing.** The **Contributors** list ranks community contributors by merged pull requests. Students on our tracker carry an **Our student** badge, so you can find someone from NST to ask. Click any card to see their pull requests and issues in that repository.
+
+**What to look for:**
+
+| Sign | What it tells you |
+| --- | --- |
+| Pull requests merged every month | Outside contributions are welcome and get reviewed |
+| Several maintainers merging others' work | You will not wait weeks for one busy person |
+| Many open, few merged | Review is slow; expect to wait and keep pull requests small |
+| Nothing merged for months | The project may be quiet; pick another |
+| "Our student" badges | Someone from NST can help you get started |
 
 Then answer these questions:
 
@@ -300,7 +330,7 @@ Then answer these questions:
 | What does it build, and who uses it? | Its website and README | You can explain it in one sentence |
 | Which repositories matter? | Its GitHub organisation page, sorted by recent activity | One or two main repos with commits this week |
 | Does the tech stack match yours? | The tracker's "Languages in the code" and each repo's language bar | Most of the code is in a language you already write |
-| Is it active? | Recent commits, issues answered, pull requests merged | Maintainers reply within a few days |
+| Is it active? | Repo Activity: contributors per month and maintainers' active days | Pull requests merged every month |
 | Is it friendly to newcomers? | A CONTRIBUTING guide, a chat channel, labelled issues | Clear setup steps and people answering questions |
 | How many slots does it take? | Tracker card, slots by year | Two or more a year |
 
@@ -354,7 +384,7 @@ Mentors pick people who make the project better and their own work lighter. Pull
 - **Propose features with care.** Share an idea as an issue or a channel message first, explain the user problem, and ask whether it fits before building it.
 - **Improve the docs.** Fix the setup steps that failed for you in Step 4 or any other docs.
 - **Don't chase merges.** Good work gets merged eventually, so focus on iterating until your PR is the best it can be.
-- **Follow up, politely.** If your PR gets no response, wait a week before asking, not every day. When another of your PRs is merged, ask that same maintainer to look at your open one.
+- **Follow up, politely.** If your PR gets no response, wait a week before asking, not every day. Ask on the maintainers' active days, which Repo Activity shows. When another of your PRs is merged, ask that same maintainer to look at your open one.
 - **Stay steady.** A few hours every week for three months beats one big burst. Several of our Wall of Fame students were rejected once and selected later because they kept showing up.
 
 ### Community calls and huddles
