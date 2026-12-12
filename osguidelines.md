@@ -398,7 +398,7 @@ And if you are not selected, keep going. A rejection means you had not yet fully
 
 # Our achievers: NST students who did it
 
-Everything in this guide has already worked for students from our own campuses. 23 of them are on the tracker's [Wall of Fame](https://os.nstsdc.org/achievers), and each one started exactly where you are now. Several were rejected first and kept going.
+Everything in this guide has already worked for students from our own campuses. 24 of them are on the tracker's [Wall of Fame](https://os.nstsdc.org/achievers), and each one started exactly where you are now. Several were rejected first and kept going.
 
 Find them on the [Wall of Fame](https://os.nstsdc.org/achievers), look at what they contributed, and ask them how they did it. Most are happy to help.
 
@@ -454,6 +454,8 @@ Find them on the [Wall of Fame](https://os.nstsdc.org/achievers), look at what t
 | Year | Student | Organisation | Type |
 | --- | --- | --- | --- |
 | 2026 | [Dhiraj](https://github.com/dhiraj-143r) | Open Food Facts | Internship |
+| 2026 | [Kushagar Garg](https://github.com/Dreamstick9) | Nirmata | Internship |
+| 2026 | [Manshu Saini](https://github.com/manshusainishab) | Nirmata | Internship |
 
 👉 **See every story on the [Wall of Fame](https://os.nstsdc.org/achievers).**
 
