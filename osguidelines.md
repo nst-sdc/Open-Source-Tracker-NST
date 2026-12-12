@@ -11,7 +11,7 @@ This guide is written for NST students. It has four parts:
 3. **Your backpack**: the tools, videos and first mission to get started.
 4. **The path to GSoC**, step by step, with screenshots and short clips from the tracker.
 
-Screenshots and clips use Sugar Labs as the example organisation.
+
 
 ## Contents
 
