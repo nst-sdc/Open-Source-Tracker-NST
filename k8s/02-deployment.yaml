@@ -70,6 +70,14 @@ spec:
             # lib/github.ts's TICK_DEADLINE_MS comment for that history.
             - name: TICK_DEADLINE_MS
               value: "150000"
+            # Diagnostic switch, 2026-12-08: the GitHub account behind
+            # GITHUB_TOKEN runs out of core quota a few minutes after every
+            # hourly reset. The cherry-pick check (lib/cherry-pick.ts) is the
+            # suspect: it reads commits per repository and per closed PR on
+            # every profile refresh and page view. Off until the quota curve
+            # is seen flat; remove this entry (or set "") to turn it back on.
+            - name: CHERRY_PICK_DISABLED
+              value: "1"
           readinessProbe:
             httpGet:
               path: /api/health
