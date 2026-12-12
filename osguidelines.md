@@ -35,6 +35,7 @@ This guide is written for NST students. It has four parts:
   - [Step 5: Work with issues](#step-5-work-with-issues)
   - [Step 6: Help the community, not just your PR count](#step-6-help-the-community-not-just-your-pr-count)
   - [Step 7: From contributor to proposal](#step-7-from-contributor-to-proposal)
+- [Our achievers: NST students who did it](#our-achievers-nst-students-who-did-it)
 - [Dos and don'ts](#dos-and-donts)
 - [Checklist and weekly routine](#checklist-and-weekly-routine)
 
@@ -391,7 +392,70 @@ When the organisation list is announced, you should already be known in one of t
 5. **Plan week by week.** Break the project into weekly deliverables with tests and docs, and leave buffer time.
 6. **Keep contributing after you submit.** The review period is when mentors watch most closely.
 
-And if you are not selected, keep going. A rejection means you had not yet fully met one project's expectations, not that you failed. Many of our students were rejected, stayed consistent, and were later selected, or became maintainers of the very projects that turned them down.
+And if you are not selected, keep going. A rejection means you had not yet fully met one project's expectations, not that you failed. Many of our students were rejected, stayed consistent, and were later selected, or became maintainers of the very projects that turned them down. Meet them in [Our achievers](#our-achievers-nst-students-who-did-it).
+
+---
+
+# Our achievers: NST students who did it
+
+Everything in this guide has already worked for students from our own campuses. 23 of them are on the tracker's [Wall of Fame](https://os.nstsdc.org/achievers), and each one started exactly where you are now. Several were rejected first and kept going.
+
+Find them on the [Wall of Fame](https://os.nstsdc.org/achievers), look at what they contributed, and ask them how they did it. Most are happy to help.
+
+### Google Summer of Code
+
+| Year | Student | Organisation | Project |
+| --- | --- | --- | --- |
+| 2026 | [Agnik Misra](https://github.com/Jitmisra) | OSIPI | [View](https://summerofcode.withgoogle.com/archive/2026/projects/UAEqFIyg) |
+| 2026 | [Geetansh Goyal](https://github.com/geetxnshgoyal) | openSUSE Project | [View](https://summerofcode.withgoogle.com/archive/2026/projects/yJH1saNZ) |
+| 2026 | [Kartik Yadav](https://github.com/antedotee) | omegaUp | [View](https://summerofcode.withgoogle.com/archive/2026/projects) |
+| 2026 | [Kartikey Gupta](https://github.com/kartikeyg0104) | C2SI | [View](https://summerofcode.withgoogle.com/archive/2026/projects/7hkN7P2p) |
+| 2026 | [Manshu Saini](https://github.com/manshusainishab) | OWASP Foundation | [View](https://summerofcode.withgoogle.com/archive/2026/projects/AGHe8ngy) |
+| 2026 | [Tarunya K](https://github.com/TarunyaProgrammer) | C2SI | [View](https://summerofcode.withgoogle.com/archive/2026/projects/zuLPFjoe) |
+| 2026 | [Tushar Verma](https://github.com/vtushar06) | JSON Schema | [View](https://summerofcode.withgoogle.com/archive/2026/projects/PSUr4vgB) |
+| 2025 | [Agnik Misra](https://github.com/Jitmisra) | Apache Software Foundation | [View](https://summerofcode.withgoogle.com/archive/2025/projects/HH06mbPA) |
+| 2025 | [Birajit Saikia](https://github.com/biru-codeastromer) | Jenkins | [View](https://summerofcode.withgoogle.com/archive/2025/projects/FQsbBQzK) |
+| 2025 | [Krishna Dave](https://github.com/krishna-dave206) | Apache Software Foundation | [View](https://summerofcode.withgoogle.com/archive/2025/projects/SvnaDehF) |
+| 2024 | [Mehak Jain](https://github.com/Mehak261124) | NumFOCUS | [View](https://summerofcode.withgoogle.com/archive/2024/projects/dT0khoRP) |
+
+### LFX Mentorship
+
+| Year | Student | Project | Role | Profile |
+| --- | --- | --- | --- | --- |
+| 2026 | [Kartikey Gupta](https://github.com/kartikeyg0104) | Open Programmable Infrastructure (OPI) | Mentee | [View](https://mentorship.linuxfoundation.org/mentees/9cb172c7-4dc6-43d8-b5fc-7429a0cb7070) |
+| 2026 | [Krishna Gehlot](https://github.com/NSTKrishna) | Meshery | Mentee | [View](https://mentorship.linuxfoundation.org/mentees/79411513-fa36-482a-96d9-8e3cedbe1d49) |
+| 2026 | [Kunal Sahu](https://github.com/kunaldevsahu) | Apicurio | Mentee | [View](https://mentorship.linuxfoundation.org/mentees/f7120094-c60c-4e76-98de-53fa51e3721b) |
+| 2026 | [Rakshit Yadav](https://github.com/rakshityadav1868) | The Update Framework (TUF) | Mentee | [View](https://mentorship.linuxfoundation.org/mentees/d9a08317-6d60-4724-8d95-9c4abc418256) |
+| 2026 | [Rishi Raj](https://github.com/rishiraj38) | Meshery | Mentee | [View](https://mentorship.linuxfoundation.org/mentees/42412e50-1b7b-480a-a172-a67b7971246a) |
+| 2026 | [Saumya Kumar](https://github.com/oksaumya) | KubeStellar (CNCF) | Mentor | [View](https://mentorship.linuxfoundation.org/mentors/a3399620-22c3-4538-a9ce-2a5769f25bb1) |
+| 2025 | [Abhijeet Dey](https://github.com/CWAbhi) | MagmaCore | Mentee | [View](https://mentorship.linuxfoundation.org/mentees/9f3e67fa-9047-4f0c-8719-adfea66ac8d4) |
+| 2025 | [Saumya Kumar](https://github.com/oksaumya) | KubeStellar (CNCF) | Mentee | [View](https://mentorship.linuxfoundation.org/mentees/a3399620-22c3-4538-a9ce-2a5769f25bb1) |
+
+### Maintainers
+
+| Year | Student | Project | Role | Link |
+| --- | --- | --- | --- | --- |
+| 2026 | [Himanshu Verma](https://github.com/bitflicker64) | Kepler | CNCF · Technical Committee | [View](https://github.com/sustainable-computing-io/kepler/blob/main/MAINTAINERS.md) |
+| 2026 | [Yatharth Katta](https://github.com/yats0x7) | Jenkins | Plugin maintainer | [View](https://github.com/jenkinsci) |
+
+### International conferences
+
+| Year | Student | Conference | Where | Link |
+| --- | --- | --- | --- | --- |
+| 2026 | [Garvit Gandhi](https://github.com/Garvit-png) | openSUSE.Asia Summit | Yogyakarta, Indonesia | [View](https://events.opensuse.org) |
+| 2026 | [Geetansh Goyal](https://github.com/geetxnshgoyal) | openSUSE.Asia Summit | Yogyakarta, Indonesia | [View](https://events.opensuse.org) |
+| 2026 | [Krishna Dave](https://github.com/krishna-dave206) | Community Over Code | Glasgow, Scotland | |
+| 2026 | [Ravi Sharma](https://github.com/ravisharma-09) | openSUSE.Asia Summit | Yogyakarta, Indonesia | [View](https://events.opensuse.org) |
+| 2026 | [SK Izaz Ahmed](https://github.com/SkIzazAhmed) | openSUSE.Asia Summit | Yogyakarta, Indonesia | [View](https://events.opensuse.org) |
+| 2026 | [Sahitya Singh](https://github.com/Sahitya0805) | openSUSE.Asia Summit | Yogyakarta, Indonesia | [View](https://events.opensuse.org) |
+
+### Internships through open source
+
+| Year | Student | Organisation | Type |
+| --- | --- | --- | --- |
+| 2026 | [Dhiraj](https://github.com/dhiraj-143r) | Open Food Facts | Internship |
+
+👉 **See every story on the [Wall of Fame](https://os.nstsdc.org/achievers).**
 
 ---
 
