@@ -13,6 +13,8 @@ import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcom
 export function DeadlinePostcard() {
   // The clock starts after mount so the server and first client render agree.
   const [now, setNow] = useState<number | null>(null);
+  // Which programme's story is open; the soonest one until another is hovered.
+  const [picked, setPicked] = useState<string | null>(null);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -23,7 +25,8 @@ export function DeadlinePostcard() {
 
   const items = upcoming(DEADLINES, now ?? Date.parse('2026-11-24T00:00:00Z'));
   if (items.length === 0) return null;
-  const [first, ...rest] = items;
+  const [first] = items;
+  const shown = items.find((x) => x.deadline.id === picked) ?? first;
 
   const remaining = (m: Milestone) => (now ? `${m.estimated ? '~' : ''}${formatCountdown(countdown(milestoneTime(m.at), now))}` : '…');
   const soon = (m: Milestone) => now !== null && milestoneTime(m.at) - now < 7 * 86_400_000;
@@ -31,13 +34,14 @@ export function DeadlinePostcard() {
   return (
     <aside className="group fixed top-32 right-0 z-40 w-[19.5rem] max-w-[calc(100vw-1rem)] select-none" aria-label="Upcoming programme dates">
       {/* Unfolds below the card under the pointer or keyboard focus. */}
-      <div className="pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto opacity-0 -translate-y-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-y-0 group-focus-within:scale-100 transition duration-200 origin-top-right absolute top-full right-4 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] bg-ground border border-line rounded-2xl shadow-2xl p-4 space-y-4">
-        <ProgrammeStory deadline={first.deadline} now={now} />
-        {rest.length > 0 && (
-          <ul className="border-t border-line pt-3 space-y-1.5">
-            {rest.map(({ deadline, next }) => (
+      <div onMouseLeave={() => setPicked(null)} className="pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto opacity-0 -translate-y-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-y-0 group-focus-within:scale-100 transition duration-200 origin-top-right absolute top-full right-4 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] bg-ground border border-line rounded-2xl shadow-2xl p-4 space-y-4">
+        <ProgrammeStory deadline={shown.deadline} now={now} />
+        {items.length > 1 && (
+          <ul className="border-t border-line pt-3 space-y-1" aria-label="All programmes; hover one to see its dates">
+            {items.map(({ deadline, next }) => (
               <li key={deadline.id}>
-                <Link href={deadline.more ?? deadline.url} className="flex items-baseline justify-between gap-3 text-xs text-ink-mid hover:text-ink rounded-md -mx-1 px-1 py-0.5 transition-colors">
+                <Link href={deadline.more ?? deadline.url} onMouseEnter={() => setPicked(deadline.id)} onFocus={() => setPicked(deadline.id)} aria-current={deadline.id === shown.deadline.id ? 'true' : undefined}
+                  className={`flex items-baseline justify-between gap-3 text-xs rounded-md -mx-1 px-1.5 py-1 transition-colors ${deadline.id === shown.deadline.id ? 'bg-brand-500/10 text-ink' : 'text-ink-mid hover:text-ink'}`}>
                   <span><span className="font-[650] text-ink">{deadline.short}</span> · {next.label}</span>
                   <span className={`tabular-nums whitespace-nowrap font-[650] ${soon(next) ? 'text-amber-600 dark:text-amber-300' : 'text-brand-600'}`}>{remaining(next)}</span>
                 </Link>
@@ -57,7 +61,7 @@ export function DeadlinePostcard() {
         <span className="min-w-0 flex flex-col justify-center leading-tight">
           <span className="text-[13.5px] font-[700] text-ink truncate">{first.deadline.short}</span>
           <span className="text-[12px] text-ink-mid leading-snug">{first.next.label}</span>
-          <span className="text-[11px] text-ink-faint tabular-nums mt-0.5">{formatDate(first.next.at)}{first.next.estimated ? ' · expected' : ''}{rest.length > 0 ? ` · +${rest.length} more` : ''}</span>
+          <span className="text-[11px] text-ink-faint tabular-nums mt-0.5">{formatDate(first.next.at)}{first.next.estimated ? ' · expected' : ''}{items.length > 1 ? ` · +${items.length - 1} more` : ''}</span>
         </span>
         <span className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${first.deadline.kind === 'published' ? (soon(first.next) ? 'bg-amber-400 live-dot' : 'bg-success-600') : 'ring-1 ring-ink-faint'}`} aria-hidden="true" />
       </Link>
