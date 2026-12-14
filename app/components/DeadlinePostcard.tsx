@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { BOOKING_URL, nextBookingWindow } from '@/lib/booking';
 import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcoming, urgentMilestone, deadlineStatus, statusLabel, type DeadlineStatus, type Deadline, type Milestone } from '@/lib/deadlines';
 
 /** A column of small postcards tucked into the right edge of every page, a
@@ -32,13 +33,13 @@ export function DeadlinePostcard() {
   }, []);
 
   const items = upcoming(DEADLINES, now ?? Date.parse('2026-11-24T00:00:00Z'));
-  if (items.length === 0) return null;
 
   return (
     <aside className="fixed top-32 right-0 z-40 flex flex-col items-end gap-2 select-none" aria-label="Upcoming programme dates">
       {items.map(({ deadline, next }, i) => (
         <PostcardChip key={deadline.id} deadline={deadline} next={next} now={now} index={i} />
       ))}
+      <BookingChip now={now} index={items.length} />
     </aside>
   );
 }
@@ -74,6 +75,46 @@ function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next
         </span>
         <span className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${deadline.kind === 'published' ? DOT[status] : 'ring-1 ring-ink-faint'}`} aria-hidden="true" />
       </Link>
+    </div>
+  );
+}
+
+/** Always the last chip: book a 30-minute 1:1 with Sai, weekdays 3 to 6 PM IST.
+ *  Green while today's afternoon is under way, blue otherwise; it never counts down. */
+function BookingChip({ now, index }: { now: number | null; index: number }) {
+  const w = now !== null ? nextBookingWindow(now) : null;
+  const when = !w ? 'weekdays' : w.live ? 'open now' : w.day;
+  const tone = w?.live ? 'border-success-600/50 bg-success-600/10 text-success-600' : 'border-brand-500/50 bg-brand-500/8 text-brand-600';
+
+  return (
+    <div className="group relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
+      <div className="pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 transition duration-200 delay-200 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
+        <div className="bg-ground border border-line rounded-2xl shadow-2xl p-4 space-y-3">
+          <h2 className="text-ink font-[700] text-[15px] leading-tight">Book a 1:1 with Sai</h2>
+          <p className="text-xs text-ink-mid leading-relaxed">
+            30 minutes on Google Meet for help with open source, GSoC or LFX: picking an organisation, an issue you are stuck on, or your proposal.
+          </p>
+          <ul className="text-[11px] text-ink-mid space-y-0.5 list-disc pl-4">
+            <li>Weekdays, 3:00 to 6:00 PM IST. Free slots show on the booking page.</li>
+            <li>Bring your GitHub username and one specific question.</li>
+          </ul>
+          <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg bg-brand-solid px-3.5 py-2 text-xs font-[650] text-white hover:bg-brand-solid-hover transition-colors">Pick a slot ↗</a>
+        </div>
+      </div>
+
+      <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" aria-label="Book a 30-minute 1:1 with Sai, weekdays 3 to 6 PM IST. Opens Google Calendar."
+        className="relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-hover:translate-x-0 group-focus-within:translate-x-0 hover:border-line-strong hover:shadow-2xl transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        <span className={`shrink-0 flex flex-col items-center justify-center w-[5.25rem] rounded-lg border border-dashed px-1 py-2 text-center ${tone}`} aria-hidden="true">
+          <span className="text-[15px] leading-none font-[750] whitespace-nowrap">1:1</span>
+          <span className="text-[10px] leading-none mt-1.5 uppercase tracking-wider opacity-80 truncate max-w-full">{when}</span>
+        </span>
+        <span className="min-w-0 flex flex-col justify-center leading-tight">
+          <span className="text-[13.5px] font-[700] text-ink truncate">Book a 1:1</span>
+          <span className="text-[12px] text-ink-mid leading-snug">with Sai, 30 min</span>
+          <span className="text-[11px] text-ink-faint mt-0.5">{w && !w.live ? `${w.day === 'today' || w.day === 'tomorrow' ? w.day[0].toUpperCase() + w.day.slice(1) : w.day}, ` : ''}3–6 PM IST</span>
+        </span>
+        <span className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${w?.live ? 'bg-success-600 live-dot' : 'bg-brand-500'}`} aria-hidden="true" />
+      </a>
     </div>
   );
 }
