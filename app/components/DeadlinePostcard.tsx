@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcoming, type Deadline, type Milestone } from '@/lib/deadlines';
+import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcoming, urgentMilestone, type Deadline, type Milestone } from '@/lib/deadlines';
 
 /** A column of small postcards tucked into the right edge of every page, a
  *  little below the navigation: one per programme, because each runs on its
@@ -36,7 +36,9 @@ export function DeadlinePostcard() {
 
 function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next: Milestone; now: number | null; index: number }) {
   const remaining = (m: Milestone) => (now ? `${m.estimated ? '~' : ''}${formatCountdown(countdown(milestoneTime(m.at), now))}` : '…');
-  const soon = (m: Milestone) => now !== null && milestoneTime(m.at) - now < 7 * 86_400_000;
+  // Red while any of its dates (info sessions included) is within seven days; green otherwise.
+  const urgent = now !== null ? urgentMilestone(deadline, now) : null;
+  const alsoSoon = urgent && urgent !== next ? urgent : null;
 
   return (
     <div className="group relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
@@ -48,7 +50,7 @@ function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next
       {/* The postcard itself: a stamp with the countdown, the programme and its next date. */}
       <Link href={deadline.more ?? deadline.url} aria-label={`${deadline.program}: ${next.label} ${formatDate(next.at)}. Open the programme page.`}
         className="relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-hover:translate-x-0 group-focus-within:translate-x-0 hover:border-line-strong hover:shadow-2xl transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-        <span className={`shrink-0 flex flex-col items-center justify-center w-[5.25rem] rounded-lg border border-dashed px-1 py-2 text-center ${soon(next) ? 'border-amber-400 bg-amber-300/15 text-amber-700 dark:text-amber-300' : 'border-brand-500/50 bg-brand-500/8 text-brand-600'}`} aria-hidden="true">
+        <span className={`shrink-0 flex flex-col items-center justify-center w-[5.25rem] rounded-lg border border-dashed px-1 py-2 text-center ${urgent ? 'border-red-400 bg-red-500/10 text-red-600 dark:text-red-300' : 'border-success-600/50 bg-success-600/10 text-success-600'}`} aria-hidden="true">
           <span className="text-[15px] leading-none font-[750] tabular-nums whitespace-nowrap">{remaining(next)}</span>
           <span className="text-[10px] leading-none mt-1.5 uppercase tracking-wider opacity-80 truncate max-w-full">{deadline.stamp ?? 'left'}</span>
         </span>
@@ -56,8 +58,9 @@ function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next
           <span className="text-[13.5px] font-[700] text-ink truncate">{deadline.short}</span>
           <span className="text-[12px] text-ink-mid leading-snug">{next.label}</span>
           <span className="text-[11px] text-ink-faint tabular-nums mt-0.5">{formatDate(next.at)}{next.note ? ` · ${next.note}` : ''}{next.estimated ? ' · expected' : ''}</span>
+          {alsoSoon && <span className="text-[11px] font-[650] text-red-600 dark:text-red-300 mt-0.5 truncate">{alsoSoon.label} · {formatDate(alsoSoon.at)}</span>}
         </span>
-        <span className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${deadline.kind === 'published' ? (soon(next) ? 'bg-amber-400 live-dot' : 'bg-success-600') : 'ring-1 ring-ink-faint'}`} aria-hidden="true" />
+        <span className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${deadline.kind === 'published' ? (urgent ? 'bg-red-500 live-dot' : 'bg-success-600') : 'ring-1 ring-ink-faint'}`} aria-hidden="true" />
       </Link>
     </div>
   );
@@ -84,7 +87,7 @@ function ProgrammeStory({ deadline, now }: { deadline: Deadline; now: number | n
                 {m.note ? <span className="text-ink-faint"> · {m.note}</span> : null}
                 {m.estimated ? <span className="text-ink-faint"> (estimate)</span> : null}
               </span>
-              <span className="tabular-nums whitespace-nowrap">{formatDate(m.at)}{now !== null && !past ? <span className="text-brand-600 font-[650]"> · {formatCountdown(countdown(t, now))}</span> : null}</span>
+              <span className="tabular-nums whitespace-nowrap">{formatDate(m.at)}{now !== null && !past && !m.info ? <span className={`font-[650] ${t - now <= 7 * 86_400_000 ? 'text-red-600 dark:text-red-300' : 'text-success-600'}`}> · {formatCountdown(countdown(t, now))}</span> : null}</span>
             </li>
           );
         })}

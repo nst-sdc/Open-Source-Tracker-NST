@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, nextMilestone, upcoming } from './deadlines';
+import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, nextMilestone, upcoming, urgentMilestone } from './deadlines';
 
 describe('programme deadlines', () => {
   const now = Date.parse('2026-11-24T10:00:00Z');
@@ -23,17 +23,30 @@ describe('programme deadlines', () => {
 
   it('orders upcoming deadlines by their next milestone and drops finished ones', () => {
     const ids = (at: string) => upcoming(DEADLINES, Date.parse(at)).map((x) => x.deadline.id);
-    // On 13 December: OpenSSF closes 17 Dec, GSoC's first info session 21 Dec, the NST workshop 25 Dec, CNCF 6 Jan (mentor sessions on 12 Jan come later), RISC-V 7 Jan.
-    expect(ids('2026-12-13T10:00:00Z')).toEqual(['lfx-openssf-winter-2027', 'gsoc-2027', 'nst-workshop-2026', 'lfx-cncf-2027-term1', 'lfx-riscv-spring-2027']);
-    const first = upcoming(DEADLINES, Date.parse('2026-12-13T10:00:00Z'))[0];
-    expect(first.next.label).toBe('applications close');
-    // Once OpenSSF applications close, GSoC's info session leads and OpenSSF waits for its term start.
-    const dec18 = upcoming(DEADLINES, Date.parse('2026-12-18T00:00:00Z'));
-    expect(dec18[0].deadline.id).toBe('gsoc-2027');
-    expect(dec18.find((x) => x.deadline.id === 'lfx-openssf-winter-2027')?.next.label).toBe('term starts');
-    expect(ids('2027-02-20T00:00:00Z')).toEqual(['lfx-riscv-spring-2027', 'lfx-cncf-2027-term1', 'gsoc-2027', 'lfx-openssf-winter-2027']);
+    // 13 Dec: OpenSSF closes 17 Dec, the NST workshop starts 25 Dec, CNCF proposals 6 Jan, RISC-V 7 Jan,
+    // and GSoC counts down to the accepted organisations on 18 Feb (info sessions don't drive the counter).
+    expect(ids('2026-12-13T10:00:00Z')).toEqual(['lfx-openssf-winter-2027', 'nst-workshop-2026', 'lfx-cncf-2027-term1', 'lfx-riscv-spring-2027', 'gsoc-2027']);
+    expect(upcoming(DEADLINES, Date.parse('2026-12-13T10:00:00Z'))[0].next.label).toBe('applications close');
     expect(ids('2027-01-05T00:00:00Z')).not.toContain('nst-workshop-2026');
     expect(upcoming(DEADLINES, Date.parse('2030-01-01T00:00:00Z'))).toEqual([]);
+  });
+
+  it('GSoC counts down to the organisation list, not to info sessions', () => {
+    const gsoc = DEADLINES.find((d) => d.id === 'gsoc-2027')!;
+    expect(nextMilestone(gsoc, Date.parse('2026-12-13T10:00:00Z'))?.label).toBe('accepted organisations announced');
+    expect(nextMilestone(gsoc, Date.parse('2027-02-19T00:00:00Z'))?.label).toBe('contributor applications open');
+  });
+
+  it('turns red within seven days of any date, info sessions included, and green otherwise', () => {
+    const gsoc = DEADLINES.find((d) => d.id === 'gsoc-2027')!;
+    const openssf = DEADLINES.find((d) => d.id === 'lfx-openssf-winter-2027')!;
+    expect(urgentMilestone(openssf, Date.parse('2026-12-13T10:00:00Z'))?.label).toBe('applications close');
+    // The 21 Dec session is 8 days away on 13 Dec, then within 7 days from 14 Dec 16:00 UTC.
+    expect(urgentMilestone(gsoc, Date.parse('2026-12-13T10:00:00Z'))).toBeNull();
+    expect(urgentMilestone(gsoc, Date.parse('2026-12-15T00:00:00Z'))?.label).toBe('contributor info session');
+    // Green again between sessions: 22 Dec is more than 7 days before 7 Jan.
+    expect(urgentMilestone(gsoc, Date.parse('2026-12-22T00:00:00Z'))).toBeNull();
+    expect(urgentMilestone(gsoc, Date.parse('2027-01-01T00:00:00Z'))?.label).toBe('contributor info session');
   });
 
   it('every entry has a source and at least one milestone', () => {

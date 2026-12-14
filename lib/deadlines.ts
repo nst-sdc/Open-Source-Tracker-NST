@@ -18,8 +18,10 @@ export interface Milestone {
   estimated?: boolean;
   /** A link for the milestone itself, such as a session's meeting room. */
   url?: string;
-  /** How long it lasts, for sessions and events, e.g. "1 hour". */
+  /** A short note shown beside it, such as the time in IST or the room. */
   note?: string;
+  /** Shown in the popup and can turn the chip red, but never what the chip counts down to (info sessions, org-only steps). */
+  info?: boolean;
 }
 
 export interface Deadline {
@@ -85,7 +87,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
   {
     id: 'lfx-openssf-winter-2027',
     program: 'LFX Mentorship: OpenSSF, Winter 2027',
-    short: 'LFX · OpenSSF',
+    short: 'LFX (OpenSSF)',
     stamp: 'OpenSSF',
     kind: 'published',
     milestones: [
@@ -107,7 +109,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
   {
     id: 'lfx-riscv-spring-2027',
     program: 'LFX Mentorship: RISC-V, Spring 2027',
-    short: 'LFX · RISC-V',
+    short: 'LFX (RISC-V)',
     stamp: 'RISC-V',
     kind: 'published',
     milestones: [
@@ -129,14 +131,14 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
   {
     id: 'lfx-cncf-2027-term1',
     program: 'LFX Mentorship: CNCF, Term 1 2027',
-    short: 'LFX · CNCF',
+    short: 'LFX (CNCF)',
     stamp: 'CNCF',
     kind: 'published',
     milestones: [
       { label: 'project proposals open', at: '2027-01-06' },
-      { label: 'mentor and maintainer info sessions', at: '2027-01-12', note: 'times to be announced' },
+      { label: 'mentor and maintainer info sessions', info: true, at: '2027-01-12', note: 'times to be announced' },
       { label: 'project proposals close', at: '2027-01-27T18:00:00Z' },
-      { label: 'mentee info sessions', at: '2027-01-28', note: 'times to be announced' },
+      { label: 'mentee info sessions', info: true, at: '2027-01-28', note: 'times to be announced' },
       { label: 'mentee applications open', at: '2027-02-03T00:00:00Z' },
       { label: 'mentee applications close', at: '2027-02-16T23:59:00Z' },
       { label: 'selections announced', at: '2027-03-05' },
@@ -160,12 +162,12 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     stamp: 'GSoC',
     kind: 'published',
     milestones: [
-      { label: 'contributor info session', at: '2026-12-21T16:00:00Z', note: '9:30 PM IST', url: 'https://meet.google.com/bgb-grry-zcr' },
-      { label: 'contributor info session', at: '2027-01-07T14:00:00Z', note: '7:30 PM IST', url: 'https://meet.google.com/byx-swtb-nmr' },
-      { label: 'contributor info session', at: '2027-01-13T17:00:00Z', note: '10:30 PM IST', url: 'https://meet.google.com/yov-ffqc-tnq' },
-      { label: 'organisation applications open', at: '2027-01-18T18:00:00Z' },
-      { label: 'contributor info session', at: '2027-01-21T02:00:00Z', note: '7:30 AM IST', url: 'https://meet.google.com/cuj-gysq-ooy' },
-      { label: 'organisation applications close', at: '2027-02-02T18:00:00Z' },
+      { label: 'contributor info session', info: true, at: '2026-12-21T16:00:00Z', note: '9:30 PM IST', url: 'https://meet.google.com/bgb-grry-zcr' },
+      { label: 'contributor info session', info: true, at: '2027-01-07T14:00:00Z', note: '7:30 PM IST', url: 'https://meet.google.com/byx-swtb-nmr' },
+      { label: 'contributor info session', info: true, at: '2027-01-13T17:00:00Z', note: '10:30 PM IST', url: 'https://meet.google.com/yov-ffqc-tnq' },
+      { label: 'organisation applications open', at: '2027-01-18T18:00:00Z', info: true },
+      { label: 'contributor info session', info: true, at: '2027-01-21T02:00:00Z', note: '7:30 AM IST', url: 'https://meet.google.com/cuj-gysq-ooy' },
+      { label: 'organisation applications close', at: '2027-02-02T18:00:00Z', info: true },
       { label: 'accepted organisations announced', at: '2027-02-18T18:00:00Z' },
       { label: 'contributor applications open', at: '2027-03-15T18:00:00Z' },
       { label: 'contributor applications close', at: '2027-03-30T18:00:00Z' },
@@ -212,9 +214,22 @@ export function milestoneTime(at: string): number {
 }
 
 /** The first milestone still ahead of `now`, or the last one when all have passed. */
+/** The next date the chip counts down to; info-only milestones are skipped. */
 export function nextMilestone(d: Deadline, now: number): Milestone | null {
-  const ahead = d.milestones.filter((m) => milestoneTime(m.at) > now).sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
+  const ahead = d.milestones.filter((m) => !m.info && milestoneTime(m.at) > now).sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
   return ahead[0] ?? null;
+}
+
+/** How long before a date the chip turns red. */
+export const URGENT_MS = 7 * 86_400_000;
+
+/** The soonest date of any kind (info sessions included) within the next seven days, or null.
+ *  The chip is red while this is set and green otherwise. */
+export function urgentMilestone(d: Deadline, now: number): Milestone | null {
+  const soon = d.milestones
+    .filter((m) => { const t = milestoneTime(m.at); return t > now && t - now <= URGENT_MS; })
+    .sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
+  return soon[0] ?? null;
 }
 
 export interface Countdown { days: number; hours: number; minutes: number; totalMs: number }
