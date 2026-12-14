@@ -72,6 +72,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     short: 'NST workshop',
     stamp: 'Workshop',
     kind: 'published',
+    hidden: true,
     milestones: [
       { label: 'workshop begins', at: '2026-12-25T09:30:00Z', window: 'open', note: '3:00 PM IST, A-506' },
       { label: 'last day', at: '2027-01-04T12:30:00Z', window: 'close', note: 'ends 6:00 PM IST' },

@@ -23,9 +23,9 @@ describe('programme deadlines', () => {
 
   it('orders upcoming deadlines by their next milestone and drops finished ones', () => {
     const ids = (at: string) => upcoming(DEADLINES, Date.parse(at)).map((x) => x.deadline.id);
-    // 13 Dec: OpenSSF closes 17 Dec, the NST workshop starts 25 Dec, CNCF proposals 6 Jan, RISC-V 7 Jan,
+    // 13 Dec: OpenSSF closes 17 Dec, CNCF proposals 6 Jan, RISC-V 7 Jan (the NST workshop card is hidden),
     // and GSoC counts down to the accepted organisations on 18 Feb (info sessions don't drive the counter).
-    expect(ids('2026-12-13T10:00:00Z')).toEqual(['lfx-openssf-winter-2027', 'nst-workshop-2026', 'lfx-cncf-2027-term1', 'lfx-riscv-spring-2027', 'gsoc-2027']);
+    expect(ids('2026-12-13T10:00:00Z')).toEqual(['lfx-openssf-winter-2027', 'lfx-cncf-2027-term1', 'lfx-riscv-spring-2027', 'gsoc-2027']);
     expect(upcoming(DEADLINES, Date.parse('2026-12-13T10:00:00Z'))[0].next.label).toBe('applications close');
     expect(ids('2027-01-05T00:00:00Z')).not.toContain('nst-workshop-2026');
     expect(upcoming(DEADLINES, Date.parse('2030-01-01T00:00:00Z'))).toEqual([]);
