@@ -16,6 +16,10 @@ export interface Milestone {
   at: string;
   /** Milestones that are an estimate from last year's pattern. */
   estimated?: boolean;
+  /** A link for the milestone itself, such as a session's meeting room. */
+  url?: string;
+  /** How long it lasts, for sessions and events, e.g. "1 hour". */
+  note?: string;
 }
 
 export interface Deadline {
@@ -57,6 +61,26 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     source: 'Dates quoted from MLH’s application form by a third-party site. Confirm on fellowship.mlh.io before planning around them.',
     url: 'https://fellowship.mlh.io/',
     more: '/programs',
+  },
+  {
+    id: 'nst-workshop-2026',
+    program: 'NST Open Source Workshop',
+    short: 'NST workshop',
+    stamp: 'Workshop',
+    kind: 'published',
+    milestones: [
+      { label: 'workshop begins', at: '2026-12-25T09:30:00Z', note: '3:00 PM IST, A-506' },
+      { label: 'last day', at: '2027-01-04T12:30:00Z', note: 'ends 6:00 PM IST' },
+    ],
+    about: 'A hands-on workshop at NST on how open source communities work, finding your way around large codebases, and making your first real contributions. Open to complete beginners.',
+    facts: [
+      'Daily from 25 December to 4 January, 3:00 to 6:00 PM, in room A-506, NST.',
+      'Register your interest on the form first, then join the community chat for updates.',
+      'A good start before GSoC 2027 and the LFX terms open.',
+    ],
+    source: 'Announced by the NST Open Source Community.',
+    url: 'https://os.nstsdc.org/forms/open-source-workshop-interest-form',
+    more: '/forms/open-source-workshop-interest-form',
   },
   {
     id: 'lfx-openssf-winter-2027',
@@ -110,7 +134,9 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     kind: 'published',
     milestones: [
       { label: 'project proposals open', at: '2027-01-06' },
+      { label: 'mentor and maintainer info sessions', at: '2027-01-12', note: 'times to be announced' },
       { label: 'project proposals close', at: '2027-01-27T18:00:00Z' },
+      { label: 'mentee info sessions', at: '2027-01-28', note: 'times to be announced' },
       { label: 'mentee applications open', at: '2027-02-03T00:00:00Z' },
       { label: 'mentee applications close', at: '2027-02-16T23:59:00Z' },
       { label: 'selections announced', at: '2027-03-05' },
@@ -121,7 +147,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     facts: [
       'Maintainers propose projects 6 to 27 January; the full list appears before mentee applications open on 3 February.',
       'Apply on LFX between 3 and 16 February with a cover letter; mentors may also set a task or interview you.',
-      'Mentee info session on 28 January; selections are sent 3 to 5 March.',
+      'Mentee info sessions run on 28 January in several time zones; selections are sent 3 to 5 March.',
     ],
     source: 'CNCF’s published Term 1 2027 timeline (cncf/mentoring, status: planning).',
     url: 'https://github.com/cncf/mentoring/tree/main/programs/lfx-mentorship/2027/01-Mar-May',
@@ -134,7 +160,11 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     stamp: 'GSoC',
     kind: 'published',
     milestones: [
+      { label: 'contributor info session', at: '2026-12-21T16:00:00Z', note: '9:30 PM IST', url: 'https://meet.google.com/bgb-grry-zcr' },
+      { label: 'contributor info session', at: '2027-01-07T14:00:00Z', note: '7:30 PM IST', url: 'https://meet.google.com/byx-swtb-nmr' },
+      { label: 'contributor info session', at: '2027-01-13T17:00:00Z', note: '10:30 PM IST', url: 'https://meet.google.com/yov-ffqc-tnq' },
       { label: 'organisation applications open', at: '2027-01-18T18:00:00Z' },
+      { label: 'contributor info session', at: '2027-01-21T02:00:00Z', note: '7:30 AM IST', url: 'https://meet.google.com/cuj-gysq-ooy' },
       { label: 'organisation applications close', at: '2027-02-02T18:00:00Z' },
       { label: 'accepted organisations announced', at: '2027-02-18T18:00:00Z' },
       { label: 'contributor applications open', at: '2027-03-15T18:00:00Z' },
@@ -146,11 +176,13 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     ],
     about: 'Google’s paid programme pairing new contributors with open source organisations for a summer project (8 to 22 weeks, most are 12). The best-known entry point into open source.',
     facts: [
+      'Google runs four online contributor info sessions with the same content; attend any one (links in the dates above).',
       'Between 18 February and 14 March, talk to the accepted organisations and contribute before you write a proposal.',
+      'Google is putting more weight on steady community participation, and wants more organisations in AI/ML and security.',
       'Google expects about 20 new organisations; every organisation must have an AI tool usage policy.',
       'Use the 2026 organisation list on this tracker to shortlist now; most organisations return each year.',
     ],
-    source: 'Google’s official GSoC 2027 timeline and announcement (9 December 2026).',
+    source: 'Google’s official GSoC 2027 timeline and announcement (9 December 2026); info sessions as announced by the GSoC team.',
     url: 'https://developers.google.com/open-source/gsoc/timeline',
     more: '/organizations?program=gsoc',
   },

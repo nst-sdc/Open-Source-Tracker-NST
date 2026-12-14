@@ -23,14 +23,16 @@ describe('programme deadlines', () => {
 
   it('orders upcoming deadlines by their next milestone and drops finished ones', () => {
     const ids = (at: string) => upcoming(DEADLINES, Date.parse(at)).map((x) => x.deadline.id);
-    // On 13 December the open OpenSSF term leads, then CNCF proposals (6 Jan), RISC-V listings (7 Jan) and GSoC.
-    expect(ids('2026-12-13T10:00:00Z')).toEqual(['lfx-openssf-winter-2027', 'lfx-cncf-2027-term1', 'lfx-riscv-spring-2027', 'gsoc-2027']);
+    // On 13 December: OpenSSF closes 17 Dec, GSoC's first info session 21 Dec, the NST workshop 25 Dec, CNCF 6 Jan (mentor sessions on 12 Jan come later), RISC-V 7 Jan.
+    expect(ids('2026-12-13T10:00:00Z')).toEqual(['lfx-openssf-winter-2027', 'gsoc-2027', 'nst-workshop-2026', 'lfx-cncf-2027-term1', 'lfx-riscv-spring-2027']);
     const first = upcoming(DEADLINES, Date.parse('2026-12-13T10:00:00Z'))[0];
     expect(first.next.label).toBe('applications close');
-    // Once OpenSSF applications close, its next date is the term start.
-    expect(ids('2026-12-18T00:00:00Z')[0]).toBe('lfx-openssf-winter-2027');
-    expect(upcoming(DEADLINES, Date.parse('2026-12-18T00:00:00Z'))[0].next.label).toBe('term starts');
+    // Once OpenSSF applications close, GSoC's info session leads and OpenSSF waits for its term start.
+    const dec18 = upcoming(DEADLINES, Date.parse('2026-12-18T00:00:00Z'));
+    expect(dec18[0].deadline.id).toBe('gsoc-2027');
+    expect(dec18.find((x) => x.deadline.id === 'lfx-openssf-winter-2027')?.next.label).toBe('term starts');
     expect(ids('2027-02-20T00:00:00Z')).toEqual(['lfx-riscv-spring-2027', 'lfx-cncf-2027-term1', 'gsoc-2027', 'lfx-openssf-winter-2027']);
+    expect(ids('2027-01-05T00:00:00Z')).not.toContain('nst-workshop-2026');
     expect(upcoming(DEADLINES, Date.parse('2030-01-01T00:00:00Z'))).toEqual([]);
   });
 
