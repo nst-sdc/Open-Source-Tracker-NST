@@ -15,6 +15,7 @@ const LINKS = [
   { href: '/contributors', label: 'Contributors' },
   { href: '/repo-activity', label: 'Repo Activity'},
   { href: '/programs',     label: 'Programs'     },
+  { href: '/roadmap',      label: 'Roadmap'      },
   { href: '/organizations', label: 'Orgs'        },
   { href: '/achievers',    label: 'Wall of Fame' },
   { href: '/get-started',  label: 'Get Started'  },
