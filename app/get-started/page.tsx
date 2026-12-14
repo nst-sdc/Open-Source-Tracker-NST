@@ -644,6 +644,14 @@ export default async function GetStartedPage() {
             >
               Full open source and GSoC guide
             </a>
+            <a
+              href="https://calendar.app.google/Ytbkhib3f979oGZE6"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-line-strong bg-ground px-3.5 py-2 text-sm font-medium text-ink-mid hover:border-line-heavy hover:text-ink transition-colors"
+            >
+              Book a 1:1 with Sai (weekdays, 3–6 PM IST)
+            </a>
           </div>
         </section>
       </div>

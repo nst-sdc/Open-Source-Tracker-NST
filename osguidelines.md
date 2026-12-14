@@ -510,6 +510,8 @@ Find them on the [Wall of Fame](https://os.nstsdc.org/achievers), look at what t
 
 ---
 
+> **Stuck? Book a 30-minute 1:1.** Weekdays, 3:00 to 6:00 PM IST, on Google Meet: [pick a slot](https://calendar.app.google/Ytbkhib3f979oGZE6). Bring your GitHub username and one specific question, such as the organisation you are judging or the issue you are stuck on.
+
 # Checklist and weekly routine
 
 Tick these off in order. Each one should take about a week.
