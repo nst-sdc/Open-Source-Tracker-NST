@@ -11,14 +11,14 @@ import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcom
  *  out and its own story unfolds beside it: what it is, every date, how sure
  *  they are. Clicking a card goes to that programme's page on this tracker.
  *  Published dates are solid; expected ones are marked "~". */
-/** Stamp colours for each status: red closing soon, green open, grey closed, blue upcoming. */
+/** Stamp colours for each status: red and blinking when a date is within a week, blinking green and red while open, grey closed, blue upcoming. */
 const STAMP: Record<DeadlineStatus, string> = {
-  soon: 'border-red-400 bg-red-500/10 text-red-600 dark:text-red-300',
-  open: 'border-success-600/50 bg-success-600/10 text-success-600',
+  soon: 'border-red-400 bg-red-500/10 text-red-600 dark:text-red-300 blink-soon',
+  open: 'border-success-600/50 bg-success-600/10 text-success-600 blink-open',
   closed: 'border-line-strong bg-ink-faint/10 text-ink-faint',
   upcoming: 'border-brand-500/50 bg-brand-500/8 text-brand-600',
 };
-const DOT: Record<DeadlineStatus, string> = { soon: 'bg-red-500 live-dot', open: 'bg-success-600', closed: 'bg-ink-faint', upcoming: 'bg-brand-500' };
+const DOT: Record<DeadlineStatus, string> = { soon: 'bg-red-500 live-dot', open: 'bg-success-600 blink-open-dot', closed: 'bg-ink-faint', upcoming: 'bg-brand-500' };
 const STATUS_LABEL: Record<DeadlineStatus, string> = { soon: 'Date within 7 days', open: 'Open now', closed: 'Applications closed', upcoming: 'Coming up' };
 
 export function DeadlinePostcard() {
@@ -84,7 +84,7 @@ function ProgrammeStory({ deadline, now, status }: { deadline: Deadline; now: nu
     <div className="space-y-3">
       <div>
         <span className="flex flex-wrap gap-1.5">
-          <span className={`inline-block text-[10px] font-[700] uppercase tracking-wider px-2 py-0.5 rounded-md border ${STAMP[status]}`}>{STATUS_LABEL[status]}</span>
+          <span className={`inline-block text-[10px] font-[700] uppercase tracking-wider px-2 py-0.5 rounded-md border ${STAMP[status].replace(/ blink-\S+/, '')}`}>{STATUS_LABEL[status]}</span>
           <span className={`inline-block text-[10px] font-[700] uppercase tracking-wider px-2 py-0.5 rounded-md ${deadline.kind === 'published' ? 'bg-ink-faint/10 text-ink-mid' : 'bg-amber-300/20 text-amber-700 dark:text-amber-300'}`}>
             {deadline.kind === 'published' ? 'Dates published' : 'Expected from past years'}
           </span>
