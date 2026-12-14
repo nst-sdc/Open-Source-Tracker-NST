@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcoming, urgentMilestone, deadlineStatus, type DeadlineStatus, type Deadline, type Milestone } from '@/lib/deadlines';
+import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcoming, urgentMilestone, deadlineStatus, statusLabel, type DeadlineStatus, type Deadline, type Milestone } from '@/lib/deadlines';
 
 /** A column of small postcards tucked into the right edge of every page, a
  *  little below the navigation: one per programme, because each runs on its
@@ -19,7 +19,6 @@ const STAMP: Record<DeadlineStatus, string> = {
   upcoming: 'border-brand-500/50 bg-brand-500/8 text-brand-600',
 };
 const DOT: Record<DeadlineStatus, string> = { soon: 'bg-red-500 live-dot', open: 'bg-success-600 blink-open-dot', closed: 'bg-ink-faint', upcoming: 'bg-brand-500' };
-const STATUS_LABEL: Record<DeadlineStatus, string> = { soon: 'Date within 7 days', open: 'Open now', closed: 'Applications closed', upcoming: 'Coming up' };
 
 export function DeadlinePostcard() {
   // The clock starts after mount so the server and first client render agree.
@@ -84,7 +83,7 @@ function ProgrammeStory({ deadline, now, status }: { deadline: Deadline; now: nu
     <div className="space-y-3">
       <div>
         <span className="flex flex-wrap gap-1.5">
-          <span className={`inline-block text-[10px] font-[700] uppercase tracking-wider px-2 py-0.5 rounded-md border ${STAMP[status].replace(/ blink-\S+/, '')}`}>{STATUS_LABEL[status]}</span>
+          <span className={`inline-block text-[10px] font-[700] uppercase tracking-wider px-2 py-0.5 rounded-md border ${STAMP[status].replace(/ blink-\S+/, '')}`}>{now !== null ? statusLabel(deadline, now) : 'Coming up'}</span>
           <span className={`inline-block text-[10px] font-[700] uppercase tracking-wider px-2 py-0.5 rounded-md ${deadline.kind === 'published' ? 'bg-ink-faint/10 text-ink-mid' : 'bg-amber-300/20 text-amber-700 dark:text-amber-300'}`}>
             {deadline.kind === 'published' ? 'Dates published' : 'Expected from past years'}
           </span>

@@ -239,6 +239,26 @@ export function deadlineStatus(d: Deadline, now: number): DeadlineStatus {
   return 'upcoming';
 }
 
+/** Words for where a programme stands, phrased by what is coming:
+ *  "Apply before the deadline" when applications are about to close, "Info session this week",
+ *  "Opens this week", "Starts this week"; otherwise "Applications open", "Applications closed" or "Coming up". */
+export function statusLabel(d: Deadline, now: number): string {
+  const status = deadlineStatus(d, now);
+  if (status === 'soon') {
+    const m = urgentMilestone(d, now)!;
+    const l = m.label.toLowerCase();
+    if (m.window === 'close' || /\bclose/.test(l)) return 'Apply before the deadline';
+    if (l.includes('session')) return 'Info session this week';
+    if (/start|begin/.test(l)) return 'Starts this week';
+    if (m.window === 'open' || /\bopen|listed/.test(l)) return 'Opens this week';
+    if (/last day|ends?\b/.test(l)) return 'Final week';
+    return 'This week';
+  }
+  if (status === 'open') return d.milestones.some((m) => m.window === 'open' && /workshop|event/.test(m.label)) ? 'Happening now' : 'Applications open';
+  if (status === 'closed') return 'Applications closed';
+  return 'Coming up';
+}
+
 /** How long before a date the chip turns red. */
 export const URGENT_MS = 7 * 86_400_000;
 

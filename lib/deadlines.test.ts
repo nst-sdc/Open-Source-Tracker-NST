@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, nextMilestone, upcoming, urgentMilestone, deadlineStatus } from './deadlines';
+import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, nextMilestone, upcoming, urgentMilestone, deadlineStatus, statusLabel } from './deadlines';
 
 describe('programme deadlines', () => {
   const now = Date.parse('2026-11-24T10:00:00Z');
@@ -61,6 +61,19 @@ describe('programme deadlines', () => {
     expect(deadlineStatus(d('gsoc-2027'), at('2027-03-16T00:00:00Z'))).toBe('open');
     expect(deadlineStatus(d('nst-workshop-2026'), at('2026-12-26T00:00:00Z'))).toBe('open');
     expect(deadlineStatus(d('nst-workshop-2026'), at('2027-01-01T00:00:00Z'))).toBe('soon');
+  });
+
+  it('words the status by what is coming', () => {
+    const d = (id: string) => DEADLINES.find((x) => x.id === id)!;
+    const at = (iso: string) => Date.parse(iso);
+    expect(statusLabel(d('lfx-openssf-winter-2027'), at('2026-12-14T10:00:00Z'))).toBe('Apply before the deadline');
+    expect(statusLabel(d('gsoc-2027'), at('2026-12-15T00:00:00Z'))).toBe('Info session this week');
+    expect(statusLabel(d('lfx-riscv-spring-2027'), at('2027-01-02T00:00:00Z'))).toBe('Opens this week');
+    expect(statusLabel(d('nst-workshop-2026'), at('2026-12-20T00:00:00Z'))).toBe('Starts this week');
+    expect(statusLabel(d('nst-workshop-2026'), at('2026-12-26T00:00:00Z'))).toBe('Happening now');
+    expect(statusLabel(d('lfx-cncf-2027-term1'), at('2027-02-05T00:00:00Z'))).toBe('Applications open');
+    expect(statusLabel(d('lfx-openssf-winter-2027'), at('2027-02-01T00:00:00Z'))).toBe('Applications closed');
+    expect(statusLabel(d('lfx-cncf-2027-term1'), at('2026-12-14T10:00:00Z'))).toBe('Coming up');
   });
 
   it('every entry has a source and at least one milestone', () => {
