@@ -22,6 +22,8 @@ export interface Milestone {
   note?: string;
   /** Shown in the popup and can turn the chip red, but never what the chip counts down to (info sessions, org-only steps). */
   info?: boolean;
+  /** Marks the start or end of the window when applications (or the event) are open. */
+  window?: 'open' | 'close';
 }
 
 export interface Deadline {
@@ -71,8 +73,8 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     stamp: 'Workshop',
     kind: 'published',
     milestones: [
-      { label: 'workshop begins', at: '2026-12-25T09:30:00Z', note: '3:00 PM IST, A-506' },
-      { label: 'last day', at: '2027-01-04T12:30:00Z', note: 'ends 6:00 PM IST' },
+      { label: 'workshop begins', at: '2026-12-25T09:30:00Z', window: 'open', note: '3:00 PM IST, A-506' },
+      { label: 'last day', at: '2027-01-04T12:30:00Z', window: 'close', note: 'ends 6:00 PM IST' },
     ],
     about: 'A hands-on workshop at NST on how open source communities work, finding your way around large codebases, and making your first real contributions. Open to complete beginners.',
     facts: [
@@ -87,12 +89,12 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
   {
     id: 'lfx-openssf-winter-2027',
     program: 'LFX Mentorship: OpenSSF, Winter 2027',
-    short: 'LFX (OpenSSF)',
+    short: 'LFX',
     stamp: 'OpenSSF',
     kind: 'published',
     milestones: [
-      { label: 'applications opened', at: '2026-12-04' },
-      { label: 'applications close', at: '2026-12-17' },
+      { label: 'applications opened', at: '2026-12-04', window: 'open' },
+      { label: 'applications close', at: '2026-12-17', window: 'close' },
       { label: 'term starts', at: '2027-01-01' },
       { label: 'term ends', at: '2027-04-30' },
     ],
@@ -109,13 +111,13 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
   {
     id: 'lfx-riscv-spring-2027',
     program: 'LFX Mentorship: RISC-V, Spring 2027',
-    short: 'LFX (RISC-V)',
+    short: 'LFX',
     stamp: 'RISC-V',
     kind: 'published',
     milestones: [
       { label: 'programmes notified', at: '2026-12-04' },
-      { label: 'mentorships listed', at: '2027-01-07' },
-      { label: 'spring term starts', at: '2027-03-01' },
+      { label: 'mentorships listed', at: '2027-01-07', window: 'open' },
+      { label: 'spring term starts', at: '2027-03-01', window: 'close' },
       { label: 'spring term ends', at: '2027-05-31' },
     ],
     about: 'RISC-V International’s mentorships on LFX: compilers, simulators, Linux and Android ports, and spec tooling for the open RISC-V instruction set.',
@@ -131,7 +133,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
   {
     id: 'lfx-cncf-2027-term1',
     program: 'LFX Mentorship: CNCF, Term 1 2027',
-    short: 'LFX (CNCF)',
+    short: 'LFX',
     stamp: 'CNCF',
     kind: 'published',
     milestones: [
@@ -139,8 +141,8 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       { label: 'mentor and maintainer info sessions', info: true, at: '2027-01-12', note: 'times to be announced' },
       { label: 'project proposals close', at: '2027-01-27T18:00:00Z' },
       { label: 'mentee info sessions', info: true, at: '2027-01-28', note: 'times to be announced' },
-      { label: 'mentee applications open', at: '2027-02-03T00:00:00Z' },
-      { label: 'mentee applications close', at: '2027-02-16T23:59:00Z' },
+      { label: 'mentee applications open', at: '2027-02-03T00:00:00Z', window: 'open' },
+      { label: 'mentee applications close', at: '2027-02-16T23:59:00Z', window: 'close' },
       { label: 'selections announced', at: '2027-03-05' },
       { label: 'mentorship begins', at: '2027-03-08' },
       { label: 'last day of term', at: '2027-05-28' },
@@ -169,8 +171,8 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       { label: 'contributor info session', info: true, at: '2027-01-21T02:00:00Z', note: '7:30 AM IST', url: 'https://meet.google.com/cuj-gysq-ooy' },
       { label: 'organisation applications close', at: '2027-02-02T18:00:00Z', info: true },
       { label: 'accepted organisations announced', at: '2027-02-18T18:00:00Z' },
-      { label: 'contributor applications open', at: '2027-03-15T18:00:00Z' },
-      { label: 'contributor applications close', at: '2027-03-30T18:00:00Z' },
+      { label: 'contributor applications open', at: '2027-03-15T18:00:00Z', window: 'open' },
+      { label: 'contributor applications close', at: '2027-03-30T18:00:00Z', window: 'close' },
       { label: 'accepted contributors announced', at: '2027-04-29T18:00:00Z' },
       { label: 'coding begins', at: '2027-05-24' },
       { label: 'midterm evaluations close', at: '2027-07-09T18:00:00Z' },
@@ -218,6 +220,23 @@ export function milestoneTime(at: string): number {
 export function nextMilestone(d: Deadline, now: number): Milestone | null {
   const ahead = d.milestones.filter((m) => !m.info && milestoneTime(m.at) > now).sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
   return ahead[0] ?? null;
+}
+
+/** Where a programme stands, which sets the chip's colour:
+ *  soon (red): any date, info sessions included, within seven days;
+ *  open (green): applications, or the event, are open now;
+ *  closed (grey): its application window has passed;
+ *  upcoming (blue): nothing open yet. */
+export type DeadlineStatus = 'soon' | 'open' | 'closed' | 'upcoming';
+
+export function deadlineStatus(d: Deadline, now: number): DeadlineStatus {
+  if (urgentMilestone(d, now)) return 'soon';
+  const windows = d.milestones.filter((m) => m.window).sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
+  const passed = windows.filter((m) => milestoneTime(m.at) <= now);
+  const last = passed[passed.length - 1];
+  if (last?.window === 'open') return 'open';
+  if (last?.window === 'close' && passed.length === windows.length) return 'closed';
+  return 'upcoming';
 }
 
 /** How long before a date the chip turns red. */

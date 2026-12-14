@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, nextMilestone, upcoming, urgentMilestone } from './deadlines';
+import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, nextMilestone, upcoming, urgentMilestone, deadlineStatus } from './deadlines';
 
 describe('programme deadlines', () => {
   const now = Date.parse('2026-11-24T10:00:00Z');
@@ -47,6 +47,20 @@ describe('programme deadlines', () => {
     // Green again between sessions: 22 Dec is more than 7 days before 7 Jan.
     expect(urgentMilestone(gsoc, Date.parse('2026-12-22T00:00:00Z'))).toBeNull();
     expect(urgentMilestone(gsoc, Date.parse('2027-01-01T00:00:00Z'))?.label).toBe('contributor info session');
+  });
+
+  it('gives each programme a status: soon, open, closed or upcoming', () => {
+    const d = (id: string) => DEADLINES.find((x) => x.id === id)!;
+    const at = (iso: string) => Date.parse(iso);
+    expect(deadlineStatus(d('lfx-openssf-winter-2027'), at('2026-12-14T10:00:00Z'))).toBe('soon');
+    expect(deadlineStatus(d('lfx-openssf-winter-2027'), at('2026-12-05T00:00:00Z'))).toBe('open');
+    expect(deadlineStatus(d('lfx-openssf-winter-2027'), at('2027-02-01T00:00:00Z'))).toBe('closed');
+    expect(deadlineStatus(d('lfx-cncf-2027-term1'), at('2026-12-14T10:00:00Z'))).toBe('upcoming');
+    expect(deadlineStatus(d('lfx-cncf-2027-term1'), at('2027-02-05T00:00:00Z'))).toBe('open');
+    expect(deadlineStatus(d('lfx-cncf-2027-term1'), at('2027-02-12T00:00:00Z'))).toBe('soon');
+    expect(deadlineStatus(d('gsoc-2027'), at('2027-03-16T00:00:00Z'))).toBe('open');
+    expect(deadlineStatus(d('nst-workshop-2026'), at('2026-12-26T00:00:00Z'))).toBe('open');
+    expect(deadlineStatus(d('nst-workshop-2026'), at('2027-01-01T00:00:00Z'))).toBe('soon');
   });
 
   it('every entry has a source and at least one milestone', () => {
