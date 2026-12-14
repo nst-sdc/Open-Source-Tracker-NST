@@ -16,6 +16,14 @@ export interface Milestone {
   at: string;
   /** Milestones that are an estimate from last year's pattern. */
   estimated?: boolean;
+  /** A link for the milestone itself, such as a session's meeting room. */
+  url?: string;
+  /** A short note shown beside it, such as the time in IST or the room. */
+  note?: string;
+  /** Shown in the popup and can turn the chip red, but never what the chip counts down to (info sessions, org-only steps). */
+  info?: boolean;
+  /** Marks the start or end of the window when applications (or the event) are open. */
+  window?: 'open' | 'close';
 }
 
 export interface Deadline {
@@ -59,41 +67,132 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     more: '/programs',
   },
   {
-    id: 'lfx-spring-2027',
-    program: 'LFX Mentorship, Spring 2027',
-    short: 'LFX Mentorship',
-    stamp: 'LFX',
+    id: 'nst-workshop-2026',
+    program: 'NST Open Source Workshop',
+    short: 'NST workshop',
+    stamp: 'Workshop',
+    kind: 'published',
+    hidden: true,
+    milestones: [
+      { label: 'workshop begins', at: '2026-12-25T09:30:00Z', window: 'open', note: '3:00 PM IST, A-506' },
+      { label: 'last day', at: '2027-01-04T12:30:00Z', window: 'close', note: 'ends 6:00 PM IST' },
+    ],
+    about: 'A hands-on workshop at NST on how open source communities work, finding your way around large codebases, and making your first real contributions. Open to complete beginners.',
+    facts: [
+      'Daily from 25 December to 4 January, 3:00 to 6:00 PM, in room A-506, NST.',
+      'Register your interest on the form first, then join the community chat for updates.',
+      'A good start before GSoC 2027 and the LFX terms open.',
+    ],
+    source: 'Announced by the NST Open Source Community.',
+    url: 'https://os.nstsdc.org/forms/open-source-workshop-interest-form',
+    more: '/forms/open-source-workshop-interest-form',
+  },
+  {
+    id: 'lfx-openssf-winter-2027',
+    program: 'LFX Mentorship: OpenSSF, Winter 2027',
+    short: 'LFX',
+    stamp: 'OpenSSF',
     kind: 'published',
     milestones: [
-      { label: 'RISC-V programmes notified', at: '2026-12-04' },
-      { label: 'RISC-V mentorships listed', at: '2027-01-07' },
-      { label: 'CNCF applications expected to open', at: '2027-01-26', estimated: true },
-      { label: 'CNCF applications expected to close', at: '2027-02-10', estimated: true },
+      { label: 'applications opened', at: '2026-12-04', window: 'open' },
+      { label: 'applications close', at: '2026-12-17', window: 'close' },
+      { label: 'term starts', at: '2027-01-01' },
+      { label: 'term ends', at: '2027-04-30' },
+    ],
+    about: 'Open now on LFX: the Open Source Security Foundation’s winter mentorships. Each pairs a mentee with an OpenSSF maintainer on a supply-chain or security project for four months.',
+    facts: [
+      '9 mentorships are open: BEAR, Darnit, gittuf, Minder, Zarf, Gemara, Privateer, BOMHort and OSS-CRS.',
+      'Apply to each mentorship you want on its LFX page; each asks for a cover letter, and some set a task.',
+      'Python, Go and supply-chain security (SBOMs, provenance, policy) are the common skills.',
+    ],
+    source: 'Dates from the LFX Mentorship listings, checked 13 December 2026.',
+    url: 'https://mentorship.lfx.linuxfoundation.org/',
+    more: '/organizations?program=lfx',
+  },
+  {
+    id: 'lfx-riscv-spring-2027',
+    program: 'LFX Mentorship: RISC-V, Spring 2027',
+    short: 'LFX',
+    stamp: 'RISC-V',
+    kind: 'published',
+    milestones: [
+      { label: 'programmes notified', at: '2026-12-04', info: true },
+      { label: 'mentorships listed on LFX', at: '2027-01-07' },
+      { label: 'applications open', at: '2027-01-08', window: 'open' },
+      { label: 'applications close', at: '2027-02-08T11:59:00Z', note: '7 Feb, anywhere on Earth', window: 'close' },
+      { label: 'review and selection', at: '2027-02-28', info: true, note: '8 to 28 Feb' },
       { label: 'spring term starts', at: '2027-03-01' },
+      { label: 'decline emails sent', at: '2027-03-16', info: true },
       { label: 'spring term ends', at: '2027-05-31' },
     ],
-    about: 'The Linux Foundation’s paid, remote mentorship platform. Projects under CNCF, RISC-V, Hyperledger, OpenSSF and other foundations post mentorships each term; a mentee works with a maintainer for twelve weeks.',
-    facts: ['Three terms a year: spring (March to May), summer (June to August) and fall (September to November).', 'Each foundation sets its own application window. RISC-V lists its Spring 2027 mentorships on 7 January; CNCF Term 1 applications were open 26 January to 10 February in 2026.', 'Apply on mentorship.lfx.linuxfoundation.org once a mentorship is listed.'],
-    source: 'Term dates and the RISC-V schedule are published; the CNCF window is estimated from 2026.',
-    url: 'https://mentorship.lfx.linuxfoundation.org/',
+    about: 'RISC-V International’s mentorships on LFX: compilers, simulators, Linux and Android ports, and spec tooling for the open RISC-V instruction set.',
+    facts: [
+      'The selected Spring 2027 mentorships go up on LFX on 7 January; apply from 8 January to 7 February (anywhere on Earth).',
+      'The first selected mentee on each project gets a stipend from the sponsor; extra mentees may join for experience without one.',
+      'Questions go to #risc-v-mentorship-questions on the RISC-V Slack.',
+    ],
+    source: 'RISC-V International’s mentorship page, Spring 2027 timeline (updated 4 December 2026).',
+    url: 'https://riscv.org/community/mentorship/',
+    more: '/organizations?program=lfx',
+  },
+  {
+    id: 'lfx-cncf-2027-term1',
+    program: 'LFX Mentorship: CNCF, Term 1 2027',
+    short: 'LFX',
+    stamp: 'CNCF',
+    kind: 'published',
+    milestones: [
+      { label: 'project proposals open', at: '2027-01-06' },
+      { label: 'mentor and maintainer info sessions', info: true, at: '2027-01-12', note: 'times to be announced' },
+      { label: 'project proposals close', at: '2027-01-27T18:00:00Z' },
+      { label: 'mentee info sessions', info: true, at: '2027-01-28', note: 'times to be announced' },
+      { label: 'mentee applications open', at: '2027-02-03T00:00:00Z', window: 'open' },
+      { label: 'mentee applications close', at: '2027-02-16T23:59:00Z', window: 'close' },
+      { label: 'selections announced', at: '2027-03-05' },
+      { label: 'mentorship begins', at: '2027-03-08' },
+      { label: 'last day of term', at: '2027-05-28' },
+    ],
+    about: 'Cloud Native Computing Foundation projects (Kubernetes tools, Jaeger, WasmEdge, Meshery, KubeStellar and more) post full-time, three-month mentorships with a stipend paid in two parts.',
+    facts: [
+      'Maintainers propose projects 6 to 27 January; the full list appears before mentee applications open on 3 February.',
+      'Apply on LFX between 3 and 16 February with a cover letter; mentors may also set a task or interview you.',
+      'Mentee info sessions run on 28 January in several time zones; selections are sent 3 to 5 March.',
+    ],
+    source: 'CNCF’s published Term 1 2027 timeline (cncf/mentoring, status: planning).',
+    url: 'https://github.com/cncf/mentoring/tree/main/programs/lfx-mentorship/2027/01-Mar-May',
     more: '/organizations?program=lfx',
   },
   {
     id: 'gsoc-2027',
     program: 'Google Summer of Code 2027',
     short: 'GSoC 2027',
-    kind: 'expected',
-    hidden: true,
+    stamp: 'GSoC',
+    kind: 'published',
     milestones: [
-      { label: 'announcement expected', at: '2027-01-15', estimated: true },
-      { label: 'organisation applications expected to open', at: '2027-01-19', estimated: true },
-      { label: 'contributor applications expected to open', at: '2027-03-16', estimated: true },
-      { label: 'contributor applications expected to close', at: '2027-03-31', estimated: true },
+      { label: 'contributor info session', info: true, at: '2026-12-21T16:00:00Z', note: '9:30 PM IST', url: 'https://meet.google.com/bgb-grry-zcr' },
+      { label: 'contributor info session', info: true, at: '2027-01-07T14:00:00Z', note: '7:30 PM IST', url: 'https://meet.google.com/byx-swtb-nmr' },
+      { label: 'contributor info session', info: true, at: '2027-01-13T17:00:00Z', note: '10:30 PM IST', url: 'https://meet.google.com/yov-ffqc-tnq' },
+      { label: 'organisation applications open', at: '2027-01-18T18:00:00Z', info: true },
+      { label: 'contributor info session', info: true, at: '2027-01-21T02:00:00Z', note: '7:30 AM IST', url: 'https://meet.google.com/cuj-gysq-ooy' },
+      { label: 'organisation applications close', at: '2027-02-02T18:00:00Z', info: true },
+      { label: 'accepted organisations announced', at: '2027-02-18T18:00:00Z' },
+      { label: 'contributor applications open', at: '2027-03-15T18:00:00Z', window: 'open' },
+      { label: 'contributor applications close', at: '2027-03-30T18:00:00Z', window: 'close' },
+      { label: 'accepted contributors announced', at: '2027-04-29T18:00:00Z' },
+      { label: 'coding begins', at: '2027-05-24' },
+      { label: 'midterm evaluations close', at: '2027-07-09T18:00:00Z' },
+      { label: 'final work due', at: '2027-08-23T18:00:00Z' },
     ],
-    about: 'Google’s 12-week-plus programme pairing new contributors with open source organisations on a paid project. The best-known entry point into open source.',
-    facts: ['The official timeline page still shows 2026.', 'In 2026, organisations applied 19 January to 3 February and contributors 16 to 31 March.', 'Expect 2027 to follow the same pattern, announced around December or January.'],
-    source: 'Estimated from the 2026 timeline; nothing for 2027 is published yet.',
-    url: 'https://summerofcode.withgoogle.com/',
+    about: 'Google’s paid programme pairing new contributors with open source organisations for a summer project (8 to 22 weeks, most are 12). The best-known entry point into open source.',
+    facts: [
+      'Google runs four online contributor info sessions with the same content; attend any one (links in the dates above).',
+      'Between 18 February and 14 March, talk to the accepted organisations and contribute before you write a proposal.',
+      'Google is putting more weight on steady community participation, and wants more organisations in AI/ML and security.',
+      'Google expects about 20 new organisations; every organisation must have an AI tool usage policy.',
+      'Use the 2026 organisation list on this tracker to shortlist now; most organisations return each year.',
+    ],
+    source: 'Google’s official GSoC 2027 timeline and announcement (9 December 2026); info sessions as announced by the GSoC team.',
+    url: 'https://developers.google.com/open-source/gsoc/timeline',
     more: '/organizations?program=gsoc',
   },
   {
@@ -122,9 +221,59 @@ export function milestoneTime(at: string): number {
 }
 
 /** The first milestone still ahead of `now`, or the last one when all have passed. */
+/** The next date the chip counts down to; info-only milestones are skipped. */
 export function nextMilestone(d: Deadline, now: number): Milestone | null {
-  const ahead = d.milestones.filter((m) => milestoneTime(m.at) > now).sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
+  const ahead = d.milestones.filter((m) => !m.info && milestoneTime(m.at) > now).sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
   return ahead[0] ?? null;
+}
+
+/** Where a programme stands, which sets the chip's colour:
+ *  soon (red): any date, info sessions included, within seven days;
+ *  open (green): applications, or the event, are open now;
+ *  closed (grey): its application window has passed;
+ *  upcoming (blue): nothing open yet. */
+export type DeadlineStatus = 'soon' | 'open' | 'closed' | 'upcoming';
+
+export function deadlineStatus(d: Deadline, now: number): DeadlineStatus {
+  if (urgentMilestone(d, now)) return 'soon';
+  const windows = d.milestones.filter((m) => m.window).sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
+  const passed = windows.filter((m) => milestoneTime(m.at) <= now);
+  const last = passed[passed.length - 1];
+  if (last?.window === 'open') return 'open';
+  if (last?.window === 'close' && passed.length === windows.length) return 'closed';
+  return 'upcoming';
+}
+
+/** Words for where a programme stands, phrased by what is coming:
+ *  "Apply before the deadline" when applications are about to close, "Info session this week",
+ *  "Opens this week", "Starts this week"; otherwise "Applications open", "Applications closed" or "Coming up". */
+export function statusLabel(d: Deadline, now: number): string {
+  const status = deadlineStatus(d, now);
+  if (status === 'soon') {
+    const m = urgentMilestone(d, now)!;
+    const l = m.label.toLowerCase();
+    if (m.window === 'close' || /\bclose/.test(l)) return 'Apply before the deadline';
+    if (l.includes('session')) return 'Info session this week';
+    if (/start|begin/.test(l)) return 'Starts this week';
+    if (m.window === 'open' || /\bopen|listed/.test(l)) return 'Opens this week';
+    if (/last day|ends?\b/.test(l)) return 'Final week';
+    return 'This week';
+  }
+  if (status === 'open') return d.milestones.some((m) => m.window === 'open' && /workshop|event/.test(m.label)) ? 'Happening now' : 'Applications open';
+  if (status === 'closed') return 'Applications closed';
+  return 'Coming up';
+}
+
+/** How long before a date the chip turns red. */
+export const URGENT_MS = 7 * 86_400_000;
+
+/** The soonest date of any kind (info sessions included) within the next seven days, or null.
+ *  The chip is red while this is set and green otherwise. */
+export function urgentMilestone(d: Deadline, now: number): Milestone | null {
+  const soon = d.milestones
+    .filter((m) => { const t = milestoneTime(m.at); return t > now && t - now <= URGENT_MS; })
+    .sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
+  return soon[0] ?? null;
 }
 
 export interface Countdown { days: number; hours: number; minutes: number; totalMs: number }
