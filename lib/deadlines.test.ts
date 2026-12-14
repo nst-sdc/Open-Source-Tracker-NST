@@ -69,6 +69,9 @@ describe('programme deadlines', () => {
     expect(statusLabel(d('lfx-openssf-winter-2027'), at('2026-12-14T10:00:00Z'))).toBe('Apply before the deadline');
     expect(statusLabel(d('gsoc-2027'), at('2026-12-15T00:00:00Z'))).toBe('Info session this week');
     expect(statusLabel(d('lfx-riscv-spring-2027'), at('2027-01-02T00:00:00Z'))).toBe('Opens this week');
+    expect(statusLabel(d('lfx-riscv-spring-2027'), at('2027-01-20T00:00:00Z'))).toBe('Applications open');
+    expect(statusLabel(d('lfx-riscv-spring-2027'), at('2027-02-03T00:00:00Z'))).toBe('Apply before the deadline');
+    expect(statusLabel(d('lfx-riscv-spring-2027'), at('2027-02-10T00:00:00Z'))).toBe('Applications closed');
     expect(statusLabel(d('nst-workshop-2026'), at('2026-12-20T00:00:00Z'))).toBe('Starts this week');
     expect(statusLabel(d('nst-workshop-2026'), at('2026-12-26T00:00:00Z'))).toBe('Happening now');
     expect(statusLabel(d('lfx-cncf-2027-term1'), at('2027-02-05T00:00:00Z'))).toBe('Applications open');
