@@ -60,3 +60,18 @@ describe('fallbacks', () => {
     expect(themesOf(sub, undefined, (s) => bySlug.get(s))).not.toContain('lang');
   });
 });
+
+describe('science, health, maths and robotics', () => {
+  it('splits science, medicine and maths', () => {
+    expect(gsocCard('openmrs')).toContain('health');
+    expect(gsocCard('sympy')).toContain('math');
+    expect(gsocCard('openastronomy')).toContain('space');
+    expect(gsocCard('openastronomy')).not.toContain('robot');
+  });
+  it('keeps robotics to robots, and chips under hardware', () => {
+    expect(gsocCard('python-software-foundation')).not.toContain('robot');
+    expect(gsocCard('the-freebsd-project')).not.toContain('robot');
+    expect(gsocCard('open-robotics')).toContain('robot');
+    expect(gsocCard('free-and-open-source-silicon-foundation')).toContain('hardware');
+  });
+});

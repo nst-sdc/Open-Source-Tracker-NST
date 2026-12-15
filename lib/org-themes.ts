@@ -11,8 +11,8 @@
 import type { GsocOrg, OrgCard, ProgramKey } from './org-explorer-types';
 
 export type ThemeKey =
-  | 'arts' | 'edit' | 'music' | 'games' | 'robot' | 'learn' | 'lang' | 'cloud' | 'ai' | 'security'
-  | 'science' | 'data' | 'web' | 'os' | 'devtools' | 'maps' | 'social' | 'chain' | 'other';
+  | 'arts' | 'edit' | 'music' | 'games' | 'robot' | 'hardware' | 'learn' | 'lang' | 'cloud' | 'ai' | 'security'
+  | 'science' | 'space' | 'health' | 'math' | 'data' | 'web' | 'os' | 'devtools' | 'maps' | 'social' | 'chain' | 'other';
 
 export interface OrgTheme {
   key: ThemeKey;
@@ -61,11 +61,18 @@ export const ORG_THEMES: OrgTheme[] = [
     words: ['games', 'game', 'game engine', 'game engines', 'gaming', 'game development', 'emulator', 'emulation', 'chess'],
   },
   {
-    key: 'robot', title: 'Robotics & hardware', hook: 'Drones, rovers, robot arms, chips and the code that moves them.',
+    key: 'robot', title: 'Robotics & drones', hook: 'Robots, drones, rovers and self-driving: code that moves things.',
     from: '#f59e0b', to: '#ef4444', ink: '#b45309',
-    slugs: ['open-robotics', 'ardupilot', 'jderobot', 'dora-rs-tb', 'pal-robotics', 'kornia', 'librecube-initiative', 'mbdyn', 'open-technologies-alliance-gfoss', 'beagleboardorg', 'free-and-open-source-silicon-foundation', 'the-openroad-initiative', 'micro-electronics-research-lab-uitu', 'rtems-project'],
-    words: ['robotics', 'robot', 'robots', 'ros', 'ros2', 'drone', 'drones', 'uav', 'autonomous vehicle', 'embedded', 'embedded systems', 'embedded system', 'iot', 'internet of things', 'hardware', 'open hardware', 'firmware', 'microcontroller', 'arduino', 'fpga', 'verilog', 'risc-v', 'riscv', 'eda', 'chip design', 'electronics', '3d printing', 'space', 'satellite'],
+    slugs: ['open-robotics', 'ardupilot', 'jderobot', 'dora-rs-tb', 'pal-robotics', 'librecube-initiative', 'mbdyn', 'robocomp', 'institute-for-artificial-intelligence', 'mobile-robot-programming-toolkit-mrpt'],
+    words: ['robotics', 'robot', 'robots', 'ros', 'ros2', 'ros 2', 'drone', 'drones', 'uav', 'unmanned vehicle', 'autonomous vehicle', 'autonomous vehicles', 'autonomous driving', 'autonomous drive', 'self-driving', 'slam', 'motion planning', 'gazebo', 'px4', 'mavlink', 'humanoid', 'manipulation', 'embodied ai', 'python robotics', 'robot dataflow', 'multibody dynamics'],
   },
+  {
+    key: 'hardware', title: 'Hardware & semiconductors', hook: 'Chips, boards, FPGAs and firmware: open source down to the silicon.',
+    from: '#475569', to: '#f59e0b', ink: '#92400e',
+    slugs: ['free-and-open-source-silicon-foundation', 'the-openroad-initiative', 'micro-electronics-research-lab-uitu', 'beagleboardorg', 'lowrisc', 'chips-alliance', 'apertus-association'],
+    words: ['open hardware', 'open-hardware', 'hardware design', 'fpga', 'verilog', 'systemverilog', 'vhdl', 'chisel', 'risc-v', 'riscv', 'chip design', 'asic', 'asic design', 'eda', 'open eda', 'electronic design tools', 'electronic design automation', 'digital logic design', 'microcontroller', 'microcontrollers', 'arduino', 'pcb', 'silicon', 'system on chip', 'processor', 'firmware', 'bootloader', 'uefi', '3d printing'],
+  },
+
   {
     key: 'learn', title: 'Learn-to-code & education', hook: 'Build the apps that teach the next kid to code.',
     from: '#16a34a', to: '#84cc16', ink: '#15803d',
@@ -94,17 +101,37 @@ export const ORG_THEMES: OrgTheme[] = [
     words: ['machine learning', 'machine-learning', 'deep learning', 'artificial intelligence', 'ai', 'ai/ml', 'ml', 'llm', 'llms', 'genai', 'generative ai', 'nlp', 'natural language processing', 'computer vision', 'neural networks', 'reinforcement learning', 'agents', 'ai agent', 'pytorch', 'tensorflow', 'keras', 'jax', 'lf ai', 'lf ai & data', 'genai'],
   },
   {
-    key: 'security', title: 'Security & privacy', hook: 'Find bugs before attackers do. Cryptography, fuzzing, privacy.',
+    key: 'security', title: 'Cybersecurity', hook: 'Find bugs before attackers do. Cryptography, fuzzing, privacy.',
     from: '#dc2626', to: '#1f2937', ink: '#b91c1c',
     categories: ['Security'],
     words: ['security', 'cybersecurity', 'cryptography', 'privacy', 'fuzzing', 'malware', 'reverse engineering', 'vulnerability', 'vulnerabilities', 'authentication', 'encryption', 'tls', 'ssh', 'vpn', 'tor', 'forensics', 'application security', 'supply chain', 'openssf', 'open source security foundation', 'attestation', 'sbom'],
   },
   {
-    key: 'science', title: 'Science & health', hook: 'Space, biology, chemistry, medicine and climate research software.',
+    key: 'science', title: 'Science & research', hook: 'Physics, chemistry, biology, climate: the software behind discoveries.',
     from: '#0d9488', to: '#2563eb', ink: '#0f766e',
     categories: ['Science and medicine'],
-    words: ['science', 'scientific computing', 'bioinformatics', 'genomics', 'biology', 'chemistry', 'physics', 'astronomy', 'astrophysics', 'mathematics', 'math', 'neuroscience', 'medical', 'medicine', 'healthcare', 'health', 'ehealth', 'climate', 'ecology', 'research', 'simulation', 'numerical computation', 'statistics', 'energy', 'lf energy', 'neuroinformatics', 'differential equations', 'probabilistic programming', 'bayesian'],
+    words: ['science', 'scientific computing', 'open science', 'physics', 'particle physics', 'chemistry', 'computational chemistry', 'quantum chemistry', 'biology', 'computational biology', 'bioinformatics', 'genomics', 'neuroscience', 'ecology', 'climate', 'climate science', 'earth science', 'oceanography', 'geophysics', 'materials science', 'molecular dynamics', 'simulation', 'research', 'research software', 'energy', 'lf energy', 'neuroinformatics'],
   },
+  {
+    key: 'space', title: 'Stars & galaxies', hook: 'Telescopes, satellites, the Sun and the universe, in code.',
+    from: '#1e1b4b', to: '#7c3aed', ink: '#4338ca',
+    slugs: ['openastronomy', 'tardis-rt-collaboration', 'librecube-initiative', 'mcgill-space-institute', 'aerospaceresearchnet', 'project-panoptes'],
+    words: ['astronomy', 'astrophysics', 'astropy', 'space', 'space exploration', 'satellite', 'satellites', 'aerospace', 'spacecraft', 'telescope', 'telescopes', 'solar physics', 'heliophysics', 'cosmology', 'galaxies', 'galaxy', 'stars', 'exoplanets', 'planetary science', 'high energy astrophysics', 'radio astronomy', 'planetarium', 'orbital mechanics', 'supernovae'],
+    names: ['astropy', 'sunpy', 'stellarium', 'kstars', 'openastronomy', 'astronomy', 'astro', 'space', 'panoptes', 'poliastro', 'gnss-sdr'],
+  },
+  {
+    key: 'health', title: 'Medicine & health', hook: 'Hospitals, medical imaging, drug discovery and public health tools.',
+    from: '#e11d48', to: '#14b8a6', ink: '#be123c',
+    words: ['medicine', 'medical', 'medical imaging', 'healthcare', 'health', 'ehealth', 'mhealth', 'public health', 'global health', 'clinical', 'hospital', 'radiology', 'dicom', 'electronic medical records', 'emr', 'ehr', 'telemedicine', 'drug discovery', 'cancer', 'epidemiology', 'malaria', 'precision medicine', 'neuronavigation', 'perfusion imaging', 'disease', 'laboratory information'],
+    names: ['openmrs', 'librehealth', 'openelis', 'malariagen', 'invesalius'],
+  },
+  {
+    key: 'math', title: 'Maths & statistics', hook: 'Algebra, geometry, statistics and the numbers behind everything.',
+    from: '#4f46e5', to: '#a855f7', ink: '#4338ca',
+    words: ['mathematics', 'math', 'maths', 'statistics', 'statistical computing', 'numerical computation', 'numerical methods', 'numerical computing', 'linear algebra', 'computer algebra', 'symbolic computation', 'symbolic mathematics', 'geometry', 'computational geometry', 'geometry processing', 'optimization', 'probability', 'probabilistic programming', 'bayesian', 'bayesian statistics', 'differential equations', 'number theory', 'combinatorics', 'game theory', 'matlab'],
+    names: ['sympy', 'sagemath', 'sage', 'octave', 'geomscale', 'scilab', 'stdlib', 'cgal', 'statsmodels', 'gambit'],
+  },
+
   {
     key: 'data', title: 'Data & databases', hook: 'Databases, query engines, data pipelines and analytics.',
     from: '#ca8a04', to: '#ea580c', ink: '#a16207',
@@ -168,7 +195,7 @@ function wordsOf(text: string): Set<string> {
 
 const SINGLE_WORDS: Record<string, Set<string>> = Object.fromEntries(ORG_THEMES.map((t) => [t.key, new Set(t.words ?? [])]));
 // Short, ambiguous words only count as a topic or technology, never in free text ("r", "ai", "ci", "ide" …).
-const TAG_ONLY = new Set(['r', 'ai', 'ml', 'ide', 'ros', 'api', 'apps', 'web', 'cli', 'git', 'tor', 'ssh', 'tls', 'vpn', 'jit', 'eda', 'jax', 'dj', 'matrix', 'email', 'space', 'social', 'community', 'research', 'transit', 'routing', 'navigation', 'agents', 'distribution', 'packaging', 'terminal', 'chess', 'forum', 'game', 'sound', 'health', 'math', 'cloud', 'container', 'testing', 'documentation', 'apps', 'mobile', 'react', 'javascript', 'typescript', 'android', 'ios', 'flutter', 'django', 'finance', 'payments', 'banking', 'chat', 'collaboration', 'simulation', 'statistics', 'visualization', 'storage', 'kids', 'school', 'students', 'children', 'robot', 'robots', 'drone', 'hardware', 'space', 'satellite', 'linux'])
+const TAG_ONLY = new Set(['stars', 'astro', 'galaxy', 'processor', 'sage', 'emr', 'ehr', 'disease', 'energy', 'optimization', 'geometry', 'probability', 'manipulation', 'r', 'ai', 'ml', 'ide', 'ros', 'api', 'apps', 'web', 'cli', 'git', 'tor', 'ssh', 'tls', 'vpn', 'jit', 'eda', 'jax', 'dj', 'matrix', 'email', 'space', 'social', 'community', 'research', 'transit', 'routing', 'navigation', 'agents', 'distribution', 'packaging', 'terminal', 'chess', 'forum', 'game', 'sound', 'health', 'math', 'cloud', 'container', 'testing', 'documentation', 'apps', 'mobile', 'react', 'javascript', 'typescript', 'android', 'ios', 'flutter', 'django', 'finance', 'payments', 'banking', 'chat', 'collaboration', 'simulation', 'statistics', 'visualization', 'storage', 'kids', 'school', 'students', 'children', 'robot', 'robots', 'drone', 'hardware', 'space', 'satellite', 'linux'])
 
 const WEB_LANGS = new Set(['javascript', 'typescript', 'html', 'css', 'scss', 'vue', 'svelte', 'php', 'astro', 'mdx']);
 
