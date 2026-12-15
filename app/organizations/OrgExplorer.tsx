@@ -12,6 +12,8 @@ import { OrgCardView } from './OrgCardView';
 import { OrgSheet, PENDING_CHOICE_KEY } from './OrgSheet';
 import { useMyOrgs } from './useMyOrgs';
 import { FacetPanel } from './Facets';
+import { ThemesView } from './ThemesView';
+import { THEME_KEYS, type ThemeKey } from '@/lib/org-themes';
 
 const PAGE = 48;
 const PROGRAM_KEYS: ReadonlySet<string> = new Set(PROGRAM_FILTERS.map((f) => f.key));
@@ -23,8 +25,14 @@ const EMPTY: GsocMap = new Map();
 
 /** Mirror the selection into the address bar without a server round trip:
  *  the native history API is integrated with Next's router. */
-function syncUrl(f: ExplorerFilters) {
-  const qs = filtersToParams(f).toString();
+function syncUrl(f: ExplorerFilters, view?: { themes: boolean; theme: ThemeKey | null }) {
+  const q = filtersToParams(f);
+  // The themes view keeps its own two parameters beside the filters.
+  const cur = new URLSearchParams(window.location.search);
+  const themes = view ? view.themes : cur.get('view') === 'themes';
+  const theme = view ? view.theme : cur.get('theme');
+  if (themes) { q.set('view', 'themes'); if (theme) q.set('theme', theme); }
+  const qs = q.toString();
   window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
 }
 
@@ -38,6 +46,9 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   const [loading, setLoading] = useState(true);
   const [openLogin, setOpenLogin] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const [themes, setThemes] = useState(() => params.get('view') === 'themes');
+  const [theme, setTheme] = useState<ThemeKey | null>(() => { const t = params.get('theme'); return t && THEME_KEYS.has(t) ? (t as ThemeKey) : null; });
+  const showThemes = (on: boolean, k: ThemeKey | null = null) => { setThemes(on); setTheme(k); syncUrl(filters, { themes: on, theme: k }); };
   const mine = useMyOrgs();
 
   useEffect(() => {
@@ -138,6 +149,19 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-6 pb-20 space-y-5">
+      {/* All organisations, or GSoC grouped by theme */}
+      <div className="inline-flex p-1 rounded-2xl bg-ground border border-line" role="radiogroup" aria-label="View">
+        {[{ on: false, label: 'All organisations' }, { on: true, label: 'Find your theme' }].map((v) => (
+          <button key={v.label} type="button" role="radio" aria-checked={themes === v.on} onClick={() => { if (themes !== v.on) showThemes(v.on); }}
+            className={`px-4 py-2 rounded-xl text-sm font-[600] transition-colors cursor-pointer ${themes === v.on ? (v.on ? 'text-white bg-[linear-gradient(120deg,#e11d48,#7c3aed,#2563eb,#16a34a,#f59e0b)]' : 'bg-brand-500/15 text-brand-600') : 'text-ink-mid hover:text-ink'}`}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {themes ? (
+        <ThemesView cards={data.cards} gsoc={gsoc} theme={theme} onTheme={(k) => showThemes(true, k)} onOpen={openByLogin} />
+      ) : (<>
       {/* Programme chips */}
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Programme">
         {[{ key: 'all' as const, label: 'All', hint: 'Every organisation' }, ...PROGRAM_FILTERS].map((f) => {
@@ -245,6 +269,8 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
           )}
         </div>
       </div>
+
+      </>)}
 
       {open && (
         <OrgSheet card={open} meta={open.gsocSlug ? gsoc.get(open.gsocSlug) : undefined} years={yearsOf(open, gsoc, 'gsoc')} profile={langsOf(open, langs)}
