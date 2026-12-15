@@ -131,6 +131,10 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
     return !!hit;
   };
   const facetCount = activeFacetCount(filters);
+  const renderCard = (c: OrgCard) => (
+    <OrgCardView card={c} meta={c.gsocSlug ? gsoc.get(c.gsocSlug) : undefined} years={yearsOf(c, gsoc, filters.program)} program={filters.program} profile={langsOf(c, langs)} picked={filters.langs}
+      onOpen={() => setOpenLogin(c.login)} onPickTech={(t) => { if (!filters.techs.includes(t)) toggle('techs', t); }} onPickLang={(l) => { if (!filters.langs.includes(l)) toggle('langs', l); }} />
+  );
 
   const pickFromSheet = (kind: 'tech' | 'topic' | 'category' | 'lang', value: string) => {
     setOpenLogin(null);
@@ -159,9 +163,6 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
         ))}
       </div>
 
-      {themes ? (
-        <ThemesView cards={data.cards} gsoc={gsoc} theme={theme} onTheme={(k) => showThemes(true, k)} onOpen={openByLogin} />
-      ) : (<>
       {/* Programme chips */}
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Programme">
         {[{ key: 'all' as const, label: 'All', hint: 'Every organisation' }, ...PROGRAM_FILTERS].map((f) => {
@@ -247,6 +248,9 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
         )}
 
         <div className="space-y-5 min-w-0">
+          {themes ? (
+            <ThemesView shown={shown} gsoc={gsoc} langs={langs} theme={theme} onTheme={(k) => showThemes(true, k)} renderCard={renderCard} />
+          ) : (<>
           {visible.length === 0 ? (
             <div className="text-center py-16 bg-ground border border-line rounded-2xl text-ink-soft">
               <p className="text-sm font-[500]">Nothing matches.</p>
@@ -255,8 +259,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {visible.map((c) => (
-                <OrgCardView key={c.login} card={c} meta={c.gsocSlug ? gsoc.get(c.gsocSlug) : undefined} years={yearsOf(c, gsoc, filters.program)} program={filters.program} profile={langsOf(c, langs)} picked={filters.langs}
-                  onOpen={() => setOpenLogin(c.login)} onPickTech={(t) => { if (!filters.techs.includes(t)) toggle('techs', t); }} onPickLang={(l) => { if (!filters.langs.includes(l)) toggle('langs', l); }} />
+                <div key={c.login} className="contents">{renderCard(c)}</div>
               ))}
             </div>
           )}
@@ -267,10 +270,9 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
               </button>
             </div>
           )}
+          </>)}
         </div>
       </div>
-
-      </>)}
 
       {open && (
         <OrgSheet card={open} meta={open.gsocSlug ? gsoc.get(open.gsocSlug) : undefined} years={yearsOf(open, gsoc, 'gsoc')} profile={langsOf(open, langs)}
