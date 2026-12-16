@@ -27,7 +27,7 @@
 "arts"
 ],
 "accordproject": [
-"chain"
+"devtools"
 ],
 "aces": [
 "science"
@@ -136,7 +136,7 @@
 "data"
 ],
 "apereo": [
-"security"
+"learn"
 ],
 "apertium": [
 "ai"
@@ -260,6 +260,7 @@
 "math"
 ],
 "bank-vaults": [
+"cloud",
 "security"
 ],
 "basedhardware": [
@@ -334,8 +335,8 @@
 "chain"
 ],
 "bitcoin-fuzz": [
-"chain",
-"security"
+"security",
+"chain"
 ],
 "bitcoin-s": [
 "chain"
@@ -609,8 +610,8 @@
 "cloud"
 ],
 "cloudnative-pg": [
-"data",
-"cloud"
+"cloud",
+"data"
 ],
 "cltk": [
 "ai"
@@ -907,8 +908,8 @@
 "devtools"
 ],
 "devfile": [
-"devtools",
-"cloud"
+"cloud",
+"devtools"
 ],
 "devolearn": [
 "science",
@@ -921,7 +922,8 @@
 "cloud"
 ],
 "dexidp": [
-"security"
+"security",
+"cloud"
 ],
 "dhis2": [
 "health"
@@ -1162,7 +1164,7 @@
 "security"
 ],
 "eclipse-collections": [
-"lang"
+"devtools"
 ],
 "eclipse-copilot": [
 "devtools"
@@ -1338,7 +1340,7 @@
 "devtools"
 ],
 "eclipse-fa3st": [
-"cloud"
+"data"
 ],
 "eclipse-fastbelt": [
 "lang"
@@ -1481,7 +1483,7 @@
 "cloud"
 ],
 "eclipse-langium": [
-"lang"
+"devtools"
 ],
 "eclipse-leda": [
 "os"
@@ -1730,7 +1732,7 @@
 "web"
 ],
 "eclipse-sdv-blueprints": [
-"cloud"
+"robot"
 ],
 "eclipse-sdv-landscape": [
 "web"
@@ -1766,7 +1768,7 @@
 "devtools"
 ],
 "eclipse-slm": [
-"ai"
+"cloud"
 ],
 "eclipse-sommr": [
 "robot"
@@ -1958,7 +1960,7 @@
 "devtools"
 ],
 "eclipsenebula": [
-"devtools"
+"web"
 ],
 "econ-ark": [
 "science"
@@ -2022,7 +2024,7 @@
 "learn"
 ],
 "enigma-dev": [
-"arts"
+"games"
 ],
 "ensembl": [
 "science"
@@ -2147,7 +2149,8 @@
 "hardware"
 ],
 "flatcar": [
-"os"
+"os",
+"cloud"
 ],
 "flipt-io": [
 "devtools"
@@ -2231,7 +2234,7 @@
 "data"
 ],
 "freifunk": [
-"social"
+"os"
 ],
 "frescobaldi": [
 "music"
@@ -2302,8 +2305,7 @@
 "robot"
 ],
 "genn-team": [
-"science",
-"ai"
+"science"
 ],
 "gentoo": [
 "os"
@@ -2536,7 +2538,8 @@
 "cloud"
 ],
 "helm-unittest": [
-"devtools"
+"devtools",
+"cloud"
 ],
 "helmetjs": [
 "security"
@@ -2708,7 +2711,8 @@
 "web"
 ],
 "inkscape": [
-"arts"
+"arts",
+"edit"
 ],
 "inria-foundation": [
 "science"
@@ -2839,6 +2843,7 @@
 "social"
 ],
 "jlab-sensing": [
+"hardware",
 "science"
 ],
 "joinmarket-webui": [
@@ -3046,7 +3051,8 @@
 "hardware"
 ],
 "kitops-ml": [
-"ai"
+"ai",
+"cloud"
 ],
 "kiwix": [
 "learn"
@@ -3103,7 +3109,8 @@
 "cloud"
 ],
 "kserve": [
-"ai"
+"ai",
+"cloud"
 ],
 "kuadrant": [
 "cloud"
@@ -3136,7 +3143,8 @@
 "cloud"
 ],
 "kubedl-io": [
-"ai"
+"ai",
+"cloud"
 ],
 "kubeedge": [
 "cloud"
@@ -3189,6 +3197,7 @@
 "cloud"
 ],
 "kubewarden": [
+"cloud",
 "security"
 ],
 "kudobuilder": [
@@ -3275,6 +3284,7 @@
 "chain"
 ],
 "libav": [
+"edit",
 "music"
 ],
 "libcamera": [
@@ -3332,7 +3342,8 @@
 "chain"
 ],
 "lima-vm": [
-"os"
+"os",
+"cloud"
 ],
 "linearmouse": [
 "os"
@@ -3522,7 +3533,7 @@
 "web"
 ],
 "microprofile": [
-"cloud"
+"web"
 ],
 "microsoft": [
 "devtools"
@@ -3679,7 +3690,6 @@
 "science"
 ],
 "nebari-dev": [
-"ai",
 "cloud"
 ],
 "neovim": [
@@ -3775,8 +3785,8 @@
 "data"
 ],
 "numaproj": [
-"data",
-"cloud"
+"cloud",
+"data"
 ],
 "numba": [
 "lang"
@@ -4726,15 +4736,14 @@
 "science"
 ],
 "riot-os": [
-"os",
-"hardware"
+"os"
 ],
 "riscv": [
 "hardware"
 ],
 "riscv-android-src": [
-"hardware",
-"os"
+"os",
+"hardware"
 ],
 "riscv-non-isa": [
 "hardware"
@@ -4896,8 +4905,8 @@
 "lang"
 ],
 "schemahero": [
-"data",
-"cloud"
+"cloud",
+"data"
 ],
 "scikit-bio": [
 "science"
@@ -4923,8 +4932,8 @@
 "science"
 ],
 "sciruby": [
-"science",
-"math"
+"math",
+"science"
 ],
 "score-spec": [
 "cloud"
@@ -5287,6 +5296,7 @@
 "science"
 ],
 "thesofproject": [
+"hardware",
 "music"
 ],
 "theupdateframework": [
@@ -5299,8 +5309,8 @@
 "data"
 ],
 "timvideos": [
-"music",
-"hardware"
+"hardware",
+"music"
 ],
 "tin-computer": [
 "ai"
