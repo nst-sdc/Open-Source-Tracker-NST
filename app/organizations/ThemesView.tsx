@@ -3,7 +3,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ORG_THEMES, themesOf, type OrgTheme, type ThemeKey } from '@/lib/org-themes';
 import type { OrgCard } from '@/lib/org-explorer-types';
-import { langsOf, metaOf, type GsocMap, type LangMap } from '@/lib/org-explorer-filter';
+import { metaOf, type GsocMap, type LangMap } from '@/lib/org-explorer-filter';
 
 /** Line drawings, one per theme, drawn in currentColor on a 120×90 box. */
 const ART: Record<ThemeKey, ReactNode> = {
@@ -71,13 +71,13 @@ interface Props {
   renderCard: (c: OrgCard) => ReactNode;
 }
 
-export function ThemesView({ shown, gsoc, langs, theme, onTheme, renderCard }: Props) {
+export function ThemesView({ shown, gsoc, theme, onTheme, renderCard }: Props) {
   // Each theme's cards, in the page's sort order.
   const byTheme = useMemo(() => {
     const m = new Map<ThemeKey, OrgCard[]>(ORG_THEMES.map((t) => [t.key, []]));
-    for (const c of shown) for (const k of themesOf(c, metaOf(c, gsoc), (slug) => gsoc.get(slug), langsOf(c, langs)?.languages[0]?.[0])) m.get(k)!.push(c);
+    for (const c of shown) for (const k of themesOf(c)) m.get(k)!.push(c);
     return m;
-  }, [shown, gsoc, langs]);
+  }, [shown]);
   const [more, setMore] = useState<Partial<Record<ThemeKey, number>>>({});
   const sections = ORG_THEMES.filter((t) => (theme ? t.key === theme : true) && byTheme.get(t.key)!.length > 0);
 

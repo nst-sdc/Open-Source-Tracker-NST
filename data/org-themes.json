@@ -1,0 +1,5545 @@
+{
+"0ad": [
+"games"
+],
+"3dmol": [
+"science"
+],
+"3dtk": [
+"robot"
+],
+"3scale-labs": [
+"cloud"
+],
+"52north": [
+"maps"
+],
+"7-blocks": [
+"other"
+],
+"aaif-goose": [
+"ai"
+],
+"aboutcode-org": [
+"security"
+],
+"academysoftwarefoundation": [
+"arts"
+],
+"accordproject": [
+"chain"
+],
+"aces": [
+"science"
+],
+"acinq": [
+"chain"
+],
+"adoptium": [
+"lang"
+],
+"aeon-toolkit": [
+"ai"
+],
+"aeraki-mesh": [
+"cloud"
+],
+"aerospaceresearch": [
+"space"
+],
+"aesara-devs": [
+"math"
+],
+"aflplusplus": [
+"security"
+],
+"agent-substrate": [
+"ai"
+],
+"agones-dev": [
+"cloud"
+],
+"ai-runway": [
+"ai",
+"cloud"
+],
+"aidasoft": [
+"science"
+],
+"aiidateam": [
+"science"
+],
+"aimacode": [
+"ai",
+"learn"
+],
+"aiondemand": [
+"ai"
+],
+"airalab": [
+"robot",
+"chain"
+],
+"alan-turing-institute": [
+"ai",
+"data"
+],
+"alibaba": [
+"cloud"
+],
+"alipay": [
+"chain"
+],
+"allinopensource": [
+"social"
+],
+"allpix-squared": [
+"science"
+],
+"altair-graphql": [
+"devtools"
+],
+"altangent": [
+"chain"
+],
+"amahi": [
+"os"
+],
+"analogdevicesinc": [
+"hardware"
+],
+"angular": [
+"web"
+],
+"anitab-org": [
+"social"
+],
+"ankidroid": [
+"learn"
+],
+"ansible": [
+"cloud"
+],
+"ant-design": [
+"web"
+],
+"antismash": [
+"science"
+],
+"antrea-io": [
+"cloud"
+],
+"aossie-org": [
+"web"
+],
+"apache": [
+"data"
+],
+"apereo": [
+"security"
+],
+"apertium": [
+"ai"
+],
+"apertus-open-source-cinema": [
+"hardware"
+],
+"apicurio": [
+"devtools"
+],
+"appium": [
+"devtools"
+],
+"apple": [
+"lang"
+],
+"appleseedhq": [
+"arts"
+],
+"appwrite": [
+"cloud"
+],
+"arc53": [
+"ai"
+],
+"archc": [
+"hardware"
+],
+"archlinux": [
+"os"
+],
+"ardour": [
+"music"
+],
+"arduino": [
+"hardware"
+],
+"ardupilot": [
+"robot"
+],
+"argoproj": [
+"cloud"
+],
+"arkade-os": [
+"chain"
+],
+"armadaproject": [
+"cloud"
+],
+"artifacthub": [
+"cloud"
+],
+"arviz-devs": [
+"math"
+],
+"ascend": [
+"science"
+],
+"asterinas": [
+"os"
+],
+"astronomy-commons": [
+"space"
+],
+"astropy": [
+"space"
+],
+"asyncapi": [
+"devtools"
+],
+"athenz": [
+"security"
+],
+"audacity": [
+"music"
+],
+"autoencoders-compression-anomaly": [
+"science",
+"ai"
+],
+"automattic": [
+"web"
+],
+"avenx-js": [
+"web"
+],
+"aviznetworks": [
+"cloud"
+],
+"aws": [
+"cloud"
+],
+"axios": [
+"web"
+],
+"azure": [
+"cloud"
+],
+"babel": [
+"lang"
+],
+"backstage": [
+"devtools"
+],
+"baderlab": [
+"science"
+],
+"badger": [
+"hardware"
+],
+"bahmni": [
+"health"
+],
+"balabit": [
+"cloud"
+],
+"bambinos": [
+"math"
+],
+"bank-vaults": [
+"security"
+],
+"basedhardware": [
+"ai",
+"hardware"
+],
+"bazelbuild": [
+"devtools"
+],
+"bcoin-org": [
+"chain"
+],
+"bd-r": [
+"science"
+],
+"beagleboard": [
+"hardware"
+],
+"bebop": [
+"science"
+],
+"beekeeper-studio": [
+"data"
+],
+"beeware": [
+"web"
+],
+"bench-routes": [
+"cloud"
+],
+"berkeleylearnverify": [
+"ai"
+],
+"berkmancenter": [
+"social"
+],
+"berriai": [
+"ai"
+],
+"besu-eth": [
+"chain"
+],
+"bfenetworks": [
+"cloud"
+],
+"bimib-disco": [
+"science"
+],
+"bioconductor": [
+"science"
+],
+"biogearsengine": [
+"health"
+],
+"biojs": [
+"science"
+],
+"biolab": [
+"ai",
+"data"
+],
+"biomejs": [
+"devtools"
+],
+"bionode": [
+"science"
+],
+"bitcoin": [
+"chain"
+],
+"bitcoin-core": [
+"chain"
+],
+"bitcoin-fuzz": [
+"chain",
+"security"
+],
+"bitcoin-s": [
+"chain"
+],
+"bitcoindesign": [
+"chain"
+],
+"bitcoindevkit": [
+"chain"
+],
+"bitcoinppl": [
+"chain"
+],
+"bithyve": [
+"chain"
+],
+"blaze": [
+"data"
+],
+"blender": [
+"arts"
+],
+"block-core": [
+"chain"
+],
+"blockstream": [
+"chain"
+],
+"bnlnpps": [
+"science"
+],
+"boa-dev": [
+"lang"
+],
+"bokeh": [
+"data"
+],
+"boostorg": [
+"lang"
+],
+"bootc-dev": [
+"os"
+],
+"boston-university-xia": [
+"os"
+],
+"bpfman": [
+"cloud"
+],
+"bqplot": [
+"data"
+],
+"braidpool": [
+"chain"
+],
+"breez": [
+"chain"
+],
+"brian-team": [
+"science"
+],
+"brigadecore": [
+"cloud"
+],
+"brl-cad": [
+"arts"
+],
+"bsc-loca": [
+"hardware"
+],
+"btcpayserver": [
+"chain"
+],
+"buildmlearn": [
+"learn"
+],
+"buildpacks": [
+"cloud"
+],
+"buildroot": [
+"os"
+],
+"business4s": [
+"devtools"
+],
+"bytedance": [
+"ai"
+],
+"c2siorg": [
+"security"
+],
+"c3g": [
+"science"
+],
+"cadasta": [
+"maps"
+],
+"cadence-workflow": [
+"cloud"
+],
+"caipe-io": [
+"ai"
+],
+"calcom": [
+"web"
+],
+"call-for-code": [
+"social"
+],
+"camicroscope": [
+"health"
+],
+"canastawiki": [
+"web"
+],
+"canonicalltd": [
+"os"
+],
+"caravan-bitcoin": [
+"chain"
+],
+"carbon-app": [
+"devtools"
+],
+"carbon-language": [
+"lang"
+],
+"career-ops-hq": [
+"ai"
+],
+"carina-io": [
+"cloud"
+],
+"cartography-cncf": [
+"security"
+],
+"carvel-dev": [
+"cloud"
+],
+"casbin": [
+"security"
+],
+"castoredc": [
+"devtools"
+],
+"catrobat": [
+"learn"
+],
+"cb-geo": [
+"science"
+],
+"cbioportal": [
+"health"
+],
+"cbmi-uthsc": [
+"health"
+],
+"cbomkit": [
+"security"
+],
+"ccc-certifier-framework": [
+"security"
+],
+"ccextractor": [
+"edit"
+],
+"cdk8s-team": [
+"cloud"
+],
+"cdli-gh": [
+"science"
+],
+"cedar-policy": [
+"security"
+],
+"celluloid": [
+"devtools"
+],
+"centos": [
+"os"
+],
+"ceph": [
+"cloud"
+],
+"cert-manager": [
+"cloud"
+],
+"certego": [
+"security"
+],
+"cfworker": [
+"web"
+],
+"cgal": [
+"math"
+],
+"chaos-mesh": [
+"cloud"
+],
+"chaosblade-io": [
+"cloud"
+],
+"chaoss": [
+"data"
+],
+"chapel-lang": [
+"lang"
+],
+"checkora": [
+"games"
+],
+"checkpoint-restore": [
+"os"
+],
+"checkstyle": [
+"devtools"
+],
+"chicagopcdc": [
+"health"
+],
+"chipsalliance": [
+"hardware"
+],
+"chromium": [
+"web"
+],
+"cilium": [
+"cloud"
+],
+"circuitverse": [
+"learn"
+],
+"citadel-tech": [
+"chain"
+],
+"cityofboston": [
+"web"
+],
+"civicrm": [
+"social"
+],
+"clawvisor": [
+"ai"
+],
+"clips": [
+"ai"
+],
+"clojure": [
+"lang"
+],
+"cloud-custodian": [
+"cloud"
+],
+"cloud-cv": [
+"ai"
+],
+"cloudevents": [
+"cloud"
+],
+"cloudforet-io": [
+"cloud"
+],
+"cloudnative-pg": [
+"data",
+"cloud"
+],
+"cltk": [
+"ai"
+],
+"clusternet": [
+"cloud"
+],
+"clusterpedia-io": [
+"cloud"
+],
+"cms-sw": [
+"science"
+],
+"cmusphinx": [
+"music"
+],
+"cncf": [
+"cloud"
+],
+"cni-genie": [
+"cloud"
+],
+"cntt-n": [
+"cloud"
+],
+"coala": [
+"devtools"
+],
+"coccinelle": [
+"devtools"
+],
+"cockpit-project": [
+"os"
+],
+"cockroachdb": [
+"data"
+],
+"codegraphcontext": [
+"ai"
+],
+"codeuino": [
+"social"
+],
+"cohdi": [
+"cloud"
+],
+"collaboraonline": [
+"edit"
+],
+"collective": [
+"web"
+],
+"colour-science": [
+"science"
+],
+"combine-org": [
+"science"
+],
+"comet-ml": [
+"ai"
+],
+"common-workflow-language": [
+"data"
+],
+"commons-app": [
+"web"
+],
+"communitybridge": [
+"social"
+],
+"composiohq": [
+"ai"
+],
+"computational-science-and-engineering-at-tu-wien": [
+"science"
+],
+"conda": [
+"devtools"
+],
+"conda-forge": [
+"devtools"
+],
+"confidential-computing": [
+"security"
+],
+"confidential-containers": [
+"security",
+"cloud"
+],
+"connectrpc": [
+"devtools"
+],
+"container-registry": [
+"cloud"
+],
+"container2wasm": [
+"cloud"
+],
+"containerd": [
+"cloud"
+],
+"containernetworking": [
+"cloud"
+],
+"containers": [
+"cloud"
+],
+"containerssh": [
+"cloud"
+],
+"contextvm": [
+"ai"
+],
+"contiki-ng": [
+"os"
+],
+"coollabsio": [
+"cloud"
+],
+"copyleft-games": [
+"games"
+],
+"coreboot": [
+"hardware"
+],
+"coredns": [
+"cloud"
+],
+"coreruleset": [
+"security"
+],
+"cortexproject": [
+"cloud"
+],
+"cotal-ai": [
+"ai"
+],
+"cozystack": [
+"cloud"
+],
+"creativecommons": [
+"web"
+],
+"crewaiinc": [
+"ai"
+],
+"cri-o": [
+"cloud"
+],
+"crossingtud": [
+"security"
+],
+"crossplane": [
+"cloud"
+],
+"cryptoadvance": [
+"chain"
+],
+"ctlearn-project": [
+"space",
+"ai"
+],
+"cubefs": [
+"cloud",
+"data"
+],
+"cupy": [
+"math"
+],
+"curl": [
+"devtools"
+],
+"curvineio": [
+"cloud",
+"data"
+],
+"cvat-ai": [
+"ai"
+],
+"cvmfs": [
+"science"
+],
+"cvmfs-contrib": [
+"science"
+],
+"cvxpy": [
+"math"
+],
+"cyber-shuttle": [
+"science"
+],
+"cyllab": [
+"science"
+],
+"cypherock": [
+"chain"
+],
+"cypress-io": [
+"devtools"
+],
+"cytoscape": [
+"science"
+],
+"d-seams": [
+"science"
+],
+"dangosys": [
+"hardware"
+],
+"dapr": [
+"cloud"
+],
+"dart-lang": [
+"lang"
+],
+"dask": [
+"data"
+],
+"dataslingers": [
+"math"
+],
+"datenlord": [
+"cloud"
+],
+"dbpedia": [
+"data"
+],
+"deadlink-hunter": [
+"devtools"
+],
+"debezium": [
+"data"
+],
+"debian": [
+"os"
+],
+"debian-cryptoanarchy": [
+"chain",
+"os"
+],
+"deepchem": [
+"ai",
+"science"
+],
+"deeplearning4j": [
+"ai"
+],
+"deeplense-unsupervised": [
+"space",
+"ai"
+],
+"deeppavlov": [
+"ai"
+],
+"deepset-ai": [
+"ai"
+],
+"defectdojo": [
+"security"
+],
+"deislabs": [
+"cloud"
+],
+"demand-open-source": [
+"other"
+],
+"denoland": [
+"lang"
+],
+"dentproject": [
+"os"
+],
+"deshaw": [
+"devtools"
+],
+"devfile": [
+"devtools",
+"cloud"
+],
+"devolearn": [
+"science",
+"ai"
+],
+"devspace-sh": [
+"cloud"
+],
+"devstream-io": [
+"cloud"
+],
+"dexidp": [
+"security"
+],
+"dhis2": [
+"health"
+],
+"didman": [
+"other"
+],
+"dino": [
+"social"
+],
+"diprlab": [
+"security"
+],
+"dipy": [
+"health",
+"science"
+],
+"discourse": [
+"social"
+],
+"distribution": [
+"cloud"
+],
+"django": [
+"web"
+],
+"django-oauth": [
+"security",
+"web"
+],
+"dlang": [
+"lang"
+],
+"docusaurus": [
+"devtools",
+"web"
+],
+"dora-rs": [
+"robot"
+],
+"dotnet": [
+"lang"
+],
+"draeger-lab": [
+"science"
+],
+"dragonflyoss": [
+"cloud"
+],
+"drasi-project": [
+"data"
+],
+"drawdb-io": [
+"data"
+],
+"dromara": [
+"devtools"
+],
+"drupal": [
+"web"
+],
+"dubbogo": [
+"cloud"
+],
+"duckdb": [
+"data"
+],
+"dune-project": [
+"math"
+],
+"easegress-io": [
+"cloud"
+],
+"eclipse": [
+"devtools"
+],
+"eclipse-4diac": [
+"hardware"
+],
+"eclipse-aas4j": [
+"data"
+],
+"eclipse-aascw": [
+"data"
+],
+"eclipse-aaspe": [
+"data"
+],
+"eclipse-aasportal": [
+"data"
+],
+"eclipse-aaswc": [
+"data"
+],
+"eclipse-acceleo": [
+"devtools"
+],
+"eclipse-actf": [
+"social"
+],
+"eclipse-acute": [
+"devtools"
+],
+"eclipse-adore": [
+"robot"
+],
+"eclipse-aerios": [
+"cloud"
+],
+"eclipse-agail": [
+"hardware"
+],
+"eclipse-agileuml": [
+"devtools"
+],
+"eclipse-ajdt": [
+"devtools"
+],
+"eclipse-amalgam": [
+"devtools"
+],
+"eclipse-amlen": [
+"cloud"
+],
+"eclipse-andmore": [
+"devtools"
+],
+"eclipse-ankaios": [
+"cloud"
+],
+"eclipse-ankaios-dashboard": [
+"cloud"
+],
+"eclipse-apoapsis": [
+"security"
+],
+"eclipse-arche": [
+"devtools"
+],
+"eclipse-archived": [
+"hardware"
+],
+"eclipse-arrowhead": [
+"hardware"
+],
+"eclipse-aspectj": [
+"lang"
+],
+"eclipse-atesor": [
+"hardware"
+],
+"eclipse-atl": [
+"devtools"
+],
+"eclipse-autoapiframework": [
+"os"
+],
+"eclipse-autosd": [
+"os"
+],
+"eclipse-autowrx": [
+"devtools"
+],
+"eclipse-babel": [
+"devtools"
+],
+"eclipse-basyx": [
+"data"
+],
+"eclipse-birt": [
+"data"
+],
+"eclipse-biscuit": [
+"security"
+],
+"eclipse-bluechi": [
+"os"
+],
+"eclipse-bucky": [
+"cloud"
+],
+"eclipse-buildship": [
+"devtools"
+],
+"eclipse-californium": [
+"hardware"
+],
+"eclipse-canon-c": [
+"os"
+],
+"eclipse-canought": [
+"hardware"
+],
+"eclipse-capella": [
+"devtools"
+],
+"eclipse-capra": [
+"devtools"
+],
+"eclipse-cbi": [
+"devtools"
+],
+"eclipse-cdo": [
+"devtools"
+],
+"eclipse-cdt": [
+"devtools"
+],
+"eclipse-cdt-cloud": [
+"devtools"
+],
+"eclipse-cfm": [
+"data"
+],
+"eclipse-cft": [
+"cloud"
+],
+"eclipse-chariott": [
+"os"
+],
+"eclipse-che": [
+"devtools",
+"cloud"
+],
+"eclipse-che4z": [
+"devtools"
+],
+"eclipse-chemclipse": [
+"science"
+],
+"eclipse-cloe": [
+"robot"
+],
+"eclipse-cognicrypt": [
+"security"
+],
+"eclipse-collections": [
+"lang"
+],
+"eclipse-copilot": [
+"devtools"
+],
+"eclipse-corinthian": [
+"other"
+],
+"eclipse-corrosion": [
+"devtools"
+],
+"eclipse-csi": [
+"security"
+],
+"eclipse-cyclonedds": [
+"robot"
+],
+"eclipse-daanse": [
+"data"
+],
+"eclipse-dali": [
+"devtools"
+],
+"eclipse-dash": [
+"devtools"
+],
+"eclipse-datagrid": [
+"data"
+],
+"eclipse-dataplane-core": [
+"data"
+],
+"eclipse-dataplane-signaling": [
+"data"
+],
+"eclipse-dataspace-cap": [
+"data",
+"security"
+],
+"eclipse-dataspace-dcp": [
+"data",
+"security"
+],
+"eclipse-dataspace-drp": [
+"data",
+"security"
+],
+"eclipse-dataspace-hub": [
+"data"
+],
+"eclipse-dataspace-protocol-base": [
+"data"
+],
+"eclipse-dataspacetck": [
+"data"
+],
+"eclipse-datatools": [
+"data"
+],
+"eclipse-diafanis": [
+"math"
+],
+"eclipse-diffmerge": [
+"devtools"
+],
+"eclipse-dirigible": [
+"devtools"
+],
+"eclipse-disuko": [
+"security"
+],
+"eclipse-ditto": [
+"cloud"
+],
+"eclipse-dltk": [
+"devtools"
+],
+"eclipse-docks": [
+"web"
+],
+"eclipse-ecal": [
+"robot"
+],
+"eclipse-ecf": [
+"devtools"
+],
+"eclipse-eclemma": [
+"devtools"
+],
+"eclipse-ecoretools": [
+"devtools"
+],
+"eclipse-ecp": [
+"devtools"
+],
+"eclipse-ecsp": [
+"cloud"
+],
+"eclipse-edapt": [
+"devtools"
+],
+"eclipse-edc": [
+"data"
+],
+"eclipse-editdor": [
+"devtools"
+],
+"eclipse-ee4j": [
+"web"
+],
+"eclipse-eef": [
+"devtools"
+],
+"eclipse-efbt": [
+"chain"
+],
+"eclipse-efm": [
+"devtools"
+],
+"eclipse-efx": [
+"devtools"
+],
+"eclipse-egerrit": [
+"devtools"
+],
+"eclipse-egf": [
+"devtools"
+],
+"eclipse-egit": [
+"devtools"
+],
+"eclipse-elk": [
+"devtools"
+],
+"eclipse-embed-cdt": [
+"devtools",
+"hardware"
+],
+"eclipse-emf": [
+"devtools"
+],
+"eclipse-emf-compare": [
+"devtools"
+],
+"eclipse-emf-parsley": [
+"devtools"
+],
+"eclipse-emfatic": [
+"devtools"
+],
+"eclipse-emfcloud": [
+"devtools"
+],
+"eclipse-emfservices": [
+"devtools"
+],
+"eclipse-emfstore": [
+"devtools"
+],
+"eclipse-enclave": [
+"security",
+"ai"
+],
+"eclipse-epsilon": [
+"devtools"
+],
+"eclipse-equinox": [
+"devtools"
+],
+"eclipse-ers": [
+"edit"
+],
+"eclipse-esmf": [
+"devtools"
+],
+"eclipse-fa3st": [
+"cloud"
+],
+"eclipse-fastbelt": [
+"lang"
+],
+"eclipse-fennec": [
+"devtools"
+],
+"eclipse-fog05": [
+"cloud"
+],
+"eclipse-furo": [
+"web"
+],
+"eclipse-gef": [
+"devtools"
+],
+"eclipse-gemini": [
+"web"
+],
+"eclipse-gemoc": [
+"devtools"
+],
+"eclipse-glsp": [
+"devtools"
+],
+"eclipse-gmf-runtime": [
+"devtools"
+],
+"eclipse-handly": [
+"devtools"
+],
+"eclipse-hara": [
+"cloud"
+],
+"eclipse-hawkbit": [
+"cloud"
+],
+"eclipse-heimlig": [
+"security",
+"hardware"
+],
+"eclipse-henshin": [
+"devtools"
+],
+"eclipse-hephaestus": [
+"devtools"
+],
+"eclipse-hono": [
+"cloud"
+],
+"eclipse-ibeji": [
+"robot"
+],
+"eclipse-iceoryx": [
+"os"
+],
+"eclipse-imagen": [
+"maps"
+],
+"eclipse-inception": [
+"ai"
+],
+"eclipse-intent": [
+"devtools"
+],
+"eclipse-iofog": [
+"cloud"
+],
+"eclipse-iottestware": [
+"devtools"
+],
+"eclipse-january": [
+"math"
+],
+"eclipse-jbom": [
+"security"
+],
+"eclipse-jdt": [
+"devtools"
+],
+"eclipse-jdtls": [
+"devtools"
+],
+"eclipse-jeetools": [
+"devtools"
+],
+"eclipse-jgit": [
+"devtools"
+],
+"eclipse-jifa": [
+"devtools"
+],
+"eclipse-jkube": [
+"cloud"
+],
+"eclipse-jnosql": [
+"data"
+],
+"eclipse-jsdt": [
+"devtools"
+],
+"eclipse-jsf": [
+"devtools"
+],
+"eclipse-justj": [
+"lang"
+],
+"eclipse-kanto": [
+"cloud"
+],
+"eclipse-kapua": [
+"cloud"
+],
+"eclipse-keti": [
+"security"
+],
+"eclipse-keyple": [
+"security"
+],
+"eclipse-keypont": [
+"security"
+],
+"eclipse-keypop": [
+"security"
+],
+"eclipse-keysealer": [
+"security",
+"cloud"
+],
+"eclipse-kiso-testing": [
+"devtools"
+],
+"eclipse-kitalpha": [
+"devtools"
+],
+"eclipse-kuksa": [
+"robot"
+],
+"eclipse-kura": [
+"cloud"
+],
+"eclipse-langium": [
+"lang"
+],
+"eclipse-leda": [
+"os"
+],
+"eclipse-lemminx": [
+"devtools"
+],
+"eclipse-leshan": [
+"cloud"
+],
+"eclipse-linuxtools": [
+"devtools"
+],
+"eclipse-lmos": [
+"ai"
+],
+"eclipse-lsp4e": [
+"devtools"
+],
+"eclipse-lsp4j": [
+"devtools"
+],
+"eclipse-lsp4jakarta": [
+"devtools"
+],
+"eclipse-lsp4mp": [
+"devtools"
+],
+"eclipse-lyo": [
+"devtools"
+],
+"eclipse-m2e": [
+"devtools"
+],
+"eclipse-mat": [
+"devtools"
+],
+"eclipse-mdt": [
+"devtools"
+],
+"eclipse-milo": [
+"hardware"
+],
+"eclipse-mita": [
+"lang"
+],
+"eclipse-mmt": [
+"devtools"
+],
+"eclipse-mnestix": [
+"data"
+],
+"eclipse-modeling": [
+"devtools"
+],
+"eclipse-modisco": [
+"devtools"
+],
+"eclipse-mosaic": [
+"robot"
+],
+"eclipse-mosquitto": [
+"cloud"
+],
+"eclipse-mpc": [
+"devtools"
+],
+"eclipse-mraa": [
+"hardware"
+],
+"eclipse-muto": [
+"robot"
+],
+"eclipse-mwe": [
+"devtools"
+],
+"eclipse-mylyn": [
+"devtools"
+],
+"eclipse-n4js": [
+"lang"
+],
+"eclipse-nattable": [
+"web"
+],
+"eclipse-ocl": [
+"devtools"
+],
+"eclipse-oct": [
+"edit"
+],
+"eclipse-oie": [
+"health"
+],
+"eclipse-omr": [
+"lang"
+],
+"eclipse-oneofour": [
+"hardware"
+],
+"eclipse-oniro4openharmony": [
+"os"
+],
+"eclipse-oomph": [
+"devtools"
+],
+"eclipse-openbsw": [
+"hardware"
+],
+"eclipse-opendut": [
+"hardware"
+],
+"eclipse-openj9": [
+"lang"
+],
+"eclipse-openmcx": [
+"science"
+],
+"eclipse-opensmartclide": [
+"devtools"
+],
+"eclipse-opensovd": [
+"hardware"
+],
+"eclipse-openvehicle-api": [
+"hardware"
+],
+"eclipse-openvsx": [
+"devtools"
+],
+"eclipse-openxilenv": [
+"hardware"
+],
+"eclipse-orbit": [
+"devtools"
+],
+"eclipse-oscat": [
+"hardware"
+],
+"eclipse-osee": [
+"devtools"
+],
+"eclipse-osgi-technology": [
+"devtools"
+],
+"eclipse-p3com": [
+"hardware"
+],
+"eclipse-packager": [
+"devtools"
+],
+"eclipse-packages": [
+"cloud"
+],
+"eclipse-packaging": [
+"devtools"
+],
+"eclipse-paho": [
+"cloud"
+],
+"eclipse-paneval": [
+"ai"
+],
+"eclipse-pass": [
+"science"
+],
+"eclipse-passage": [
+"security"
+],
+"eclipse-pcs": [
+"security"
+],
+"eclipse-pde": [
+"devtools"
+],
+"eclipse-pdt": [
+"devtools"
+],
+"eclipse-platform": [
+"devtools"
+],
+"eclipse-poosl": [
+"devtools"
+],
+"eclipse-ptp": [
+"devtools"
+],
+"eclipse-pullpiri": [
+"cloud"
+],
+"eclipse-qrisp": [
+"lang"
+],
+"eclipse-qsos": [
+"devtools"
+],
+"eclipse-quneiform": [
+"devtools"
+],
+"eclipse-qvtd": [
+"devtools"
+],
+"eclipse-qvto": [
+"devtools"
+],
+"eclipse-rap": [
+"web"
+],
+"eclipse-rap-incubator": [
+"web"
+],
+"eclipse-rcptt": [
+"devtools"
+],
+"eclipse-rdf4j": [
+"data"
+],
+"eclipse-repairnator": [
+"devtools"
+],
+"eclipse-richbeans": [
+"web"
+],
+"eclipse-rmf": [
+"devtools"
+],
+"eclipse-sailing-analytics": [
+"data"
+],
+"eclipse-scanning": [
+"science"
+],
+"eclipse-scava": [
+"devtools"
+],
+"eclipse-scintx": [
+"security"
+],
+"eclipse-score": [
+"os"
+],
+"eclipse-score-verified": [
+"devtools"
+],
+"eclipse-scout": [
+"web"
+],
+"eclipse-sdv-blueprints": [
+"cloud"
+],
+"eclipse-sdv-landscape": [
+"web"
+],
+"eclipse-sdv-lvl": [
+"robot"
+],
+"eclipse-sealman": [
+"hardware"
+],
+"eclipse-sensinact": [
+"data"
+],
+"eclipse-serializer": [
+"devtools"
+],
+"eclipse-servertools": [
+"devtools"
+],
+"eclipse-set": [
+"science"
+],
+"eclipse-shellwax": [
+"devtools"
+],
+"eclipse-simrel": [
+"devtools"
+],
+"eclipse-sirius": [
+"devtools"
+],
+"eclipse-sisu": [
+"devtools"
+],
+"eclipse-slm": [
+"ai"
+],
+"eclipse-sommr": [
+"hardware"
+],
+"eclipse-sourceediting": [
+"devtools"
+],
+"eclipse-sparkplug": [
+"hardware"
+],
+"eclipse-sprotty": [
+"web"
+],
+"eclipse-ssam": [
+"cloud"
+],
+"eclipse-steady": [
+"security"
+],
+"eclipse-store": [
+"data"
+],
+"eclipse-streamsheets": [
+"data"
+],
+"eclipse-sumo": [
+"science"
+],
+"eclipse-sw360": [
+"security"
+],
+"eclipse-swtbot": [
+"devtools"
+],
+"eclipse-swtchart": [
+"data"
+],
+"eclipse-swtimagej": [
+"science"
+],
+"eclipse-symphony": [
+"cloud"
+],
+"eclipse-sysdac": [
+"devtools"
+],
+"eclipse-syson": [
+"devtools"
+],
+"eclipse-tahu": [
+"hardware"
+],
+"eclipse-tea": [
+"devtools"
+],
+"eclipse-texlipse": [
+"edit"
+],
+"eclipse-theia": [
+"edit"
+],
+"eclipse-thingweb": [
+"web"
+],
+"eclipse-threadx": [
+"os"
+],
+"eclipse-timpani": [
+"os"
+],
+"eclipse-tinydtls": [
+"security"
+],
+"eclipse-tm4e": [
+"devtools"
+],
+"eclipse-tmll": [
+"ai"
+],
+"eclipse-tmodeler": [
+"devtools"
+],
+"eclipse-tocandira": [
+"cloud"
+],
+"eclipse-tomled": [
+"devtools"
+],
+"eclipse-tracecompass": [
+"devtools"
+],
+"eclipse-tracecompass-incubator": [
+"devtools"
+],
+"eclipse-tractusx": [
+"data"
+],
+"eclipse-tradista": [
+"chain"
+],
+"eclipse-transformer": [
+"devtools"
+],
+"eclipse-tycho": [
+"devtools"
+],
+"eclipse-uml2": [
+"devtools"
+],
+"eclipse-uomo": [
+"math"
+],
+"eclipse-upm": [
+"hardware"
+],
+"eclipse-uprotocol": [
+"robot"
+],
+"eclipse-velocitas": [
+"robot"
+],
+"eclipse-vertx": [
+"web"
+],
+"eclipse-viatra": [
+"devtools"
+],
+"eclipse-virgo": [
+"web"
+],
+"eclipse-volttron": [
+"science"
+],
+"eclipse-vorto": [
+"devtools"
+],
+"eclipse-wakaama": [
+"hardware"
+],
+"eclipse-wattadvisor": [
+"science"
+],
+"eclipse-webservices": [
+"devtools"
+],
+"eclipse-wildwebdeveloper": [
+"devtools"
+],
+"eclipse-windowbuilder": [
+"devtools"
+],
+"eclipse-wisteria-dataviz": [
+"data"
+],
+"eclipse-wss-packer": [
+"other"
+],
+"eclipse-wtp-common": [
+"devtools"
+],
+"eclipse-xacc": [
+"science"
+],
+"eclipse-xfsc": [
+"data"
+],
+"eclipse-xpanse": [
+"cloud"
+],
+"eclipse-xpect": [
+"devtools"
+],
+"eclipse-xsemantics": [
+"devtools"
+],
+"eclipse-xsm": [
+"devtools"
+],
+"eclipse-xtext": [
+"devtools"
+],
+"eclipse-zenoh": [
+"robot"
+],
+"eclipse-zenoh-flow": [
+"robot"
+],
+"eclipse-zserio": [
+"devtools"
+],
+"eclipsenebula": [
+"devtools"
+],
+"econ-ark": [
+"science"
+],
+"edamontology": [
+"science"
+],
+"edgi-govdata-archiving": [
+"data"
+],
+"edulinq": [
+"learn"
+],
+"ee-uet": [
+"hardware"
+],
+"eellak": [
+"web"
+],
+"eembc": [
+"hardware"
+],
+"efforg": [
+"security"
+],
+"einsteinpy": [
+"space"
+],
+"elastic": [
+"data"
+],
+"electron": [
+"web"
+],
+"elekto-io": [
+"social"
+],
+"elementsproject": [
+"chain"
+],
+"elm": [
+"lang"
+],
+"elm-tooling": [
+"devtools"
+],
+"embecosm": [
+"lang",
+"hardware"
+],
+"emberjs": [
+"web"
+],
+"embox": [
+"os"
+],
+"emissary-ingress": [
+"cloud"
+],
+"empirical-org": [
+"learn"
+],
+"enigma-dev": [
+"arts"
+],
+"ensembl": [
+"science"
+],
+"envoyproxy": [
+"cloud"
+],
+"eos-uiux-solutions": [
+"web"
+],
+"eosphoros-ai": [
+"ai",
+"data"
+],
+"equadratures": [
+"math"
+],
+"eraser-dev": [
+"cloud"
+],
+"erlanglab": [
+"lang"
+],
+"erlef": [
+"lang"
+],
+"erofs": [
+"os"
+],
+"erpnext": [
+"web"
+],
+"ersilia-os": [
+"health"
+],
+"erxes": [
+"web"
+],
+"esipfed": [
+"science"
+],
+"eslint": [
+"devtools"
+],
+"esp-rs": [
+"hardware"
+],
+"esphome": [
+"hardware"
+],
+"etcd-io": [
+"cloud"
+],
+"eulixos": [
+"os"
+],
+"eunomia-bpf": [
+"os"
+],
+"evergreen-library-system": [
+"web"
+],
+"evilmartians": [
+"devtools"
+],
+"evoscientist": [
+"ai"
+],
+"eweos": [
+"os"
+],
+"excalidraw": [
+"arts"
+],
+"expressjs": [
+"web"
+],
+"external-secrets": [
+"cloud"
+],
+"f3d-app": [
+"arts"
+],
+"fabedge": [
+"cloud"
+],
+"falcosecurity": [
+"security"
+],
+"fast-sim": [
+"science"
+],
+"fastify": [
+"web"
+],
+"fastmachinelearning": [
+"ai"
+],
+"fdio": [
+"os"
+],
+"fedimint": [
+"chain"
+],
+"fedora-infra": [
+"os"
+],
+"fenics": [
+"math"
+],
+"ffmpeg": [
+"edit",
+"music"
+],
+"finos": [
+"chain"
+],
+"flashrom": [
+"hardware"
+],
+"flatcar": [
+"os"
+],
+"flipt-io": [
+"devtools"
+],
+"fluent": [
+"cloud"
+],
+"fluid-cloudnative": [
+"cloud"
+],
+"fluid-project": [
+"social"
+],
+"fluxcd": [
+"cloud"
+],
+"fluxml": [
+"ai"
+],
+"fnndsc": [
+"health"
+],
+"foniod": [
+"os"
+],
+"fortawesome": [
+"arts"
+],
+"fortra": [
+"security"
+],
+"fortran-lang": [
+"lang"
+],
+"fosdem": [
+"social"
+],
+"foss42": [
+"devtools"
+],
+"fossasia": [
+"social"
+],
+"fossi-foundation": [
+"hardware"
+],
+"fossology": [
+"security"
+],
+"framenetbrasil": [
+"ai"
+],
+"frappe": [
+"web"
+],
+"freebsd": [
+"os"
+],
+"freecad": [
+"arts"
+],
+"freecodecamp": [
+"learn"
+],
+"freedesktop": [
+"os"
+],
+"freedomofpress": [
+"security"
+],
+"freertos": [
+"os"
+],
+"freestyle-voice": [
+"music"
+],
+"freeukgen": [
+"data"
+],
+"freifunk": [
+"social"
+],
+"frescobaldi": [
+"music"
+],
+"frrouting": [
+"os"
+],
+"fsprojects": [
+"devtools"
+],
+"ftsrg": [
+"devtools"
+],
+"fury-gl": [
+"arts"
+],
+"ga4gh": [
+"health"
+],
+"galasa-dev": [
+"devtools"
+],
+"galaxyproject": [
+"science"
+],
+"galoymoney": [
+"chain"
+],
+"gambitproject": [
+"math"
+],
+"gammapy": [
+"space"
+],
+"ganeti": [
+"cloud"
+],
+"ganga-devs": [
+"science"
+],
+"garudex-labs": [
+"security",
+"ai"
+],
+"gazzolalab": [
+"science"
+],
+"gc-os-ai": [
+"ai"
+],
+"gcc-mirror": [
+"lang"
+],
+"gdevelopapp": [
+"games"
+],
+"genai-security-project": [
+"security",
+"ai"
+],
+"genesis-embodied-ai": [
+"robot"
+],
+"genevaers": [
+"data"
+],
+"genivi": [
+"os"
+],
+"genn-team": [
+"science",
+"ai"
+],
+"gentoo": [
+"os"
+],
+"geomscale": [
+"math"
+],
+"geopandas": [
+"maps"
+],
+"geopython": [
+"maps"
+],
+"getalby": [
+"chain"
+],
+"getodk": [
+"data"
+],
+"getpatchwork": [
+"devtools"
+],
+"getpelican": [
+"web"
+],
+"getporter": [
+"cloud"
+],
+"getsops": [
+"security"
+],
+"getsotto": [
+"security"
+],
+"gevico": [
+"os"
+],
+"git": [
+"devtools"
+],
+"github": [
+"devtools"
+],
+"github-linguist": [
+"devtools"
+],
+"gitlabhq": [
+"devtools"
+],
+"gittuf": [
+"security"
+],
+"gluster": [
+"os"
+],
+"gnome": [
+"os"
+],
+"gnss-sdr": [
+"maps"
+],
+"gnu-mailman-project": [
+"social"
+],
+"gnu-octave": [
+"math"
+],
+"gnu-project": [
+"os"
+],
+"gnu-project-av": [
+"os"
+],
+"gnumailman": [
+"social"
+],
+"gnuradio": [
+"science"
+],
+"gnutls": [
+"security"
+],
+"godotengine": [
+"games"
+],
+"godothub": [
+"games"
+],
+"gofr-dev": [
+"web"
+],
+"goharbor": [
+"cloud"
+],
+"gohugoio": [
+"web"
+],
+"golang": [
+"lang"
+],
+"google": [
+"devtools"
+],
+"google-deepmind": [
+"ai"
+],
+"google-gemini": [
+"ai"
+],
+"googleapis": [
+"devtools"
+],
+"googlechrome": [
+"web"
+],
+"googlecloudplatform": [
+"cloud"
+],
+"gpac": [
+"music"
+],
+"gprmax": [
+"science"
+],
+"gradle": [
+"devtools"
+],
+"grafana": [
+"cloud"
+],
+"grame-cncm": [
+"music"
+],
+"graphiteeditor": [
+"arts",
+"edit"
+],
+"graphql": [
+"web"
+],
+"green-navigation": [
+"maps"
+],
+"greptimeteam": [
+"data"
+],
+"gridap": [
+"math"
+],
+"griffithslab": [
+"science"
+],
+"grpc": [
+"devtools"
+],
+"gstreamer": [
+"music"
+],
+"guacsec": [
+"security"
+],
+"guix-mirror": [
+"os"
+],
+"gvisor": [
+"security",
+"cloud"
+],
+"hackclub": [
+"learn"
+],
+"haiku": [
+"os"
+],
+"halide": [
+"lang"
+],
+"hapifhir": [
+"health"
+],
+"harbor": [
+"cloud"
+],
+"hashgraph-online": [
+"ai",
+"chain"
+],
+"haskell": [
+"lang"
+],
+"haskell-ci": [
+"devtools"
+],
+"hatnote": [
+"web"
+],
+"hawkular": [
+"cloud"
+],
+"hazelcast": [
+"data"
+],
+"headlamp-k8s": [
+"cloud"
+],
+"hebbian-robotics": [
+"robot"
+],
+"helikarlab": [
+"science"
+],
+"helm": [
+"cloud"
+],
+"helm-unittest": [
+"devtools"
+],
+"helmetjs": [
+"security"
+],
+"helmholtz-analytics": [
+"science"
+],
+"hermetoproject": [
+"devtools"
+],
+"hexa-org": [
+"security"
+],
+"hexmostech": [
+"devtools"
+],
+"hexojs": [
+"web"
+],
+"hiero-ledger": [
+"chain"
+],
+"highcharts": [
+"data"
+],
+"higress-group": [
+"cloud",
+"ai"
+],
+"hispsa": [
+"health"
+],
+"hivecommons": [
+"ai"
+],
+"hkuds": [
+"ai"
+],
+"holmesgpt": [
+"ai",
+"cloud"
+],
+"holoviz": [
+"data"
+],
+"home-assistant": [
+"web"
+],
+"homebrew": [
+"devtools"
+],
+"honeynet": [
+"security"
+],
+"honojs": [
+"web"
+],
+"hotosm": [
+"maps"
+],
+"hpc-io": [
+"data"
+],
+"hsf": [
+"science"
+],
+"hsf-training": [
+"learn",
+"science"
+],
+"http-apis": [
+"devtools"
+],
+"hugegraph": [
+"data"
+],
+"huggingface": [
+"ai"
+],
+"hugo-themes": [
+"web"
+],
+"humanai-foundation": [
+"ai"
+],
+"hust-open-atom-club": [
+"learn"
+],
+"hwameistor": [
+"cloud"
+],
+"hxqlabs": [
+"social"
+],
+"hyperledger": [
+"chain"
+],
+"hyperledger-bevel": [
+"chain"
+],
+"hyperledger-cacti": [
+"chain"
+],
+"hyperledger-identus": [
+"chain"
+],
+"hyperledger-iroha": [
+"chain"
+],
+"hyperledger-labs": [
+"chain"
+],
+"hyperledger-solang": [
+"chain",
+"lang"
+],
+"hyperledger-tooling": [
+"devtools"
+],
+"hyperledger-web3j": [
+"chain"
+],
+"hyperlight-dev": [
+"cloud"
+],
+"hyphae": [
+"science"
+],
+"ietf-tools": [
+"web"
+],
+"iflytek": [
+"ai"
+],
+"igraph": [
+"math"
+],
+"ilastik": [
+"science",
+"ai"
+],
+"illumos": [
+"os"
+],
+"imagemagick": [
+"edit"
+],
+"in-toto": [
+"security"
+],
+"incf": [
+"science"
+],
+"inclavare-containers": [
+"cloud",
+"security"
+],
+"inclusionai": [
+"ai"
+],
+"indicproject": [
+"web"
+],
+"inkscape": [
+"arts"
+],
+"inria-foundation": [
+"science"
+],
+"insforge": [
+"cloud"
+],
+"inspektor-gadget": [
+"cloud"
+],
+"institut-fur-angewandte-informatik-infai-ev": [
+"data"
+],
+"intel": [
+"hardware"
+],
+"intelowlproject": [
+"security"
+],
+"interlink-hq": [
+"cloud"
+],
+"intermine": [
+"science"
+],
+"internetarchive": [
+"web"
+],
+"internethealthreport": [
+"data"
+],
+"invesalius": [
+"health"
+],
+"ionic-team": [
+"web"
+],
+"ioos": [
+"science"
+],
+"ipython": [
+"devtools"
+],
+"irdest": [
+"os"
+],
+"is-a-dev": [
+"web"
+],
+"isc-projects": [
+"cloud"
+],
+"isl-org": [
+"ai"
+],
+"islet-project": [
+"security"
+],
+"istio": [
+"cloud"
+],
+"istsos": [
+"science"
+],
+"ivy-llc": [
+"ai"
+],
+"jabref": [
+"science"
+],
+"jaegertracing": [
+"cloud"
+],
+"jakartaee": [
+"web"
+],
+"javapathfinder": [
+"devtools"
+],
+"jax-ml": [
+"ai",
+"math"
+],
+"jboss": [
+"web"
+],
+"jbossas": [
+"web"
+],
+"jderobot": [
+"robot"
+],
+"jeandle": [
+"lang"
+],
+"jekyll": [
+"web"
+],
+"jenkins-infra": [
+"cloud"
+],
+"jenkins-x": [
+"cloud"
+],
+"jenkinsci": [
+"devtools",
+"cloud"
+],
+"jestjs": [
+"devtools"
+],
+"jetbrains": [
+"lang"
+],
+"jetty": [
+"web"
+],
+"jgrapht": [
+"math"
+],
+"jina-ai": [
+"ai"
+],
+"jitsi": [
+"social"
+],
+"jlab-sensing": [
+"science"
+],
+"joinmarket-webui": [
+"chain"
+],
+"jonescompneurolab": [
+"science"
+],
+"joomla": [
+"web"
+],
+"joomla-projects": [
+"web"
+],
+"joplin": [
+"edit"
+],
+"jquery": [
+"web"
+],
+"jsk-ros-pkg": [
+"robot"
+],
+"json-schema-org": [
+"devtools"
+],
+"juliaanimators": [
+"arts"
+],
+"juliaastro": [
+"space"
+],
+"juliaberry": [
+"hardware"
+],
+"juliadiffeq": [
+"math",
+"science"
+],
+"juliagaussianprocesses": [
+"math"
+],
+"juliagenai": [
+"ai"
+],
+"juliahealth": [
+"health"
+],
+"julialang": [
+"lang"
+],
+"juliaml": [
+"ai"
+],
+"juliamolsim": [
+"science"
+],
+"juliaopt": [
+"math"
+],
+"juliapluto": [
+"learn"
+],
+"juliareinforcementlearning": [
+"ai"
+],
+"juliasparse": [
+"math"
+],
+"juliasymbolics": [
+"math"
+],
+"juliatopopt": [
+"science",
+"math"
+],
+"jump-dev": [
+"math"
+],
+"jupyter": [
+"devtools",
+"data"
+],
+"jupyter-ai-contrib": [
+"ai"
+],
+"jupyter-server": [
+"devtools"
+],
+"jupyter-widgets": [
+"devtools"
+],
+"jupyterhub": [
+"cloud"
+],
+"jupyterlab": [
+"devtools"
+],
+"jupyterlab-contrib": [
+"devtools"
+],
+"jupyterlite": [
+"devtools"
+],
+"k0sproject": [
+"cloud"
+],
+"k2s-project": [
+"cloud"
+],
+"k3s-io": [
+"cloud"
+],
+"k8gb-io": [
+"cloud"
+],
+"k8s-gpu-allocator": [
+"cloud"
+],
+"k8sgpt-ai": [
+"cloud",
+"ai"
+],
+"k8up-io": [
+"cloud"
+],
+"k9mail": [
+"social"
+],
+"kagent-dev": [
+"cloud",
+"ai"
+],
+"kai-scheduler": [
+"cloud"
+],
+"kairos-io": [
+"os",
+"cloud"
+],
+"kaito-project": [
+"cloud",
+"ai"
+],
+"kanisterio": [
+"cloud"
+],
+"kapicorp": [
+"cloud"
+],
+"karmada-io": [
+"cloud"
+],
+"kata-containers": [
+"cloud"
+],
+"kbind-dev": [
+"cloud"
+],
+"kcl-lang": [
+"lang",
+"cloud"
+],
+"kcp-dev": [
+"cloud"
+],
+"kde": [
+"os",
+"arts"
+],
+"keda": [
+"cloud"
+],
+"kedacore": [
+"cloud"
+],
+"keploy": [
+"devtools"
+],
+"keptn": [
+"cloud"
+],
+"keptn-contrib": [
+"cloud"
+],
+"keras-team": [
+"ai"
+],
+"kernelci": [
+"os"
+],
+"kestra-io": [
+"data"
+],
+"keycloak": [
+"security"
+],
+"keylime": [
+"security"
+],
+"kgateway-dev": [
+"cloud"
+],
+"kicad": [
+"hardware"
+],
+"kitops-ml": [
+"ai"
+],
+"kiwix": [
+"learn"
+],
+"kmesh-net": [
+"cloud"
+],
+"knative": [
+"cloud"
+],
+"knative-extensions": [
+"cloud"
+],
+"knative-sandbox": [
+"cloud"
+],
+"knime": [
+"data"
+],
+"ko-build": [
+"cloud"
+],
+"kolibrios": [
+"os"
+],
+"konflux-ci": [
+"cloud"
+],
+"konveyor": [
+"cloud"
+],
+"koordinates": [
+"maps"
+],
+"koordinator-sh": [
+"cloud"
+],
+"kornia": [
+"ai"
+],
+"kptdev": [
+"cloud"
+],
+"krator-rs": [
+"cloud"
+],
+"krkn-chaos": [
+"cloud"
+],
+"kro-run": [
+"cloud"
+],
+"krustlet": [
+"cloud"
+],
+"kserve": [
+"ai"
+],
+"kuadrant": [
+"cloud"
+],
+"kuasar-io": [
+"cloud"
+],
+"kube-burner": [
+"cloud"
+],
+"kube-logging": [
+"cloud"
+],
+"kube-rs": [
+"cloud"
+],
+"kube-vip": [
+"cloud"
+],
+"kubean-io": [
+"cloud"
+],
+"kubearmor": [
+"security"
+],
+"kubeclipper": [
+"cloud"
+],
+"kubedl-io": [
+"ai"
+],
+"kubeedge": [
+"cloud"
+],
+"kubeelasti": [
+"cloud"
+],
+"kubefleet-dev": [
+"cloud"
+],
+"kubeflow": [
+"ai",
+"cloud"
+],
+"kubeovn": [
+"cloud"
+],
+"kuberay-project": [
+"ai",
+"cloud"
+],
+"kubereboot": [
+"cloud"
+],
+"kuberhealthy": [
+"cloud"
+],
+"kubernetes": [
+"cloud"
+],
+"kubernetes-csi": [
+"cloud"
+],
+"kubernetes-sigs": [
+"cloud"
+],
+"kubescape": [
+"security"
+],
+"kubeslice": [
+"cloud"
+],
+"kubestellar": [
+"cloud"
+],
+"kubevela": [
+"cloud"
+],
+"kubevirt": [
+"cloud"
+],
+"kubewarden": [
+"security"
+],
+"kudobuilder": [
+"cloud"
+],
+"kumahq": [
+"cloud"
+],
+"kusionstack": [
+"cloud"
+],
+"kvcache-ai": [
+"ai"
+],
+"kwdb": [
+"data"
+],
+"kworkflow": [
+"os"
+],
+"kyverno": [
+"cloud",
+"security"
+],
+"l3af-project": [
+"cloud"
+],
+"labluapucrio": [
+"lang"
+],
+"lagadic": [
+"robot"
+],
+"lagom": [
+"web"
+],
+"languagetool-org": [
+"edit"
+],
+"lappis-tools": [
+"social"
+],
+"laravel": [
+"web"
+],
+"layer5io": [
+"cloud"
+],
+"ldv-klever": [
+"devtools"
+],
+"leapcode": [
+"security"
+],
+"learning-unlimited": [
+"learn"
+],
+"learningequality": [
+"learn"
+],
+"ledgerhq": [
+"chain"
+],
+"lf-decentralized-trust-labs": [
+"chain"
+],
+"lfd": [
+"os"
+],
+"lfdt-lockness": [
+"security"
+],
+"lfdt-paladin": [
+"chain"
+],
+"lfdt-web3j": [
+"chain"
+],
+"libav": [
+"music"
+],
+"libcamera": [
+"os"
+],
+"libcdio": [
+"music"
+],
+"libertem": [
+"science"
+],
+"libgdx": [
+"games"
+],
+"libra-tools": [
+"devtools"
+],
+"librecad": [
+"arts"
+],
+"librecube": [
+"space"
+],
+"librehealthio": [
+"health"
+],
+"libreoffice": [
+"edit"
+],
+"librespacefoundation": [
+"space"
+],
+"libreswan": [
+"security"
+],
+"libssh": [
+"security"
+],
+"libuv": [
+"os"
+],
+"libvirt": [
+"cloud"
+],
+"lightning-signer": [
+"chain"
+],
+"lightningdevkit": [
+"chain"
+],
+"lightningnetwork": [
+"chain"
+],
+"lima-vm": [
+"os"
+],
+"linearmouse": [
+"os"
+],
+"lingdojo": [
+"learn"
+],
+"linkerd": [
+"cloud"
+],
+"linuxdeepin": [
+"os"
+],
+"linuxfoundation": [
+"os"
+],
+"linuxfoundationgsoc": [
+"os"
+],
+"liquidgalaxylab": [
+"maps"
+],
+"litmuschaos": [
+"cloud"
+],
+"llm-d": [
+"ai",
+"cloud"
+],
+"llvm": [
+"lang"
+],
+"lmms": [
+"music"
+],
+"locationtech": [
+"maps"
+],
+"longhorn": [
+"cloud"
+],
+"lowrisc": [
+"hardware"
+],
+"loxilb-io": [
+"cloud"
+],
+"luarocks": [
+"devtools"
+],
+"m-lab": [
+"data"
+],
+"m2b3": [
+"ai"
+],
+"mablab": [
+"science"
+],
+"macports": [
+"devtools"
+],
+"madanalysis": [
+"science"
+],
+"magma": [
+"cloud"
+],
+"malariagen": [
+"health",
+"science"
+],
+"mandiant": [
+"security"
+],
+"mantinedev": [
+"web"
+],
+"mapaction": [
+"maps"
+],
+"mapeditor": [
+"games"
+],
+"mariadb": [
+"data"
+],
+"markedjs": [
+"devtools"
+],
+"mastodon": [
+"social"
+],
+"mathesar-foundation": [
+"data"
+],
+"matplotlib": [
+"data"
+],
+"matrix-org": [
+"social"
+],
+"matrixhub-ai": [
+"ai"
+],
+"mattermost": [
+"social"
+],
+"mautic": [
+"web"
+],
+"mbdyn": [
+"science"
+],
+"mbed-ce": [
+"hardware"
+],
+"mcgill-space-institute": [
+"space"
+],
+"mdanalysis": [
+"science"
+],
+"mdn": [
+"web"
+],
+"mediacloud": [
+"data"
+],
+"meds-ee-uet": [
+"hardware"
+],
+"meds-uet": [
+"hardware"
+],
+"memorilabs": [
+"ai"
+],
+"merbridge": [
+"cloud"
+],
+"meriyah": [
+"devtools"
+],
+"merledu": [
+"hardware"
+],
+"mesa": [
+"science"
+],
+"mesa3d": [
+"os"
+],
+"meshery": [
+"cloud"
+],
+"meshery-extensions": [
+"cloud"
+],
+"metabrainz": [
+"music",
+"data"
+],
+"metacall": [
+"lang"
+],
+"metal3-io": [
+"cloud"
+],
+"metallb": [
+"cloud"
+],
+"mggg": [
+"data",
+"maps"
+],
+"microcks": [
+"devtools"
+],
+"microkernel-devroom": [
+"os"
+],
+"micronaut-projects": [
+"web"
+],
+"microprofile": [
+"cloud"
+],
+"microsoft": [
+"devtools"
+],
+"microsoftedge": [
+"web"
+],
+"mifos": [
+"chain"
+],
+"mindersec": [
+"security"
+],
+"mindspore-ai": [
+"ai"
+],
+"mit-cml": [
+"learn"
+],
+"mixxxdj": [
+"music"
+],
+"ml4sci": [
+"ai",
+"science"
+],
+"mllam": [
+"ai",
+"science"
+],
+"mloda-ai": [
+"ai"
+],
+"mlpack": [
+"ai"
+],
+"mlr-org": [
+"ai"
+],
+"mne-tools": [
+"science"
+],
+"mochajs": [
+"devtools"
+],
+"modeci": [
+"science"
+],
+"modelpack": [
+"ai",
+"cloud"
+],
+"mofa-org": [
+"ai"
+],
+"moganlab": [
+"edit"
+],
+"moira-alert": [
+"cloud"
+],
+"moja-global": [
+"science"
+],
+"moment": [
+"web"
+],
+"monadoy": [
+"os"
+],
+"monarch-initiative": [
+"health",
+"science"
+],
+"mono": [
+"lang"
+],
+"monocle2ai": [
+"ai"
+],
+"monum": [
+"social"
+],
+"moodle": [
+"learn"
+],
+"moonbitlang": [
+"lang"
+],
+"moorcheh-ai": [
+"ai"
+],
+"mostrop2p": [
+"chain"
+],
+"movingblocks": [
+"games"
+],
+"mozilla": [
+"web"
+],
+"mpv-player": [
+"music"
+],
+"mrpt": [
+"robot"
+],
+"msdk": [
+"science"
+],
+"mui": [
+"web"
+],
+"multithreadcorner": [
+"science"
+],
+"musescore": [
+"music"
+],
+"muzima": [
+"health"
+],
+"my-conservation-life": [
+"science"
+],
+"mzmine": [
+"science"
+],
+"mzmine-ms-dial-gsoc": [
+"science"
+],
+"n8n-io": [
+"devtools"
+],
+"named-data": [
+"os"
+],
+"nats-io": [
+"cloud"
+],
+"navidrome": [
+"music"
+],
+"nbdt-journal": [
+"science"
+],
+"ndexbio": [
+"science"
+],
+"nebari-dev": [
+"ai",
+"cloud"
+],
+"neovim": [
+"edit",
+"devtools"
+],
+"netbsd": [
+"os"
+],
+"netfilter-project": [
+"os",
+"security"
+],
+"netflix": [
+"ai",
+"cloud"
+],
+"netlogo": [
+"science",
+"learn"
+],
+"netty": [
+"web"
+],
+"networkservicemesh": [
+"cloud"
+],
+"networkx": [
+"math"
+],
+"neuroinformatics-unit": [
+"science"
+],
+"neutralinojs": [
+"web"
+],
+"nexu-io": [
+"ai"
+],
+"nightwatchjs": [
+"devtools"
+],
+"nipype": [
+"science"
+],
+"nisyslab": [
+"health"
+],
+"nitrojs": [
+"web"
+],
+"nixos": [
+"os"
+],
+"nmap": [
+"security"
+],
+"nmstate": [
+"os"
+],
+"no-human-ai": [
+"ai"
+],
+"nocalhost": [
+"cloud"
+],
+"node-red": [
+"devtools"
+],
+"nodejs": [
+"lang"
+],
+"notaryproject": [
+"security"
+],
+"npm": [
+"devtools"
+],
+"nrnb": [
+"science"
+],
+"nsb-ucsc": [
+"science"
+],
+"nsnam": [
+"science"
+],
+"nteract": [
+"devtools"
+],
+"nucleuscloud": [
+"security",
+"data"
+],
+"numaproj": [
+"data",
+"cloud"
+],
+"numfocus": [
+"science"
+],
+"numpy": [
+"math"
+],
+"nuxt": [
+"web"
+],
+"nvaccess": [
+"social"
+],
+"nvidia": [
+"ai"
+],
+"nvidia-nemo": [
+"ai"
+],
+"o-ran-sc": [
+"cloud"
+],
+"oam-dev": [
+"cloud"
+],
+"oauth2-proxy": [
+"security"
+],
+"obf": [
+"science"
+],
+"obsproject": [
+"edit"
+],
+"ocaml": [
+"lang"
+],
+"odk-x": [
+"data"
+],
+"ohcnetwork": [
+"health"
+],
+"oisf": [
+"security"
+],
+"omegaup": [
+"learn"
+],
+"onap": [
+"cloud"
+],
+"onebusaway": [
+"maps"
+],
+"onnx": [
+"ai"
+],
+"ooni": [
+"security"
+],
+"opcr-io": [
+"cloud"
+],
+"open-cluster-management-io": [
+"cloud"
+],
+"open-detection": [
+"ai"
+],
+"open-ephys": [
+"science"
+],
+"open-feature": [
+"devtools"
+],
+"open-gitops": [
+"cloud"
+],
+"open-horizon": [
+"cloud"
+],
+"open-keychain": [
+"security"
+],
+"open-life-science": [
+"learn"
+],
+"open-mss": [
+"science"
+],
+"open-policy-agent": [
+"cloud"
+],
+"open-quantum-safe": [
+"security"
+],
+"open-telemetry": [
+"cloud"
+],
+"open-workflow-specification": [
+"cloud"
+],
+"open2c": [
+"science"
+],
+"openafs-contrib": [
+"os"
+],
+"openanolis": [
+"os"
+],
+"openarchive": [
+"web"
+],
+"openastronomy": [
+"space"
+],
+"openaustralia": [
+"social"
+],
+"openbao": [
+"security"
+],
+"openboxes": [
+"health"
+],
+"opencensus": [
+"cloud"
+],
+"openchemistry": [
+"science"
+],
+"openchoreo": [
+"cloud"
+],
+"openclimatefix": [
+"science"
+],
+"opencollective": [
+"social"
+],
+"opencontainers": [
+"cloud"
+],
+"opencost": [
+"cloud"
+],
+"opencurve": [
+"cloud"
+],
+"opencv": [
+"ai"
+],
+"opendatahub-io": [
+"ai"
+],
+"opendaylight": [
+"cloud"
+],
+"openebs": [
+"cloud"
+],
+"openedx": [
+"learn"
+],
+"openelb": [
+"cloud"
+],
+"openelisglobal": [
+"health"
+],
+"openemr": [
+"health"
+],
+"openeuler-mirror": [
+"os"
+],
+"openeverest": [
+"cloud",
+"data"
+],
+"openfga": [
+"security"
+],
+"openfheorg": [
+"security"
+],
+"openfoodfacts": [
+"health"
+],
+"openfunction": [
+"cloud"
+],
+"opengauss-mirror": [
+"data"
+],
+"opengemini": [
+"data"
+],
+"openhab": [
+"os"
+],
+"openhitls": [
+"security"
+],
+"openhmd": [
+"os"
+],
+"openhpc": [
+"cloud"
+],
+"openhumans": [
+"health"
+],
+"openhwfoundation": [
+"hardware"
+],
+"openjdk": [
+"lang"
+],
+"openjs-foundation": [
+"web"
+],
+"openkruise": [
+"cloud"
+],
+"openkylin": [
+"os"
+],
+"openlmis": [
+"health"
+],
+"openmainframeproject": [
+"os"
+],
+"openmainframeproject-internship": [
+"os"
+],
+"openmf": [
+"chain"
+],
+"openmined": [
+"security",
+"ai"
+],
+"openml": [
+"ai"
+],
+"openmrs": [
+"health"
+],
+"openms": [
+"science"
+],
+"opennetworkinglab": [
+"cloud"
+],
+"opennookorg": [
+"web"
+],
+"openobservability": [
+"cloud"
+],
+"openprinting": [
+"os"
+],
+"openrct2": [
+"games"
+],
+"openrefine": [
+"data"
+],
+"openrl-dev": [
+"ai"
+],
+"openroberta": [
+"learn",
+"robot"
+],
+"openruyi-project": [
+"os"
+],
+"openscad": [
+"arts"
+],
+"opensciencelabs": [
+"science"
+],
+"openseadragon": [
+"web"
+],
+"openservicemesh": [
+"cloud"
+],
+"openshift": [
+"cloud"
+],
+"opensips": [
+"social"
+],
+"opensourcebrain": [
+"science"
+],
+"openssl": [
+"security"
+],
+"openstack": [
+"cloud"
+],
+"openstates": [
+"data"
+],
+"openstreetmap": [
+"maps"
+],
+"opensuse": [
+"os"
+],
+"opentelemetry": [
+"cloud"
+],
+"opentiny": [
+"web"
+],
+"opentofu": [
+"cloud"
+],
+"opentokenizedassetstandard": [
+"chain"
+],
+"opentracing": [
+"cloud"
+],
+"opentracing-contrib": [
+"cloud"
+],
+"openttd": [
+"games"
+],
+"openvinotoolkit": [
+"ai"
+],
+"openwisp": [
+"cloud"
+],
+"openworm": [
+"science"
+],
+"openwrt": [
+"os"
+],
+"openyurtio": [
+"cloud"
+],
+"operator-framework": [
+"cloud"
+],
+"opiproject": [
+"cloud"
+],
+"opnfv": [
+"cloud"
+],
+"opntec": [
+"web"
+],
+"oppia": [
+"learn"
+],
+"optiland": [
+"science"
+],
+"optimagic-dev": [
+"math"
+],
+"optiqor": [
+"cloud"
+],
+"optuna": [
+"ai"
+],
+"oras-project": [
+"cloud"
+],
+"orcasound": [
+"science",
+"music"
+],
+"orcwg": [
+"security"
+],
+"orel-group": [
+"science"
+],
+"organicmaps": [
+"maps"
+],
+"oscal-compass": [
+"security"
+],
+"osemosys": [
+"science"
+],
+"osgeo": [
+"maps"
+],
+"osgi": [
+"lang"
+],
+"osipi": [
+"health"
+],
+"osrf": [
+"robot"
+],
+"ossf": [
+"security"
+],
+"osuosl": [
+"cloud"
+],
+"ovirt": [
+"cloud"
+],
+"ovn-kubernetes": [
+"cloud"
+],
+"ow2": [
+"cloud"
+],
+"owasp": [
+"security"
+],
+"owasp-blt": [
+"security"
+],
+"owid": [
+"data"
+],
+"owncast": [
+"social"
+],
+"owncloud": [
+"web"
+],
+"owtf": [
+"security"
+],
+"oxia-db": [
+"data"
+],
+"oxynote": [
+"edit"
+],
+"p2plabsxyz": [
+"web"
+],
+"p2psp": [
+"music"
+],
+"p4lang": [
+"lang"
+],
+"pal-robotics": [
+"robot"
+],
+"palisadoesfoundation": [
+"social"
+],
+"pallets": [
+"web"
+],
+"panda3d": [
+"games"
+],
+"pandas-dev": [
+"data"
+],
+"panoptes": [
+"space"
+],
+"paradoxika": [
+"math"
+],
+"parallaxsecond": [
+"security"
+],
+"paralus": [
+"cloud"
+],
+"parcel-bundler": [
+"devtools"
+],
+"parsl": [
+"science"
+],
+"pathvisio": [
+"science"
+],
+"pecanproject": [
+"science"
+],
+"peragro": [
+"data"
+],
+"percona": [
+"data"
+],
+"performancecopilot": [
+"cloud"
+],
+"perl": [
+"lang"
+],
+"perses": [
+"cloud"
+],
+"pgmpy": [
+"ai"
+],
+"pgperffarm": [
+"data"
+],
+"pgrouting": [
+"maps"
+],
+"pharo-project": [
+"lang"
+],
+"php": [
+"lang"
+],
+"phpbb": [
+"social"
+],
+"phpmyadmin": [
+"data"
+],
+"pidgin-instant-messenger": [
+"social"
+],
+"pikastech": [
+"lang"
+],
+"pingcap": [
+"data"
+],
+"pipe-cd": [
+"cloud"
+],
+"pipedreamhq": [
+"devtools"
+],
+"piraeusdatastore": [
+"cloud"
+],
+"pitivi": [
+"edit"
+],
+"pixie-io": [
+"cloud"
+],
+"plaid": [
+"chain"
+],
+"plan9foundation": [
+"os"
+],
+"plasma-umass": [
+"devtools"
+],
+"playframework": [
+"web"
+],
+"plone": [
+"web"
+],
+"plotly": [
+"data"
+],
+"pmd": [
+"devtools"
+],
+"pmem": [
+"os"
+],
+"pmndrs": [
+"web"
+],
+"pnpm": [
+"devtools"
+],
+"pocketpy": [
+"lang"
+],
+"podman-container-tools": [
+"cloud"
+],
+"podman-desktop": [
+"cloud"
+],
+"pointcloudlibrary": [
+"ai"
+],
+"polarsys": [
+"devtools"
+],
+"pollinations": [
+"ai"
+],
+"polly-labs-gmbh": [
+"lang"
+],
+"polypheny": [
+"data"
+],
+"ponder-lab": [
+"devtools"
+],
+"posit-foundation": [
+"hardware",
+"math"
+],
+"postgis": [
+"maps",
+"data"
+],
+"postgres": [
+"data"
+],
+"postman-open-technologies": [
+"devtools"
+],
+"powerdns": [
+"cloud"
+],
+"pq-code-package": [
+"security"
+],
+"pravega": [
+"data"
+],
+"praxis-proxy": [
+"cloud"
+],
+"precice": [
+"science"
+],
+"prefix-dev": [
+"devtools"
+],
+"prettier": [
+"devtools"
+],
+"prisma": [
+"data"
+],
+"prismmodelchecker": [
+"math"
+],
+"probabl-ai": [
+"ai"
+],
+"probot": [
+"devtools"
+],
+"processing": [
+"arts",
+"learn"
+],
+"project-akri": [
+"cloud"
+],
+"project-copacetic": [
+"security",
+"cloud"
+],
+"project-dalec": [
+"cloud"
+],
+"project-hami": [
+"cloud"
+],
+"project-stacker": [
+"cloud"
+],
+"project-wikiloop": [
+"data"
+],
+"project-zot": [
+"cloud"
+],
+"projectcapsule": [
+"cloud"
+],
+"projectcontour": [
+"cloud"
+],
+"projectmesa": [
+"science"
+],
+"prometheus": [
+"cloud"
+],
+"prometheus-operator": [
+"cloud"
+],
+"psf": [
+"lang"
+],
+"pslabio": [
+"hardware",
+"science"
+],
+"publiclab": [
+"science"
+],
+"pulseaudio": [
+"music"
+],
+"puppeteer": [
+"devtools"
+],
+"purr-data": [
+"music"
+],
+"pvlib": [
+"science"
+],
+"pwndbg": [
+"security"
+],
+"pyar": [
+"social"
+],
+"pybamm-team": [
+"science"
+],
+"pycalendar": [
+"web"
+],
+"pydata": [
+"data"
+],
+"pyladies": [
+"social"
+],
+"pylint-dev": [
+"devtools"
+],
+"pylops": [
+"math"
+],
+"pymc-devs": [
+"math"
+],
+"pypa": [
+"devtools"
+],
+"pysal": [
+"maps"
+],
+"python": [
+"lang"
+],
+"python-humanize": [
+"devtools"
+],
+"qboson": [
+"science"
+],
+"qbtrix": [
+"other"
+],
+"qdrant": [
+"data",
+"ai"
+],
+"qemu": [
+"os"
+],
+"qgis": [
+"maps"
+],
+"qgrad": [
+"science"
+],
+"qter-project": [
+"web"
+],
+"quarkusio": [
+"web"
+],
+"quasarframework": [
+"web"
+],
+"qubesos": [
+"os",
+"security"
+],
+"queryverse": [
+"data"
+],
+"qutip": [
+"science"
+],
+"r-devel": [
+"lang"
+],
+"racklet": [
+"hardware",
+"cloud"
+],
+"radar-base": [
+"health"
+],
+"radareorg": [
+"security"
+],
+"radis": [
+"science"
+],
+"radius-project": [
+"cloud"
+],
+"rails": [
+"web"
+],
+"rapid7": [
+"security"
+],
+"rapidsai": [
+"data",
+"ai"
+],
+"rare-technologies": [
+"ai"
+],
+"ratify-project": [
+"security"
+],
+"rawtherapee": [
+"edit"
+],
+"raycast": [
+"devtools"
+],
+"rbvi": [
+"science"
+],
+"rdkit": [
+"science"
+],
+"react-native-elements": [
+"web"
+],
+"reactjs": [
+"web"
+],
+"reactome": [
+"science"
+],
+"reactos": [
+"os"
+],
+"readthedocs": [
+"devtools"
+],
+"recharts": [
+"web"
+],
+"redhenlab": [
+"science",
+"ai"
+],
+"redis": [
+"data"
+],
+"reduxjs": [
+"web"
+],
+"reframe-oss": [
+"devtools"
+],
+"reltrans": [
+"space"
+],
+"remix-run": [
+"web"
+],
+"repository-service-tuf": [
+"security"
+],
+"responsible-ai-and-human-centred-technology": [
+"ai"
+],
+"responsively-org": [
+"devtools"
+],
+"revault": [
+"chain"
+],
+"ride-the-lightning": [
+"chain"
+],
+"rimuqmc": [
+"science"
+],
+"riot-os": [
+"os",
+"hardware"
+],
+"riscv": [
+"hardware"
+],
+"riscv-android-src": [
+"hardware",
+"os"
+],
+"riscv-non-isa": [
+"hardware"
+],
+"riscv-software-src": [
+"hardware"
+],
+"rizinorg": [
+"security"
+],
+"rkt": [
+"cloud"
+],
+"robcog-iai": [
+"robot",
+"ai"
+],
+"robocomp": [
+"robot"
+],
+"robolectric": [
+"devtools"
+],
+"robosats": [
+"chain"
+],
+"rocketchat": [
+"social"
+],
+"rolecraft-sh": [
+"ai",
+"security"
+],
+"rollup": [
+"devtools"
+],
+"roncalabreselab": [
+"science"
+],
+"rook": [
+"cloud"
+],
+"root-project": [
+"science",
+"data"
+],
+"ropensci": [
+"science"
+],
+"ros-planning": [
+"robot"
+],
+"rosetta-bioc": [
+"science"
+],
+"rothamsted": [
+"science"
+],
+"rspamd": [
+"security",
+"social"
+],
+"rsqliteadmin": [
+"data"
+],
+"rstats-gsoc": [
+"math",
+"lang"
+],
+"rt-thread": [
+"os"
+],
+"rtems": [
+"os"
+],
+"rubygsoc": [
+"lang"
+],
+"rucio": [
+"data",
+"science"
+],
+"runatlantis": [
+"cloud"
+],
+"runmedev": [
+"cloud",
+"devtools"
+],
+"rust-bitcoin": [
+"chain"
+],
+"rust-lang": [
+"lang"
+],
+"rustsbi": [
+"hardware"
+],
+"ruxailab": [
+"web",
+"ai"
+],
+"ruyiai-stack": [
+"ai",
+"hardware"
+],
+"ruyicommunity": [
+"hardware"
+],
+"ruyisdk": [
+"hardware",
+"devtools"
+],
+"sagemath": [
+"math"
+],
+"sakaiproject": [
+"learn"
+],
+"salesforce": [
+"devtools"
+],
+"samba-team": [
+"os"
+],
+"sandbox-quantum": [
+"security"
+],
+"sanger-tol": [
+"science"
+],
+"saving-satoshi": [
+"learn",
+"chain"
+],
+"sbi-dev": [
+"ai",
+"science"
+],
+"sbmlteam": [
+"science"
+],
+"sbomit": [
+"security"
+],
+"sbrg": [
+"science"
+],
+"sbu-bmi": [
+"health"
+],
+"scala": [
+"lang"
+],
+"scalacenter": [
+"lang"
+],
+"schemahero": [
+"data",
+"cloud"
+],
+"scikit-bio": [
+"science"
+],
+"scikit-hep": [
+"science"
+],
+"scikit-image": [
+"ai"
+],
+"scikit-learn": [
+"ai"
+],
+"scilab": [
+"math"
+],
+"sciml": [
+"ai",
+"science"
+],
+"scipy": [
+"math",
+"science"
+],
+"sciruby": [
+"science",
+"math"
+],
+"score-spec": [
+"cloud"
+],
+"scorelab": [
+"security"
+],
+"scrapy": [
+"data"
+],
+"scratchfoundation": [
+"learn"
+],
+"scummvm": [
+"games"
+],
+"scylladb": [
+"os"
+],
+"sdcio": [
+"cloud"
+],
+"sealerio": [
+"cloud"
+],
+"seaql": [
+"data"
+],
+"seedsigner": [
+"chain"
+],
+"seldon-code": [
+"science"
+],
+"selfcustody": [
+"chain"
+],
+"sermant-io": [
+"cloud"
+],
+"serverless-devs": [
+"cloud"
+],
+"service-mesh-performance": [
+"cloud"
+],
+"servicemeshinterface": [
+"cloud"
+],
+"servo": [
+"web"
+],
+"sevntu-checkstyle": [
+"devtools"
+],
+"shadcn-labs": [
+"web"
+],
+"shaka-project": [
+"music"
+],
+"shap": [
+"ai"
+],
+"sharingio": [
+"devtools"
+],
+"sharmalab": [
+"health"
+],
+"shikijs": [
+"devtools"
+],
+"shipwright-io": [
+"cloud"
+],
+"shogun-toolbox": [
+"ai"
+],
+"shopstr-eng": [
+"chain"
+],
+"sigmah-dev": [
+"social"
+],
+"signoz": [
+"cloud"
+],
+"simple-icons": [
+"arts"
+],
+"skooner-k8s": [
+"cloud"
+],
+"sktime": [
+"ai"
+],
+"skypyproject": [
+"space"
+],
+"slidevjs": [
+"edit"
+],
+"slimplanet": [
+"cloud"
+],
+"slimtoolkit": [
+"cloud"
+],
+"society-for-arts-and-technology-sat": [
+"arts"
+],
+"socketio": [
+"web"
+],
+"sodafoundation": [
+"data"
+],
+"softwareheritage": [
+"data"
+],
+"solettaproject": [
+"os"
+],
+"sonic-net": [
+"os"
+],
+"sosy-lab": [
+"devtools"
+],
+"spacemit-com": [
+"hardware"
+],
+"spcl": [
+"science"
+],
+"spdx": [
+"security"
+],
+"spectralpython": [
+"science"
+],
+"spesmilo": [
+"chain"
+],
+"spiderlabs": [
+"security"
+],
+"spidernet-io": [
+"cloud"
+],
+"spiffe": [
+"security"
+],
+"spinalhdl": [
+"hardware"
+],
+"spinframework": [
+"cloud"
+],
+"spring-projects": [
+"web"
+],
+"sqlancer": [
+"data"
+],
+"stan-dev": [
+"math"
+],
+"statsmodels": [
+"math"
+],
+"stattag": [
+"science"
+],
+"stdlib-js": [
+"math"
+],
+"stellar-group": [
+"science"
+],
+"stemformatics": [
+"science"
+],
+"stingraysoftware": [
+"space"
+],
+"stjude": [
+"health"
+],
+"storybookjs": [
+"devtools"
+],
+"strace": [
+"os"
+],
+"stratosphereips": [
+"security"
+],
+"stratum-mining": [
+"chain"
+],
+"streetmix": [
+"web"
+],
+"strimzi": [
+"cloud"
+],
+"su2code": [
+"science"
+],
+"submariner-io": [
+"cloud"
+],
+"submitty": [
+"learn"
+],
+"sugarlabs": [
+"learn"
+],
+"sunpy": [
+"space"
+],
+"supabase": [
+"data"
+],
+"superedge": [
+"cloud"
+],
+"supertuxkart": [
+"games"
+],
+"sustainable-computing-io": [
+"cloud"
+],
+"sveltejs": [
+"web"
+],
+"symbiflow": [
+"hardware"
+],
+"symfony": [
+"web"
+],
+"sympy": [
+"math"
+],
+"synbiodex": [
+"science"
+],
+"synfig": [
+"arts"
+],
+"systemd": [
+"os"
+],
+"systers": [
+"social"
+],
+"tailwindlabs": [
+"web"
+],
+"talaia-labs": [
+"chain"
+],
+"tanstack": [
+"web"
+],
+"tarantool": [
+"data"
+],
+"tardis-sn": [
+"space"
+],
+"taskflow": [
+"devtools"
+],
+"tauri-apps": [
+"web"
+],
+"teamdigitale": [
+"web"
+],
+"teammates": [
+"learn"
+],
+"tektoncd": [
+"cloud"
+],
+"telepresenceio": [
+"cloud"
+],
+"tellerops": [
+"security"
+],
+"tensorblock": [
+"ai"
+],
+"tensorflow": [
+"ai"
+],
+"terasology": [
+"games"
+],
+"testing-library": [
+"devtools"
+],
+"thanos-community": [
+"cloud"
+],
+"thanos-io": [
+"cloud"
+],
+"the-ai-alliance": [
+"ai"
+],
+"the-devops-daily": [
+"learn"
+],
+"the-openroad-project": [
+"hardware"
+],
+"the-turing-way": [
+"science"
+],
+"thealgorithms": [
+"learn"
+],
+"thedatapipe": [
+"ai"
+],
+"theforeman": [
+"cloud"
+],
+"theochem": [
+"science"
+],
+"thesofproject": [
+"music"
+],
+"theupdateframework": [
+"security"
+],
+"tianocore": [
+"hardware"
+],
+"tikv": [
+"data"
+],
+"timvideos": [
+"music",
+"hardware"
+],
+"tin-computer": [
+"ai"
+],
+"tinkerbell": [
+"cloud"
+],
+"tlaplus": [
+"lang"
+],
+"tmvadnn": [
+"ai"
+],
+"todogroup": [
+"social"
+],
+"tokenetes": [
+"security"
+],
+"tokio-rs": [
+"lang"
+],
+"topoteretes": [
+"ai"
+],
+"torproject": [
+"security"
+],
+"towhee-io": [
+"ai"
+],
+"tox-dev": [
+"devtools"
+],
+"tracer-cloud": [
+"cloud"
+],
+"traceroot-ai": [
+"ai"
+],
+"tremor-rs": [
+"data"
+],
+"trickstercache": [
+"cloud"
+],
+"tungstenfabric": [
+"cloud"
+],
+"turinglang": [
+"math"
+],
+"twentyhq": [
+"web"
+],
+"twisted": [
+"web"
+],
+"typelead": [
+"lang"
+],
+"typelevel": [
+"lang"
+],
+"typetools": [
+"devtools"
+],
+"typo3": [
+"web"
+],
+"uaanchorage": [
+"science"
+],
+"uc-cdis": [
+"data",
+"health"
+],
+"uc-ospo-network": [
+"science"
+],
+"uccross": [
+"science"
+],
+"ucsc-ospo": [
+"science"
+],
+"ucscxena": [
+"science"
+],
+"unicef": [
+"social"
+],
+"unicode-org": [
+"devtools"
+],
+"unikraft": [
+"os",
+"cloud"
+],
+"unitexgramlab": [
+"ai"
+],
+"unstructuredstudio": [
+"learn"
+],
+"up-for-grabs": [
+"social"
+],
+"upstreamdata": [
+"chain"
+],
+"urban-energy-systems-laboratory-empa": [
+"science"
+],
+"urunc-dev": [
+"cloud"
+],
+"ushahidi": [
+"social"
+],
+"v6d-io": [
+"data"
+],
+"vacanza": [
+"data"
+],
+"valkey-io": [
+"data"
+],
+"vega": [
+"data"
+],
+"vegawidget": [
+"data"
+],
+"velero-io": [
+"cloud"
+],
+"veraison": [
+"security"
+],
+"vercel": [
+"web"
+],
+"verilator": [
+"hardware"
+],
+"vert-x3": [
+"web"
+],
+"vexa-ai": [
+"ai"
+],
+"victoriametrics": [
+"cloud"
+],
+"videolan": [
+"music"
+],
+"vinteumorg": [
+"chain"
+],
+"virtual-kubelet": [
+"cloud"
+],
+"vitejs": [
+"devtools"
+],
+"vitessio": [
+"data"
+],
+"vitrivr": [
+"data"
+],
+"vllm-project": [
+"ai"
+],
+"vm-api": [
+"cloud"
+],
+"voidenhq": [
+"devtools"
+],
+"volcano-sh": [
+"cloud"
+],
+"vscode-kubernetes-tools": [
+"devtools",
+"cloud"
+],
+"vtsuperdarn": [
+"space"
+],
+"vuejs": [
+"web"
+],
+"w3c": [
+"web"
+],
+"wagtail": [
+"web"
+],
+"wasmcloud": [
+"cloud"
+],
+"wasmedge": [
+"cloud"
+],
+"wavefnd": [
+"lang"
+],
+"waycrate": [
+"os"
+],
+"wayland-project": [
+"os"
+],
+"weaviate": [
+"data",
+"ai"
+],
+"web3j": [
+"chain"
+],
+"webdriverio": [
+"devtools"
+],
+"webgoat": [
+"security"
+],
+"webpack": [
+"devtools"
+],
+"weecology": [
+"science"
+],
+"werf": [
+"cloud"
+],
+"wesnoth": [
+"games"
+],
+"whatwg": [
+"web"
+],
+"wikieducationfoundation": [
+"learn"
+],
+"wikimedia": [
+"web"
+],
+"wikimedia-gadgets": [
+"web"
+],
+"wikipathways": [
+"science"
+],
+"wildfly-security-incubator": [
+"security"
+],
+"wine-mirror": [
+"os"
+],
+"winery": [
+"cloud"
+],
+"wireshark": [
+"security"
+],
+"withastro": [
+"web"
+],
+"wordpress": [
+"web"
+],
+"worldbrain": [
+"web"
+],
+"wso2": [
+"cloud"
+],
+"wxwidgets": [
+"web"
+],
+"xaos-project": [
+"math"
+],
+"xapian": [
+"data"
+],
+"xarray": [
+"data"
+],
+"xbmc": [
+"music"
+],
+"xen-project": [
+"os"
+],
+"xfce-mirror": [
+"os"
+],
+"xi-editor": [
+"edit"
+],
+"xiangyu-hu": [
+"science"
+],
+"xiph": [
+"music"
+],
+"xkdr": [
+"math"
+],
+"xline-kv": [
+"data"
+],
+"xpra-org": [
+"os"
+],
+"xrdesktop": [
+"os"
+],
+"xregistry": [
+"cloud"
+],
+"xsf": [
+"social"
+],
+"xuri": [
+"edit"
+],
+"xwiki": [
+"web"
+],
+"yargs": [
+"devtools"
+],
+"yfosp": [
+"learn"
+],
+"yoctoproject": [
+"os"
+],
+"you-dont-need": [
+"learn"
+],
+"youki-dev": [
+"cloud"
+],
+"yt-project": [
+"science"
+],
+"yunionio": [
+"cloud"
+],
+"zalando-incubator": [
+"cloud"
+],
+"zaproxy": [
+"security"
+],
+"zarr-developers": [
+"data"
+],
+"zeek": [
+"security"
+],
+"zendalona": [
+"social"
+],
+"zenodo": [
+"science"
+],
+"zephyrproject-rtos": [
+"os"
+],
+"zeusln": [
+"chain"
+],
+"zoo-project": [
+"maps"
+],
+"zopencommunity": [
+"os"
+],
+"zowe": [
+"devtools"
+],
+"zte-riscv": [
+"hardware"
+],
+"zulip": [
+"social"
+],
+"zynaddsubfx": [
+"music"
+]
+}
