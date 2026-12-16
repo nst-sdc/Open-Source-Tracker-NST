@@ -229,6 +229,9 @@
 "aws": [
 "cloud"
 ],
+"awslabs": [
+"cloud"
+],
 "axios": [
 "web"
 ],
@@ -341,6 +344,10 @@
 "chain"
 ],
 "bitcoindevkit": [
+"chain"
+],
+"bitcoinfuzz": [
+"security",
 "chain"
 ],
 "bitcoinppl": [
@@ -457,6 +464,9 @@
 "carbon-app": [
 "devtools"
 ],
+"carbon-design-system": [
+"web"
+],
 "carbon-language": [
 "lang"
 ],
@@ -476,6 +486,9 @@
 "security"
 ],
 "castoredc": [
+"devtools"
+],
+"catppuccin": [
 "devtools"
 ],
 "catrobat": [
@@ -720,6 +733,9 @@
 "copyleft-games": [
 "games"
 ],
+"corazawaf": [
+"security"
+],
 "coreboot": [
 "hardware"
 ],
@@ -740,6 +756,9 @@
 ],
 "creativecommons": [
 "web"
+],
+"creativescala": [
+"learn"
 ],
 "crewaiinc": [
 "ai"
@@ -778,9 +797,11 @@
 "ai"
 ],
 "cvmfs": [
+"os",
 "science"
 ],
 "cvmfs-contrib": [
+"os",
 "science"
 ],
 "cvxpy": [
@@ -788,6 +809,9 @@
 ],
 "cyber-shuttle": [
 "science"
+],
+"cyclonedx": [
+"security"
 ],
 "cyllab": [
 "science"
@@ -809,6 +833,9 @@
 ],
 "dapr": [
 "cloud"
+],
+"darnitdevorg": [
+"security"
 ],
 "dart-lang": [
 "lang"
@@ -849,6 +876,9 @@
 "space",
 "ai"
 ],
+"deepnoodle-ai": [
+"ai"
+],
 "deeppavlov": [
 "ai"
 ],
@@ -866,6 +896,9 @@
 ],
 "denoland": [
 "lang"
+],
+"dentalpin": [
+"health"
 ],
 "dentproject": [
 "os"
@@ -921,6 +954,9 @@
 ],
 "dlang": [
 "lang"
+],
+"docker": [
+"cloud"
 ],
 "docusaurus": [
 "devtools",
@@ -1044,7 +1080,7 @@
 "devtools"
 ],
 "eclipse-autoapiframework": [
-"os"
+"robot"
 ],
 "eclipse-autosd": [
 "os"
@@ -1107,7 +1143,7 @@
 "cloud"
 ],
 "eclipse-chariott": [
-"os"
+"robot"
 ],
 "eclipse-che": [
 "devtools",
@@ -1571,7 +1607,7 @@
 "hardware"
 ],
 "eclipse-openvehicle-api": [
-"hardware"
+"robot"
 ],
 "eclipse-openvsx": [
 "devtools"
@@ -1685,7 +1721,7 @@
 "security"
 ],
 "eclipse-score": [
-"os"
+"robot"
 ],
 "eclipse-score-verified": [
 "devtools"
@@ -1733,7 +1769,7 @@
 "ai"
 ],
 "eclipse-sommr": [
-"hardware"
+"robot"
 ],
 "eclipse-sourceediting": [
 "devtools"
@@ -2104,6 +2140,9 @@
 "finos": [
 "chain"
 ],
+"flagsmith": [
+"devtools"
+],
 "flashrom": [
 "hardware"
 ],
@@ -2145,6 +2184,9 @@
 ],
 "fosdem": [
 "social"
+],
+"fosrl": [
+"security"
 ],
 "foss42": [
 "devtools"
@@ -2257,7 +2299,7 @@
 "data"
 ],
 "genivi": [
-"os"
+"robot"
 ],
 "genn-team": [
 "science",
@@ -2344,6 +2386,9 @@
 "gnutls": [
 "security"
 ],
+"go-task": [
+"devtools"
+],
 "godotengine": [
 "games"
 ],
@@ -2395,12 +2440,22 @@
 "grame-cncm": [
 "music"
 ],
+"graphify-labs": [
+"devtools",
+"ai"
+],
 "graphiteeditor": [
 "arts",
 "edit"
 ],
 "graphql": [
 "web"
+],
+"graycoreio": [
+"web"
+],
+"greedybear-project": [
+"security"
 ],
 "green-navigation": [
 "maps"
@@ -2422,6 +2477,10 @@
 ],
 "guacsec": [
 "security"
+],
+"guardana": [
+"security",
+"ai"
 ],
 "guix-mirror": [
 "os"
@@ -2481,6 +2540,9 @@
 ],
 "helmetjs": [
 "security"
+],
+"helmfile": [
+"cloud"
 ],
 "helmholtz-analytics": [
 "science"
@@ -2571,6 +2633,10 @@
 ],
 "hxqlabs": [
 "social"
+],
+"hydra-db": [
+"data",
+"ai"
 ],
 "hyperledger": [
 "chain"
@@ -2673,6 +2739,9 @@
 ],
 "internethealthreport": [
 "data"
+],
+"intlify": [
+"web"
 ],
 "invesalius": [
 "health"
@@ -3063,6 +3132,9 @@
 "kubeclipper": [
 "cloud"
 ],
+"kubecolor": [
+"cloud"
+],
 "kubedl-io": [
 "ai"
 ],
@@ -3153,6 +3225,13 @@
 "lagom": [
 "web"
 ],
+"lancedb": [
+"data",
+"ai"
+],
+"langgenius": [
+"ai"
+],
 "languagetool-org": [
 "edit"
 ],
@@ -3209,6 +3288,9 @@
 ],
 "libgdx": [
 "games"
+],
+"libgit2": [
+"devtools"
 ],
 "libra-tools": [
 "devtools"
@@ -3272,6 +3354,9 @@
 ],
 "liquidgalaxylab": [
 "maps"
+],
+"litestar-org": [
+"web"
 ],
 "litmuschaos": [
 "cloud"
@@ -3512,6 +3597,9 @@
 "health",
 "science"
 ],
+"monid-ai": [
+"ai"
+],
 "mono": [
 "lang"
 ],
@@ -3574,6 +3662,9 @@
 ],
 "named-data": [
 "os"
+],
+"nano-collective": [
+"ai"
 ],
 "nats-io": [
 "cloud"
@@ -3687,6 +3778,9 @@
 "data",
 "cloud"
 ],
+"numba": [
+"lang"
+],
 "numfocus": [
 "science"
 ],
@@ -3694,6 +3788,9 @@
 "math"
 ],
 "nuxt": [
+"web"
+],
+"nuxt-modules": [
 "web"
 ],
 "nvaccess": [
@@ -3737,6 +3834,9 @@
 ],
 "onap": [
 "cloud"
+],
+"onearmy": [
+"social"
 ],
 "onebusaway": [
 "maps"
@@ -3944,6 +4044,10 @@
 "opennetworkinglab": [
 "cloud"
 ],
+"opennextjs": [
+"cloud",
+"web"
+],
 "opennookorg": [
 "web"
 ],
@@ -3985,6 +4089,9 @@
 "cloud"
 ],
 "opensips": [
+"social"
+],
+"opensource-communities": [
 "social"
 ],
 "opensourcebrain": [
@@ -4040,6 +4147,9 @@
 ],
 "openyurtio": [
 "cloud"
+],
+"openzim": [
+"learn"
 ],
 "operator-framework": [
 "cloud"
@@ -4240,6 +4350,9 @@
 "pipedreamhq": [
 "devtools"
 ],
+"pipefunc": [
+"science"
+],
 "piraeusdatastore": [
 "cloud"
 ],
@@ -4340,6 +4453,9 @@
 ],
 "prettier": [
 "devtools"
+],
+"primefaces": [
+"web"
 ],
 "prisma": [
 "data"
@@ -4452,8 +4568,18 @@
 "python": [
 "lang"
 ],
+"python-adaptive": [
+"math"
+],
 "python-humanize": [
 "devtools"
+],
+"python-social-auth": [
+"security",
+"web"
+],
+"pytries": [
+"data"
 ],
 "qboson": [
 "science"
@@ -4569,7 +4695,7 @@
 "web"
 ],
 "reframe-oss": [
-"devtools"
+"edit"
 ],
 "reltrans": [
 "space"
@@ -4579,6 +4705,10 @@
 ],
 "repository-service-tuf": [
 "security"
+],
+"repowise-dev": [
+"devtools",
+"ai"
 ],
 "responsible-ai-and-human-centred-technology": [
 "ai"
@@ -4724,6 +4854,9 @@
 "sakaiproject": [
 "learn"
 ],
+"salamlang": [
+"lang"
+],
 "salesforce": [
 "devtools"
 ],
@@ -4782,7 +4915,7 @@
 "math"
 ],
 "sciml": [
-"ai",
+"math",
 "science"
 ],
 "scipy": [
@@ -4797,12 +4930,15 @@
 "cloud"
 ],
 "scorelab": [
-"security"
+"web"
 ],
 "scrapy": [
 "data"
 ],
 "scratchfoundation": [
+"learn"
+],
+"scribe-org": [
 "learn"
 ],
 "scummvm": [
@@ -4820,8 +4956,14 @@
 "seaql": [
 "data"
 ],
+"seebom-labs": [
+"security"
+],
 "seedsigner": [
 "chain"
+],
+"sel4": [
+"os"
 ],
 "seldon-code": [
 "science"
@@ -4901,6 +5043,9 @@
 "slimtoolkit": [
 "cloud"
 ],
+"smol-machines": [
+"cloud"
+],
 "society-for-arts-and-technology-sat": [
 "arts"
 ],
@@ -4975,6 +5120,9 @@
 ],
 "stemformatics": [
 "science"
+],
+"stern": [
+"cloud"
 ],
 "stingraysoftware": [
 "space"
@@ -5066,6 +5214,9 @@
 "tardis-sn": [
 "space"
 ],
+"taskdeskdev": [
+"ai"
+],
 "taskflow": [
 "devtools"
 ],
@@ -5087,6 +5238,9 @@
 "tellerops": [
 "security"
 ],
+"tencentcloud": [
+"cloud"
+],
 "tensorblock": [
 "ai"
 ],
@@ -5095,6 +5249,9 @@
 ],
 "terasology": [
 "games"
+],
+"termio-sh": [
+"devtools"
 ],
 "testing-library": [
 "devtools"
@@ -5151,14 +5308,23 @@
 "tinkerbell": [
 "cloud"
 ],
+"tinygo-org": [
+"lang"
+],
 "tlaplus": [
 "lang"
+],
+"tldr-pages": [
+"devtools"
 ],
 "tmvadnn": [
 "ai"
 ],
 "todogroup": [
 "social"
+],
+"todoist": [
+"web"
 ],
 "tokenetes": [
 "security"
@@ -5217,6 +5383,9 @@
 "uaanchorage": [
 "science"
 ],
+"uber-go": [
+"devtools"
+],
 "uc-cdis": [
 "data",
 "health"
@@ -5246,6 +5415,9 @@
 "unitexgramlab": [
 "ai"
 ],
+"unocss": [
+"web"
+],
 "unstructuredstudio": [
 "learn"
 ],
@@ -5263,6 +5435,9 @@
 ],
 "ushahidi": [
 "social"
+],
+"uyuni-project": [
+"cloud"
 ],
 "v6d-io": [
 "data"
@@ -5482,6 +5657,12 @@
 "yargs": [
 "devtools"
 ],
+"yemcube": [
+"web"
+],
+"yetanotherbrowser": [
+"web"
+],
 "yfosp": [
 "learn"
 ],
@@ -5520,6 +5701,9 @@
 ],
 "zephyrproject-rtos": [
 "os"
+],
+"zero-to-mastery": [
+"learn"
 ],
 "zeusln": [
 "chain"
