@@ -60,8 +60,8 @@
 "cloud"
 ],
 "ai-runway": [
-"ai",
-"cloud"
+"cloud",
+"ai"
 ],
 "aidasoft": [
 "science"
@@ -136,7 +136,8 @@
 "data"
 ],
 "apereo": [
-"learn"
+"learn",
+"security"
 ],
 "apertium": [
 "ai"
@@ -529,6 +530,7 @@
 "os"
 ],
 "ceph": [
+"os",
 "cloud"
 ],
 "cert-manager": [
@@ -781,8 +783,8 @@
 "ai"
 ],
 "cubefs": [
-"cloud",
-"data"
+"os",
+"cloud"
 ],
 "cupy": [
 "math"
@@ -791,7 +793,7 @@
 "devtools"
 ],
 "curvineio": [
-"cloud",
+"os",
 "data"
 ],
 "cvat-ai": [
@@ -848,6 +850,7 @@
 "math"
 ],
 "datenlord": [
+"os",
 "cloud"
 ],
 "dbpedia": [
@@ -1028,6 +1031,7 @@
 "social"
 ],
 "eclipse-acute": [
+"edit",
 "devtools"
 ],
 "eclipse-adore": [
@@ -1043,6 +1047,7 @@
 "devtools"
 ],
 "eclipse-ajdt": [
+"edit",
 "devtools"
 ],
 "eclipse-amalgam": [
@@ -1055,9 +1060,11 @@
 "devtools"
 ],
 "eclipse-ankaios": [
+"robot",
 "cloud"
 ],
 "eclipse-ankaios-dashboard": [
+"robot",
 "cloud"
 ],
 "eclipse-apoapsis": [
@@ -1070,7 +1077,7 @@
 "hardware"
 ],
 "eclipse-arrowhead": [
-"hardware"
+"cloud"
 ],
 "eclipse-aspectj": [
 "lang"
@@ -1085,9 +1092,11 @@
 "robot"
 ],
 "eclipse-autosd": [
+"robot",
 "os"
 ],
 "eclipse-autowrx": [
+"robot",
 "devtools"
 ],
 "eclipse-babel": [
@@ -1112,7 +1121,7 @@
 "devtools"
 ],
 "eclipse-californium": [
-"hardware"
+"cloud"
 ],
 "eclipse-canon-c": [
 "os"
@@ -1133,6 +1142,7 @@
 "devtools"
 ],
 "eclipse-cdt": [
+"edit",
 "devtools"
 ],
 "eclipse-cdt-cloud": [
@@ -1152,6 +1162,7 @@
 "cloud"
 ],
 "eclipse-che4z": [
+"edit",
 "devtools"
 ],
 "eclipse-chemclipse": [
@@ -1173,6 +1184,7 @@
 "other"
 ],
 "eclipse-corrosion": [
+"edit",
 "devtools"
 ],
 "eclipse-csi": [
@@ -1239,6 +1251,7 @@
 "cloud"
 ],
 "eclipse-dltk": [
+"edit",
 "devtools"
 ],
 "eclipse-docks": [
@@ -1343,7 +1356,7 @@
 "data"
 ],
 "eclipse-fastbelt": [
-"lang"
+"devtools"
 ],
 "eclipse-fennec": [
 "devtools"
@@ -1358,7 +1371,7 @@
 "devtools"
 ],
 "eclipse-gemini": [
-"web"
+"devtools"
 ],
 "eclipse-gemoc": [
 "devtools"
@@ -1395,6 +1408,7 @@
 "robot"
 ],
 "eclipse-iceoryx": [
+"robot",
 "os"
 ],
 "eclipse-imagen": [
@@ -1419,12 +1433,14 @@
 "security"
 ],
 "eclipse-jdt": [
+"edit",
 "devtools"
 ],
 "eclipse-jdtls": [
 "devtools"
 ],
 "eclipse-jeetools": [
+"edit",
 "devtools"
 ],
 "eclipse-jgit": [
@@ -1440,13 +1456,14 @@
 "data"
 ],
 "eclipse-jsdt": [
+"edit",
 "devtools"
 ],
 "eclipse-jsf": [
 "devtools"
 ],
 "eclipse-justj": [
-"lang"
+"devtools"
 ],
 "eclipse-kanto": [
 "cloud"
@@ -1486,6 +1503,7 @@
 "devtools"
 ],
 "eclipse-leda": [
+"robot",
 "os"
 ],
 "eclipse-lemminx": [
@@ -1603,6 +1621,7 @@
 "science"
 ],
 "eclipse-opensmartclide": [
+"edit",
 "devtools"
 ],
 "eclipse-opensovd": [
@@ -1657,12 +1676,15 @@
 "security"
 ],
 "eclipse-pde": [
+"edit",
 "devtools"
 ],
 "eclipse-pdt": [
+"edit",
 "devtools"
 ],
 "eclipse-platform": [
+"edit",
 "devtools"
 ],
 "eclipse-poosl": [
@@ -1672,6 +1694,7 @@
 "devtools"
 ],
 "eclipse-pullpiri": [
+"robot",
 "cloud"
 ],
 "eclipse-qrisp": [
@@ -1756,6 +1779,7 @@
 "science"
 ],
 "eclipse-shellwax": [
+"edit",
 "devtools"
 ],
 "eclipse-simrel": [
@@ -1774,6 +1798,7 @@
 "robot"
 ],
 "eclipse-sourceediting": [
+"edit",
 "devtools"
 ],
 "eclipse-sparkplug": [
@@ -1783,6 +1808,7 @@
 "web"
 ],
 "eclipse-ssam": [
+"robot",
 "cloud"
 ],
 "eclipse-steady": [
@@ -1828,21 +1854,25 @@
 "edit"
 ],
 "eclipse-theia": [
-"edit"
+"edit",
+"devtools"
 ],
 "eclipse-thingweb": [
+"cloud",
 "web"
 ],
 "eclipse-threadx": [
 "os"
 ],
 "eclipse-timpani": [
+"robot",
 "os"
 ],
 "eclipse-tinydtls": [
 "security"
 ],
 "eclipse-tm4e": [
+"edit",
 "devtools"
 ],
 "eclipse-tmll": [
@@ -1855,6 +1885,7 @@
 "cloud"
 ],
 "eclipse-tomled": [
+"edit",
 "devtools"
 ],
 "eclipse-tracecompass": [
@@ -1915,6 +1946,7 @@
 "devtools"
 ],
 "eclipse-wildwebdeveloper": [
+"edit",
 "devtools"
 ],
 "eclipse-windowbuilder": [
@@ -1927,6 +1959,7 @@
 "other"
 ],
 "eclipse-wtp-common": [
+"edit",
 "devtools"
 ],
 "eclipse-xacc": [
@@ -2076,6 +2109,7 @@
 "hardware"
 ],
 "etcd-io": [
+"data",
 "cloud"
 ],
 "eulixos": [
@@ -2121,7 +2155,8 @@
 "web"
 ],
 "fastmachinelearning": [
-"ai"
+"ai",
+"hardware"
 ],
 "fdio": [
 "os"
@@ -2701,8 +2736,8 @@
 "science"
 ],
 "inclavare-containers": [
-"cloud",
-"security"
+"security",
+"cloud"
 ],
 "inclusionai": [
 "ai"
@@ -2778,6 +2813,7 @@
 "cloud"
 ],
 "istsos": [
+"maps",
 "science"
 ],
 "ivy-llc": [
@@ -2924,29 +2960,34 @@
 "math"
 ],
 "jupyter": [
-"devtools",
-"data"
+"data",
+"edit"
 ],
 "jupyter-ai-contrib": [
 "ai"
 ],
 "jupyter-server": [
+"data",
 "devtools"
 ],
 "jupyter-widgets": [
-"devtools"
+"data"
 ],
 "jupyterhub": [
+"data",
 "cloud"
 ],
 "jupyterlab": [
-"devtools"
+"data",
+"edit"
 ],
 "jupyterlab-contrib": [
-"devtools"
+"data",
+"edit"
 ],
 "jupyterlite": [
-"devtools"
+"data",
+"edit"
 ],
 "k0sproject": [
 "cloud"
@@ -2978,7 +3019,8 @@
 "ai"
 ],
 "kai-scheduler": [
-"cloud"
+"cloud",
+"ai"
 ],
 "kairos-io": [
 "os",
@@ -3109,8 +3151,8 @@
 "cloud"
 ],
 "kserve": [
-"ai",
-"cloud"
+"cloud",
+"ai"
 ],
 "kuadrant": [
 "cloud"
@@ -3143,8 +3185,8 @@
 "cloud"
 ],
 "kubedl-io": [
-"ai",
-"cloud"
+"cloud",
+"ai"
 ],
 "kubeedge": [
 "cloud"
@@ -3163,8 +3205,8 @@
 "cloud"
 ],
 "kuberay-project": [
-"ai",
-"cloud"
+"cloud",
+"ai"
 ],
 "kubereboot": [
 "cloud"
@@ -3462,7 +3504,7 @@
 "science"
 ],
 "mbed-ce": [
-"hardware"
+"os"
 ],
 "mcgill-space-institute": [
 "space"
@@ -3778,7 +3820,8 @@
 "science"
 ],
 "nteract": [
-"devtools"
+"data",
+"edit"
 ],
 "nucleuscloud": [
 "security",
@@ -3933,7 +3976,8 @@
 "cloud"
 ],
 "openclimatefix": [
-"science"
+"science",
+"ai"
 ],
 "opencollective": [
 "social"
@@ -3945,13 +3989,15 @@
 "cloud"
 ],
 "opencurve": [
+"os",
 "cloud"
 ],
 "opencv": [
 "ai"
 ],
 "opendatahub-io": [
-"ai"
+"ai",
+"cloud"
 ],
 "opendaylight": [
 "cloud"
@@ -4214,7 +4260,7 @@
 "maps"
 ],
 "osgi": [
-"lang"
+"devtools"
 ],
 "osipi": [
 "health"
@@ -4494,7 +4540,8 @@
 "cloud"
 ],
 "project-hami": [
-"cloud"
+"cloud",
+"ai"
 ],
 "project-stacker": [
 "cloud"
@@ -4692,7 +4739,7 @@
 "devtools"
 ],
 "recharts": [
-"web"
+"data"
 ],
 "redhenlab": [
 "science",
@@ -4954,6 +5001,7 @@
 "games"
 ],
 "scylladb": [
+"data",
 "os"
 ],
 "sdcio": [
@@ -5125,7 +5173,8 @@
 "math"
 ],
 "stellar-group": [
-"science"
+"science",
+"lang"
 ],
 "stemformatics": [
 "science"
@@ -5155,7 +5204,8 @@
 "web"
 ],
 "strimzi": [
-"cloud"
+"cloud",
+"data"
 ],
 "su2code": [
 "science"
@@ -5535,6 +5585,7 @@
 "cloud"
 ],
 "wasmedge": [
+"lang",
 "cloud"
 ],
 "wavefnd": [
@@ -5692,7 +5743,8 @@
 "cloud"
 ],
 "zalando-incubator": [
-"cloud"
+"cloud",
+"data"
 ],
 "zaproxy": [
 "security"
