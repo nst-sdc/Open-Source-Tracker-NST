@@ -12,6 +12,8 @@ import { OrgCardView } from './OrgCardView';
 import { OrgSheet, PENDING_CHOICE_KEY } from './OrgSheet';
 import { useMyOrgs } from './useMyOrgs';
 import { FacetPanel } from './Facets';
+import { ThemesView } from './ThemesView';
+import { THEME_KEYS, type ThemeKey } from '@/lib/org-themes';
 
 const PAGE = 48;
 const PROGRAM_KEYS: ReadonlySet<string> = new Set(PROGRAM_FILTERS.map((f) => f.key));
@@ -23,8 +25,14 @@ const EMPTY: GsocMap = new Map();
 
 /** Mirror the selection into the address bar without a server round trip:
  *  the native history API is integrated with Next's router. */
-function syncUrl(f: ExplorerFilters) {
-  const qs = filtersToParams(f).toString();
+function syncUrl(f: ExplorerFilters, view?: { themes: boolean; theme: ThemeKey | null }) {
+  const q = filtersToParams(f);
+  // The themes view keeps its own two parameters beside the filters.
+  const cur = new URLSearchParams(window.location.search);
+  const themes = view ? view.themes : cur.get('view') === 'themes';
+  const theme = view ? view.theme : cur.get('theme');
+  if (themes) { q.set('view', 'themes'); if (theme) q.set('theme', theme); }
+  const qs = q.toString();
   window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
 }
 
@@ -38,6 +46,9 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   const [loading, setLoading] = useState(true);
   const [openLogin, setOpenLogin] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const [themes, setThemes] = useState(() => params.get('view') === 'themes');
+  const [theme, setTheme] = useState<ThemeKey | null>(() => { const t = params.get('theme'); return t && THEME_KEYS.has(t) ? (t as ThemeKey) : null; });
+  const showThemes = (on: boolean, k: ThemeKey | null = null) => { setThemes(on); setTheme(k); syncUrl(filters, { themes: on, theme: k }); };
   const mine = useMyOrgs();
 
   useEffect(() => {
@@ -120,6 +131,10 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
     return !!hit;
   };
   const facetCount = activeFacetCount(filters);
+  const renderCard = (c: OrgCard) => (
+    <OrgCardView card={c} meta={c.gsocSlug ? gsoc.get(c.gsocSlug) : undefined} years={yearsOf(c, gsoc, filters.program)} program={filters.program} profile={langsOf(c, langs)} picked={filters.langs}
+      onOpen={() => setOpenLogin(c.login)} onPickTech={(t) => { if (!filters.techs.includes(t)) toggle('techs', t); }} onPickLang={(l) => { if (!filters.langs.includes(l)) toggle('langs', l); }} />
+  );
 
   const pickFromSheet = (kind: 'tech' | 'topic' | 'category' | 'lang', value: string) => {
     setOpenLogin(null);
@@ -138,6 +153,16 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-6 pb-20 space-y-5">
+      {/* All organisations, or GSoC grouped by theme */}
+      <div className="inline-flex p-1 rounded-2xl bg-ground border border-line" role="radiogroup" aria-label="View">
+        {[{ on: false, label: 'All organisations' }, { on: true, label: 'Find your theme' }].map((v) => (
+          <button key={v.label} type="button" role="radio" aria-checked={themes === v.on} onClick={() => { if (themes !== v.on) showThemes(v.on); }}
+            className={`px-4 py-2 rounded-xl text-sm font-[600] transition-colors cursor-pointer ${themes === v.on ? (v.on ? 'text-white bg-[linear-gradient(120deg,#e11d48,#7c3aed,#2563eb,#16a34a,#f59e0b)]' : 'bg-brand-500/15 text-brand-600') : 'text-ink-mid hover:text-ink'}`}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+
       {/* Programme chips */}
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Programme">
         {[{ key: 'all' as const, label: 'All', hint: 'Every organisation' }, ...PROGRAM_FILTERS].map((f) => {
@@ -216,13 +241,16 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
       <div className={`grid gap-6 ${showFacets ? 'lg:grid-cols-[260px_minmax(0,1fr)]' : ''}`}>
         {showFacets && (
           <aside className="hidden lg:block">
-            <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2 -mr-2 bg-ground border border-line rounded-2xl p-4">
+            <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-gutter:stable] bg-ground border border-line rounded-2xl p-4 pr-2">
               <FacetPanel facets={facets} filters={filters} loading={loading} measured={measured} program={filters.program} onToggle={toggle} onClear={() => update(EMPTY_FACETS)} />
             </div>
           </aside>
         )}
 
         <div className="space-y-5 min-w-0">
+          {themes ? (
+            <ThemesView shown={shown} gsoc={gsoc} langs={langs} theme={theme} onTheme={(k) => showThemes(true, k)} renderCard={renderCard} />
+          ) : (<>
           {visible.length === 0 ? (
             <div className="text-center py-16 bg-ground border border-line rounded-2xl text-ink-soft">
               <p className="text-sm font-[500]">Nothing matches.</p>
@@ -231,8 +259,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {visible.map((c) => (
-                <OrgCardView key={c.login} card={c} meta={c.gsocSlug ? gsoc.get(c.gsocSlug) : undefined} years={yearsOf(c, gsoc, filters.program)} program={filters.program} profile={langsOf(c, langs)} picked={filters.langs}
-                  onOpen={() => setOpenLogin(c.login)} onPickTech={(t) => { if (!filters.techs.includes(t)) toggle('techs', t); }} onPickLang={(l) => { if (!filters.langs.includes(l)) toggle('langs', l); }} />
+                <div key={c.login} className="contents">{renderCard(c)}</div>
               ))}
             </div>
           )}
@@ -243,6 +270,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
               </button>
             </div>
           )}
+          </>)}
         </div>
       </div>
 

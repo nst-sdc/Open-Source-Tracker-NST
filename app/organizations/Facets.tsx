@@ -48,9 +48,7 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
       </section>
       )}
 
-      {program === 'gsoc' && <CheckList title="Category" items={facets.categories} selected={filters.categories} onToggle={(v) => onToggle('categories', v)} initial={14} />}
       <CheckList title={program === 'lfx' ? 'Skills the LFX projects asked for' : 'Frameworks and tools'} items={tools} selected={filters.techs} onToggle={(v) => onToggle('techs', v)} initial={12} searchable loading={loading} />
-      {program === 'gsoc' && <CheckList title="Topic" items={facets.topics} selected={filters.topics} onToggle={(v) => onToggle('topics', v)} initial={12} searchable loading={loading} />}
     </div>
   );
 }
@@ -106,12 +104,11 @@ function CheckList({ title, items, selected, onToggle, initial, searchable, load
   searchable?: boolean;
   loading?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();
   // Selected values stay visible even when the counts no longer list them.
   const pool = query ? items.filter((i) => i.value.toLowerCase().includes(query)) : items;
-  const shown = open || query ? pool : pool.slice(0, initial);
+  const shown = query ? pool : pool.slice(0, initial);
   const hidden = pool.length - shown.length;
   const missing = selected.filter((s) => !shown.some((i) => i.value === s)).map((value) => ({ value, count: 0 }));
   if (items.length === 0 && selected.length === 0) {
@@ -137,11 +134,8 @@ function CheckList({ title, items, selected, onToggle, initial, searchable, load
           );
         })}
       </ul>
-      {hidden > 0 && !query && (
-        <button type="button" onClick={() => setOpen(true)} className="text-xs text-brand-600 hover:underline underline-offset-2 mt-1 px-1.5 cursor-pointer">Show {hidden} more</button>
-      )}
-      {open && !query && pool.length > initial && (
-        <button type="button" onClick={() => setOpen(false)} className="text-xs text-ink-soft hover:underline underline-offset-2 mt-1 px-1.5 cursor-pointer">Show less</button>
+      {hidden > 0 && !query && searchable && (
+        <p className="text-[11px] text-ink-faint mt-1 px-1.5">The {initial} most common. Type above to find any other.</p>
       )}
     </section>
   );
