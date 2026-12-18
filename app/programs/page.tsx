@@ -4,11 +4,14 @@ import { getDeadlineChips } from '@/lib/kv-deadlines';
 import { DEADLINES } from '@/lib/deadlines';
 import { PROGRAMS, chipsFor } from '@/lib/programs';
 import { conferenceRecordLabel } from '@/lib/conference-record';
+import { programRecordLabel } from '@/lib/program-record';
 import { NextUp, ProgramCompact, TrackTimeline } from './ProgramLive';
 
 export const metadata = { title: 'Paid Open Source Programs — Opensource Tracker NST' };
-// Dates come from the chips edited under Admin → Chips; a minute keeps edits close to live.
-export const revalidate = 60;
+// Rendered on every request: the dates come from the chips edited under
+// Admin → Chips and the NST counts from the Wall of Fame, and a prerender
+// would show the build-time seed for a while after each deploy.
+export const dynamic = 'force-dynamic';
 
 /**
  * The 2027 editions, with what each one does for a student who cannot pay
@@ -41,12 +44,6 @@ export default async function ProgramsPage() {
     const own = chipsFor(p, stored);
     return { ...p, chips: own.length ? own : chipsFor(p, DEADLINES) };
   });
-  const trackRecord = (names: string[]) => {
-    const hits = achievers.flatMap((a) => (a.programs ?? []).filter((x) => names.includes(x.name.toLowerCase())));
-    if (hits.length === 0) return 'No NST selection in the Wall of Fame yet.';
-    const orgs = [...new Set(hits.map((x) => x.org?.trim()).filter((o): o is string => !!o))];
-    return `${hits.length} NST ${hits.length === 1 ? 'selection' : 'selections'}${orgs.length ? ' — ' + orgs.join(' · ') : ''}.`;
-  };
 
   return (
     <main className="min-h-screen bg-panel">
@@ -192,7 +189,7 @@ export default async function ProgramsPage() {
 
               <div className="px-6 py-4 border-t border-line bg-ground">
                 <span className={`text-xs font-[550] ${p.color}`}>NST track record — </span>
-                <span className="text-ink-soft text-xs">{trackRecord(p.hofNames)}</span>
+                <span className="text-ink-soft text-xs">{programRecordLabel(achievers, p.hofNames)}</span>
               </div>
             </div>
           </section>
