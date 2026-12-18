@@ -24,6 +24,17 @@ const DOT: Record<DeadlineStatus, string> = { soon: 'bg-red-500 live-dot', open:
 export function DeadlinePostcard() {
   // The clock starts after mount so the server and first client render agree.
   const [now, setNow] = useState<number | null>(null);
+  // The list in code renders first; the admin-edited list replaces it once fetched.
+  const [chips, setChips] = useState<ReadonlyArray<Deadline>>(DEADLINES);
+
+  useEffect(() => {
+    let live = true;
+    fetch('/api/deadlines')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { chips?: Deadline[] } | null) => { if (live && Array.isArray(j?.chips)) setChips(j.chips); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -32,7 +43,7 @@ export function DeadlinePostcard() {
     return () => window.clearInterval(id);
   }, []);
 
-  const items = upcoming(DEADLINES, now ?? Date.parse('2026-11-24T00:00:00Z'));
+  const items = upcoming(chips, now ?? Date.parse('2026-11-24T00:00:00Z'));
 
   return (
     <aside className="pointer-events-none fixed top-32 right-0 z-40 flex flex-col items-end gap-2 select-none" aria-label="Upcoming programme dates">

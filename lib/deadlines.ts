@@ -96,16 +96,21 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     milestones: [
       { label: 'applications opened', at: '2026-12-04', window: 'open' },
       { label: 'applications close', at: '2026-12-17', window: 'close' },
-      { label: 'term starts', at: '2027-01-01' },
-      { label: 'term ends', at: '2027-04-30' },
+      { label: 'application review', at: '2027-01-07', info: true, note: '18 Dec to 7 Jan' },
+      { label: 'accept and decline emails', at: '2027-01-08' },
+      { label: 'onboarding on LFX', at: '2027-01-18', info: true, note: '8 to 18 Jan' },
+      { label: 'mentorship starts', at: '2027-01-18' },
+      { label: 'first evaluation due', at: '2027-02-26', info: true },
+      { label: 'mentorship ends', at: '2027-04-09' },
+      { label: 'final evaluation due', at: '2027-04-16', info: true },
     ],
-    about: 'Open now on LFX: the Open Source Security Foundation’s winter mentorships. Each pairs a mentee with an OpenSSF maintainer on a supply-chain or security project for four months.',
+    about: 'The Open Source Security Foundation’s winter–spring mentorships on LFX. Each pairs a mentee with an OpenSSF maintainer on a supply-chain or security project for 12 weeks, with final presentations to the community in late April.',
     facts: [
       '9 mentorships are open: BEAR, Darnit, gittuf, Minder, Zarf, Gemara, Privateer, BOMHort and OSS-CRS.',
       'Apply to each mentorship you want on its LFX page; each asks for a cover letter, and some set a task.',
       'Python, Go and supply-chain security (SBOMs, provenance, policy) are the common skills.',
     ],
-    source: 'Dates from the LFX Mentorship listings, checked 13 December 2026.',
+    source: 'OpenSSF’s announcement, Winter–Spring 2027 timeline (updated 10 December 2026). The LFX listings still show an older 1 Jan to 30 Apr term.',
     url: 'https://mentorship.lfx.linuxfoundation.org/',
     more: '/organizations?program=lfx',
   },
@@ -306,4 +311,78 @@ export function upcoming(list: ReadonlyArray<Deadline>, now: number): Array<{ de
     .map((deadline) => ({ deadline, next: nextMilestone(deadline, now) }))
     .filter((x): x is { deadline: Deadline; next: Milestone } => x.next !== null)
     .sort((a, b) => milestoneTime(a.next.at) - milestoneTime(b.next.at));
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/;
+const ID = /^[a-z0-9][a-z0-9-]{1,62}$/;
+const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null);
+const optStr = (v: unknown, max: number): string | undefined | false => {
+  if (v === undefined || v === null || v === '') return undefined;
+  return typeof v === 'string' && v.trim().length <= max ? (v.trim() || undefined) : false;
+};
+const isLink = (v: string) => v.startsWith('/') || /^https:\/\/[^\s]+$/.test(v);
+
+/** A chip from the admin editor, checked before it is stored: every field the
+ *  postcard reads is present and sane, dates are real UTC dates, links are
+ *  https or same-site. Anything unknown is dropped. */
+export function validateDeadline(input: unknown): { ok: true; deadline: Deadline } | { ok: false; error: string } {
+  if (!input || typeof input !== 'object') return { ok: false, error: 'Expected a chip.' };
+  const o = input as Record<string, unknown>;
+  const id = typeof o.id === 'string' ? o.id.trim() : '';
+  if (!ID.test(id)) return { ok: false, error: 'The id must be 2–63 lowercase letters, digits or dashes, e.g. lfx-openssf-winter-2027.' };
+  const program = str(o.program, 120);
+  if (!program) return { ok: false, error: 'Give the programme name (up to 120 characters).' };
+  const short = str(o.short, 24);
+  if (!short) return { ok: false, error: 'Give the chip title (up to 24 characters), e.g. LFX.' };
+  const stamp = optStr(o.stamp, 16);
+  if (stamp === false) return { ok: false, error: 'The stamp is at most 16 characters.' };
+  if (o.kind !== 'published' && o.kind !== 'expected') return { ok: false, error: 'Kind must be published or expected.' };
+  const about = str(o.about, 1000);
+  if (!about) return { ok: false, error: 'Write the description shown on hover.' };
+  const source = str(o.source, 400);
+  if (!source) return { ok: false, error: 'Say where the dates come from.' };
+  const url = str(o.url, 500);
+  if (!url || !/^https:\/\//.test(url)) return { ok: false, error: 'The official link must start with https://.' };
+  const more = optStr(o.more, 300);
+  if (more === false || (more && !isLink(more))) return { ok: false, error: 'The tracker link must start with / or https://.' };
+  const facts = Array.isArray(o.facts) ? o.facts.map((f) => (typeof f === 'string' ? f.trim() : '')).filter(Boolean) : [];
+  if (facts.length > 12 || facts.some((f) => f.length > 400)) return { ok: false, error: 'At most 12 facts, each up to 400 characters.' };
+  if (!Array.isArray(o.milestones) || o.milestones.length === 0) return { ok: false, error: 'Add at least one date.' };
+  if (o.milestones.length > 30) return { ok: false, error: 'At most 30 dates per chip.' };
+
+  const milestones: Milestone[] = [];
+  for (const [i, raw] of o.milestones.entries()) {
+    const m = (raw ?? {}) as Record<string, unknown>;
+    const n = `Date ${i + 1}`;
+    const label = str(m.label, 80);
+    if (!label) return { ok: false, error: `${n}: give it a label, e.g. "applications close".` };
+    const at = typeof m.at === 'string' ? m.at.trim() : '';
+    if (!(ISO_DATE.test(at) || ISO_DATE_TIME.test(at)) || Number.isNaN(Date.parse(ISO_DATE.test(at) ? `${at}T00:00:00Z` : at))) {
+      return { ok: false, error: `${n} (${label}): use YYYY-MM-DD, or YYYY-MM-DDTHH:MMZ for a time in UTC.` };
+    }
+    if (ISO_DATE.test(at) && new Date(`${at}T00:00:00Z`).toISOString().slice(0, 10) !== at) return { ok: false, error: `${n} (${label}): ${at} is not a real date.` };
+    const note = optStr(m.note, 120);
+    if (note === false) return { ok: false, error: `${n}: the note is at most 120 characters.` };
+    const link = optStr(m.url, 500);
+    if (link === false || (link && !isLink(link))) return { ok: false, error: `${n}: the link must start with https:// or /.` };
+    if (m.window !== undefined && m.window !== null && m.window !== '' && m.window !== 'open' && m.window !== 'close') return { ok: false, error: `${n}: window must be open, close or empty.` };
+    milestones.push({
+      label, at,
+      ...(m.estimated === true ? { estimated: true } : {}),
+      ...(link ? { url: link } : {}),
+      ...(note ? { note } : {}),
+      ...(m.info === true ? { info: true } : {}),
+      ...(m.window === 'open' || m.window === 'close' ? { window: m.window } : {}),
+    });
+  }
+  milestones.sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
+
+  return {
+    ok: true,
+    deadline: {
+      id, program, short, ...(stamp ? { stamp } : {}), kind: o.kind, milestones, about, facts, source, url,
+      ...(more ? { more } : {}), ...(o.hidden === true ? { hidden: true } : {}),
+    },
+  };
 }
