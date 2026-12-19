@@ -121,6 +121,10 @@ export interface LfxHistory extends ProgramHistory {
   termsByYear: Record<string, number[]>;
   /** Slots (selected mentees) per term, keyed "2026-1" for 2026 Term 1. */
   slotsByTerm?: Record<string, number>;
+  /** Of the slots, how many were in programmes LFX names "Unpaid". */
+  unpaid?: number;
+  /** A project kept outside GitHub (Linux kernel, ONAP, ...): its name and website. */
+  site?: { name: string; url: string };
   /** Newest projects first. */
   recent: Array<{ name: string; year: number; term: number; repo: string; lfx: string | null; mentees?: number }>;
 }

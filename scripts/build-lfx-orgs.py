@@ -12,7 +12,9 @@ came from the LFX Mentorship Metrics dump, EshaanAgg/LFXMM-Backend).
 Counts are real mentees per year (the site's public mentee directory,
 https://mentorship.linuxfoundation.org/api/mentees, joined to the programme
 list), so they compare with GSoC slots. A listing nobody was selected for
-counts for nothing, and programmes LFX names "Unpaid" are left out. programs.json / mentees.json (optional): downloaded copies,
+counts for nothing. Every mentee counts: programmes LFX names "Unpaid" are flagged per
+organisation, personal accounts keep their own card, and projects outside GitHub (Linux kernel,
+ONAP, ...) get a website card. programs.json / mentees.json (optional): downloaded copies,
 to rebuild without the network.
 
 The earlier dump mode still works: build-lfx-orgs.py <backup.sql> [owner-types.tsv]
@@ -110,6 +112,37 @@ def main(dump, types_path=None):
 API = 'https://mentorship.linuxfoundation.org/api/programs?limit=100&offset=%d'
 
 
+# Projects whose repository is not on GitHub, by link: (key, name, website). "gh:<login>" files the
+# project under that GitHub organisation instead (Hyperledger's wiki pages are Hyperledger's).
+# A programme with no link at all is filed under its foundation.
+SITES = [
+    (r'git\.kernel\.org|gitlab\.inria\.fr/coccinelle|github\.com/torvalds/', 'linux-kernel', 'Linux kernel', 'https://www.kernel.org/'),
+    (r'gerrit\.onap\.org', 'onap', 'ONAP', 'https://www.onap.org/'),
+    (r'(git|gerrit)\.opnfv\.org', 'opnfv', 'OPNFV (Anuket)', 'https://anuket.io/'),
+    (r'git\.opendaylight\.org', 'opendaylight', 'OpenDaylight', 'https://www.opendaylight.org/'),
+    (r'wiki\.lfnetworking\.org', 'lf-networking', 'LF Networking', 'https://lfnetworking.org/'),
+    (r'smi-spec\.io', 'smi-spec', 'Service Mesh Interface', 'https://smi-spec.io/'),
+    (r'cygwin\.com', 'newlib', 'Newlib (Cygwin)', 'https://sourceware.org/newlib/'),
+    (r'riscv\.org|drive\.google\.com', 'riscv', 'RISC-V International', 'https://riscv.org/'),
+    (r'gitlab\.com/kvm-unit-tests', 'kvm-unit-tests', 'kvm-unit-tests', 'https://gitlab.com/kvm-unit-tests/kvm-unit-tests'),
+    (r'gitlab\.com/riseproject', 'rise-project', 'RISE Project', 'https://riseproject.dev/'),
+    (r'open-mainframe-project\.gitbook\.io', 'mainframe-open-education', 'Mainframe Open Education', 'https://openmainframeproject.org/'),
+    (r'(wiki|www)\.hyperledger\.org', 'gh:hyperledger', None, None),
+    (r'projectadmin\.lfx\.linuxfoundation\.org', 'lf-research', 'LF Research', 'https://www.linuxfoundation.org/research'),
+    (r'opensource\.ieee\.org', 'ieee-open-source', 'IEEE Open Source', 'https://opensource.ieee.org/'),
+]
+
+
+def site_of(repo):
+    for pat, key, name, url in SITES:
+        if re.search(pat, repo, re.I):
+            return (key, name, url)
+    if not GH.match(repo):
+        host = re.sub(r'^(?:https?://)?([^/]+).*$', r'\1', repo).lower() or 'linux foundation'
+        return ('site-' + re.sub(r'[^a-z0-9]+', '-', host).strip('-'), host, 'https://' + host if '.' in host else 'https://www.linuxfoundation.org/')
+    return None
+
+
 UNPAID = re.compile(r'\bun-?paid\b', re.I)
 MENTEES = 'https://mentorship.linuxfoundation.org/api/mentees?limit=100&offset=%d'
 
@@ -163,25 +196,26 @@ def main_api(types_path=None, programs_path=None, mentees_path=None):
         p = by_id.get((m.get('program') or {}).get('id'))
         if not p or not m.get('joinedAt'):
             unknown += 1; continue
-        # Programmes LFX names "Unpaid" (Magma Core, Linux kernel bug fixing, ...) take dozens of
-        # volunteers at once; they are not stipend slots, so they would swamp the comparison.
-        if UNPAID.search(p['name']):
-            unpaid += 1; continue
         repo = p.get('repositoryUrl') or ''
-        g = GH.match(repo)
-        if not g:
-            skipped_hosts[re.sub(r'^https?://([^/]+).*$', r'\1', repo) or '(none)'] += 1
-            continue
-        owner = g.group(1)
-        t = types.get(owner.lower())
-        if t and t[0] == 'User':
-            skipped_users.add(owner); continue
-        login = t[1] if t else owner
+        paid = not UNPAID.search(p['name'])
+        if not paid: unpaid += 1
+        home = site_of(repo)
+        if home is None:
+            owner = GH.match(repo).group(1)
+            t = types.get(owner.lower())
+            if t and t[0] == 'User': skipped_users.add(owner)  # counted all the same, as a personal account
+            login, site = (t[1] if t else owner), None
+        elif home[0].startswith('gh:'):
+            login, site = home[0][3:], None
+        else:
+            login, site = home[0], {'name': home[1], 'url': home[2]}
+            skipped_hosts[home[1]] += 1
         e = by_login.setdefault(login.lower(), {
             'login': login, 'orgs': [], 'logo': None, 'skills': collections.Counter(), 'projects': 0,
             'projectsByYear': collections.Counter(), 'termsByYear': collections.defaultdict(set), 'recent': {},
-            'slotsByTerm': collections.Counter(),
+            'slotsByTerm': collections.Counter(), 'unpaid': 0, 'site': site,
         })
+        if not paid: e['unpaid'] += 1
         # "CNCF - Kyverno: Policy Decision Log (2026 Term 3)" is Kyverno's; otherwise the foundation's name.
         pm = re.match(r'^[^-:]{2,30} - ([^:]{2,60}):', p['name'])
         parent = pm.group(1).strip() if pm else (p.get('foundation') or {}).get('name')
@@ -205,6 +239,8 @@ def main_api(types_path=None, programs_path=None, mentees_path=None):
             'projectsByYear': {y: n for y, n in sorted(e['projectsByYear'].items())},
             'termsByYear': {y: sorted(t) for y, t in sorted(e['termsByYear'].items())},
             'slotsByTerm': dict(sorted(e['slotsByTerm'].items())),
+            **({'unpaid': e['unpaid']} if e['unpaid'] else {}),
+            **({'site': e['site']} if e['site'] else {}),
             'recent': sorted(e['recent'].values(), key=lambda r: (r['year'], r['term']), reverse=True)[:8],
         })
     out.sort(key=lambda r: r['login'].lower())
@@ -214,12 +250,12 @@ def main_api(types_path=None, programs_path=None, mentees_path=None):
     per_year = collections.Counter()
     for r in out:
         for y, n in r['projectsByYear'].items(): per_year[y] += n
-    print(f'{len(mentees)} mentees, {len(programs)} programmes -> {len(out)} GitHub organisations, {sum(r["projects"] for r in out)} mentees -> {OUT}')
+    print(f'{len(mentees)} mentees, {len(programs)} programmes -> {len(out)} organisations, {sum(r["projects"] for r in out)} mentees -> {OUT}')
     print('mentees by year:', dict(sorted(per_year.items())))
     print('mentees without a programme or date:', unknown)
-    print('mentees in unpaid programmes (left out):', unpaid)
-    print('skipped personal accounts:', sorted(skipped_users))
-    print('skipped non-GitHub repositories:', dict(skipped_hosts))
+    print('mentees in unpaid programmes (counted, flagged per organisation):', unpaid)
+    print('personal accounts (counted):', sorted(skipped_users))
+    print('outside GitHub (website cards):', dict(skipped_hosts))
 
 
 if __name__ == '__main__':

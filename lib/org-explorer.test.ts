@@ -115,8 +115,8 @@ describe('org explorer', () => {
     expect(all.cards).toBe(all.gsocOrgs + all.subOrgs);
     const lfx = { ...DEFAULT_FILTERS, program: 'lfx' as const, years: [2026] };
     const tl = tallyOf(filterCards(data.cards, gsoc, lfx), lfx.years, 'lfx');
-    // 2026 mentees on the LFX mentee directory in paid programmes whose project lives in a GitHub organisation
-    expect([tl.cards, tl.lfxOrgs, tl.lfxProjects]).toEqual([80, 80, 264]);
+    // every 2026 mentee on the LFX mentee directory (paid and unpaid, on GitHub or not)
+    expect([tl.cards, tl.lfxOrgs, tl.lfxProjects]).toEqual([93, 93, 417]);
   });
 
   it('counts Summer of Bitcoin projects from its past-year pages, within the totals it states', () => {
