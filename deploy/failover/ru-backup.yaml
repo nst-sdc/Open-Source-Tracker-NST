@@ -1,0 +1,111 @@
+# Read-only backup of the tracker for the Rishihood (RU) cluster.
+# Serves the last copied data; the Cloudflare Worker (worker.js) only sends
+# GET/HEAD here, and only while the main Pune cluster is down.
+# No GitHub or admin secrets live here on purpose.
+# Everything runs on the RU control machine: pod traffic between RU nodes
+# was unreliable when this was set up (19 Dec 2026).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opensource-tracker-backup
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valkey
+  namespace: opensource-tracker-backup
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: valkey } }
+  template:
+    metadata: { labels: { app: valkey } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: soul-master-optiplex-3050 }
+      containers:
+        - name: valkey
+          image: valkey/valkey:8.1.11-alpine
+          # Loads /data/dump.rdb on start and never writes it back, so a
+          # restart always returns to the copied data.
+          args: [--appendonly, 'no', --save, '', --maxmemory, 512mb]
+          ports: [{ containerPort: 6379, name: redis }]
+          volumeMounts: [{ name: data, mountPath: /data }]
+          readinessProbe: { exec: { command: [valkey-cli, ping] }, periodSeconds: 10 }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 640Mi }
+      volumes:
+        - name: data
+          hostPath: { path: /home/soul-master/tracker-backup/data, type: Directory }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: valkey, namespace: opensource-tracker-backup }
+spec:
+  selector: { app: valkey }
+  ports: [{ port: 6379, targetPort: redis }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kv-rest
+  namespace: opensource-tracker-backup
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: kv-rest } }
+  template:
+    metadata: { labels: { app: kv-rest } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: soul-master-optiplex-3050 }
+      containers:
+        - name: srh
+          image: hiett/serverless-redis-http:0.0.10
+          env:
+            - { name: SRH_MODE, value: env }
+            - { name: SRH_CONNECTION_STRING, value: 'redis://valkey.opensource-tracker-backup.svc.cluster.local:6379' }
+            - { name: SRH_TOKEN, valueFrom: { secretKeyRef: { name: kv-rest-secret, key: token } } }
+            - { name: SRH_PORT, value: '8079' }
+          ports: [{ containerPort: 8079, name: http }]
+          readinessProbe: { httpGet: { path: /, port: http }, periodSeconds: 10 }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: kv-rest, namespace: opensource-tracker-backup }
+spec:
+  selector: { app: kv-rest }
+  ports: [{ port: 80, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opensource-tracker
+  namespace: opensource-tracker-backup
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: opensource-tracker } }
+  template:
+    metadata: { labels: { app: opensource-tracker } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: soul-master-optiplex-3050 }
+      containers:
+        - name: opensource-tracker
+          image: docker.io/saiudayagiri/opensource-tracker:IMAGE_TAG
+          ports: [{ containerPort: 3000 }]
+          env:
+            - { name: KV_REST_API_URL, value: 'http://kv-rest.opensource-tracker-backup.svc.cluster.local' }
+            - { name: KV_REST_API_TOKEN, valueFrom: { secretKeyRef: { name: kv-rest-secret, key: token } } }
+            - { name: ASSISTANT_DISABLED, value: '1' }
+          readinessProbe: { httpGet: { path: /api/health, port: 3000 }, periodSeconds: 10 }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: '1', memory: 768Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: opensource-tracker, namespace: opensource-tracker-backup }
+spec:
+  selector: { app: opensource-tracker }
+  ports: [{ port: 80, targetPort: 3000 }]
