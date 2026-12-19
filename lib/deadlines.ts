@@ -162,6 +162,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       'Maintainers propose projects 6 to 27 January; the full list appears before mentee applications open on 3 February.',
       'Apply on LFX between 3 and 16 February with a cover letter; mentors may also set a task or interview you.',
       'Mentee info sessions run on 28 January in several time zones; selections are sent 3 to 5 March.',
+      'Most mentorship ideas over the last five terms (Mar 2025 – Aug 2026): KubeStellar 17, OpenKruise 15, WasmEdge 12, KubeEdge 10, Volcano 10, Harbor 9, Jaeger 9, Kyverno 9, Prometheus 8. More ideas usually means more slots, so these are good places to start now (count by Om Lahorey).',
     ],
     source: 'CNCF’s published Term 1 2027 timeline (cncf/mentoring, status: planning).',
     url: 'https://github.com/cncf/mentoring/tree/main/programs/lfx-mentorship/2027/01-Mar-May',

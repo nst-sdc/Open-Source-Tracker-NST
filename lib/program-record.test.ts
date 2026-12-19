@@ -11,6 +11,9 @@ const people: PersonEntry[] = [
 ];
 
 describe('programRecord', () => {
+  it('lists an organisation once when a later entry is a mentor role there', () => {
+    expect(programRecord(people, ['LFX']).orgs).toEqual(['KubeStellar', 'Meshery']);
+  });
   it('counts a student once however many terms they did', () => {
     expect(programRecord(people, ['GSoC'])).toEqual({ students: 3, selections: 4, orgs: ['ASF', 'OSIPI', 'NumFOCUS', 'C2SI'] });
   });

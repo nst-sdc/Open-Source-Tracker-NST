@@ -16,7 +16,8 @@ export function programRecord(achievers: PersonEntry[], names: string[]) {
       if (!want.includes(p.name.trim().toLowerCase())) continue;
       selections += 1;
       students.add(a.github.toLowerCase());
-      const org = p.org?.trim();
+      // "KubeStellar (CNCF) — mentor" is the same organisation as "KubeStellar (CNCF)".
+      const org = p.org?.split(' — ')[0].trim();
       if (org && !orgs.includes(org)) orgs.push(org);
     }
   }
