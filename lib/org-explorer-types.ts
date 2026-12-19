@@ -119,8 +119,10 @@ export interface LfxHistory extends ProgramHistory {
   skills: string[];
   /** Terms (1–3) the organisation ran projects in, per year. */
   termsByYear: Record<string, number[]>;
+  /** Slots (selected mentees) per term, keyed "2026-1" for 2026 Term 1. */
+  slotsByTerm?: Record<string, number>;
   /** Newest projects first. */
-  recent: Array<{ name: string; year: number; term: number; repo: string; lfx: string | null }>;
+  recent: Array<{ name: string; year: number; term: number; repo: string; lfx: string | null; mentees?: number }>;
 }
 
 export const LFX_FIRST_YEAR = 2019;

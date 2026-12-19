@@ -80,6 +80,15 @@
    }
   },
   {
+   "login": "asmap",
+   "names": [],
+   "projects": 0,
+   "years": [
+    2026
+   ],
+   "projectsByYear": {}
+  },
+  {
    "login": "bcoin-org",
    "names": [
     "bcoin"
@@ -108,7 +117,8 @@
     2022,
     2023,
     2024,
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2021": 18,
@@ -136,6 +146,19 @@
    }
   },
   {
+   "login": "bitcoin-dev-project",
+   "names": [
+    "Bitcoin Dev Project"
+   ],
+   "projects": 1,
+   "years": [
+    2025
+   ],
+   "projectsByYear": {
+    "2025": 1
+   }
+  },
+  {
    "login": "bitcoin-s",
    "names": [
     "Bitcoin-S"
@@ -153,14 +176,19 @@
   {
    "login": "BitcoinDesign",
    "names": [
-    "Here Comes Bitcoin"
+    "Here Comes Bitcoin",
+    "Bitcoin Design",
+    "Bitcoin-Design"
    ],
-   "projects": 2,
+   "projects": 7,
    "years": [
-    2024
+    2023,
+    2024,
+    2026
    ],
    "projectsByYear": {
-    "2024": 2
+    "2023": 2,
+    "2024": 5
    }
   },
   {
@@ -175,7 +203,8 @@
     2022,
     2023,
     2024,
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2021": 1,
@@ -186,19 +215,74 @@
    }
   },
   {
+   "login": "bitcoinfuzz",
+   "names": [
+    "Bitcoin-Fuzz"
+   ],
+   "projects": 2,
+   "years": [
+    2024,
+    2025,
+    2026
+   ],
+   "projectsByYear": {
+    "2024": 1,
+    "2025": 1
+   }
+  },
+  {
+   "login": "bitcoinjs",
+   "names": [
+    "BitcoinJS"
+   ],
+   "projects": 1,
+   "years": [
+    2024
+   ],
+   "projectsByYear": {
+    "2024": 1
+   }
+  },
+  {
+   "login": "bitcoinppl",
+   "names": [],
+   "projects": 0,
+   "years": [
+    2026
+   ],
+   "projectsByYear": {}
+  },
+  {
+   "login": "bitcoinsearch",
+   "names": [
+    "ChatBTC"
+   ],
+   "projects": 5,
+   "years": [
+    2025
+   ],
+   "projectsByYear": {
+    "2025": 5
+   }
+  },
+  {
    "login": "bithyve",
    "names": [
     "Hexawallet",
-    "Bitcoin Tribe"
+    "Bitcoin Tribe",
+    "Bitcoin-Keeper",
+    "Bitcoin-Tribe"
    ],
-   "projects": 6,
+   "projects": 8,
    "years": [
     2022,
-    2023
+    2023,
+    2025
    ],
    "projectsByYear": {
     "2022": 5,
-    "2023": 1
+    "2023": 1,
+    "2025": 2
    }
   },
   {
@@ -238,7 +322,8 @@
    "projects": 7,
    "years": [
     2024,
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2024": 1,
@@ -298,12 +383,31 @@
    "projects": 6,
    "years": [
     2024,
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2024": 3,
     "2025": 3
    }
+  },
+  {
+   "login": "ContextVM",
+   "names": [],
+   "projects": 0,
+   "years": [
+    2026
+   ],
+   "projectsByYear": {}
+  },
+  {
+   "login": "coracle-social",
+   "names": [],
+   "projects": 0,
+   "years": [
+    2026
+   ],
+   "projectsByYear": {}
   },
   {
    "login": "cryptoadvance",
@@ -355,7 +459,8 @@
    ],
    "projects": 3,
    "years": [
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2025": 3
@@ -394,13 +499,28 @@
     2022,
     2023,
     2024,
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2022": 2,
     "2023": 2,
     "2024": 1,
     "2025": 2
+   }
+  },
+  {
+   "login": "formstr-hq",
+   "names": [
+    "Formstr"
+   ],
+   "projects": 1,
+   "years": [
+    2025,
+    2026
+   ],
+   "projectsByYear": {
+    "2025": 1
    }
   },
   {
@@ -440,6 +560,19 @@
    }
   },
   {
+   "login": "JoinMarket-Org",
+   "names": [
+    "JoinMarket"
+   ],
+   "projects": 2,
+   "years": [
+    2021
+   ],
+   "projectsByYear": {
+    "2021": 2
+   }
+  },
+  {
    "login": "joinmarket-webui",
    "names": [
     "Jam"
@@ -447,7 +580,8 @@
    "projects": 4,
    "years": [
     2024,
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2024": 3,
@@ -465,6 +599,37 @@
    ],
    "projectsByYear": {
     "2023": 1
+   }
+  },
+  {
+   "login": "libbitcoin",
+   "names": [
+    "libbitcoin"
+   ],
+   "projects": 2,
+   "years": [
+    2024
+   ],
+   "projectsByYear": {
+    "2024": 2
+   }
+  },
+  {
+   "login": "lightning-signer",
+   "names": [
+    "VLS"
+   ],
+   "projects": 3,
+   "years": [
+    2022,
+    2023,
+    2025,
+    2026
+   ],
+   "projectsByYear": {
+    "2022": 1,
+    "2023": 1,
+    "2025": 1
    }
   },
   {
@@ -504,6 +669,42 @@
     "2022": 2,
     "2023": 1,
     "2024": 1,
+    "2025": 1
+   }
+  },
+  {
+   "login": "mempool",
+   "names": [
+    "Mempool.space"
+   ],
+   "projects": 2,
+   "years": [
+    2021
+   ],
+   "projectsByYear": {
+    "2021": 2
+   }
+  },
+  {
+   "login": "MostroP2P",
+   "names": [],
+   "projects": 0,
+   "years": [
+    2026
+   ],
+   "projectsByYear": {}
+  },
+  {
+   "login": "nostr-components",
+   "names": [
+    "Nostr Components"
+   ],
+   "projects": 1,
+   "years": [
+    2025,
+    2026
+   ],
+   "projectsByYear": {
     "2025": 1
    }
   },
@@ -566,17 +767,40 @@
    }
   },
   {
+   "login": "saving-satoshi",
+   "names": [
+    "Saving Satoshi"
+   ],
+   "projects": 2,
+   "years": [
+    2025
+   ],
+   "projectsByYear": {
+    "2025": 2
+   }
+  },
+  {
    "login": "SeedSigner",
    "names": [
     "SeedSigner"
    ],
    "projects": 7,
    "years": [
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2025": 7
    }
+  },
+  {
+   "login": "selfcustody",
+   "names": [],
+   "projects": 0,
+   "years": [
+    2026
+   ],
+   "projectsByYear": {}
   },
   {
    "login": "shopstr-eng",
@@ -586,7 +810,8 @@
    "projects": 3,
    "years": [
     2024,
-    2025
+    2025,
+    2026
    ],
    "projectsByYear": {
     "2024": 1,
@@ -609,13 +834,16 @@
   {
    "login": "stratum-mining",
    "names": [
-    "StratumV2"
+    "StratumV2",
+    "Stratum Mining"
    ],
-   "projects": 2,
+   "projects": 3,
    "years": [
+    2022,
     2023
    ],
    "projectsByYear": {
+    "2022": 1,
     "2023": 2
    }
   },
@@ -649,13 +877,31 @@
    }
   },
   {
+   "login": "utreexo",
+   "names": [
+    "Utreexo"
+   ],
+   "projects": 7,
+   "years": [
+    2021,
+    2022,
+    2024
+   ],
+   "projectsByYear": {
+    "2021": 2,
+    "2022": 4,
+    "2024": 1
+   }
+  },
+  {
    "login": "vinteumorg",
    "names": [
     "Floresta"
    ],
    "projects": 3,
    "years": [
-    2024
+    2024,
+    2026
    ],
    "projectsByYear": {
     "2024": 3
@@ -679,55 +925,6 @@
  ],
  "unmapped": [
   {
-   "name": "Bitcoin Design",
-   "projectsByYear": {
-    "2023": 2
-   }
-  },
-  {
-   "name": "Bitcoin Dev Project",
-   "projectsByYear": {
-    "2025": 1
-   }
-  },
-  {
-   "name": "Bitcoin-Design",
-   "projectsByYear": {
-    "2024": 3
-   }
-  },
-  {
-   "name": "Bitcoin-Fuzz",
-   "projectsByYear": {
-    "2024": 1,
-    "2025": 1
-   }
-  },
-  {
-   "name": "Bitcoin-Keeper",
-   "projectsByYear": {
-    "2025": 1
-   }
-  },
-  {
-   "name": "Bitcoin-Tribe",
-   "projectsByYear": {
-    "2025": 1
-   }
-  },
-  {
-   "name": "BitcoinJS",
-   "projectsByYear": {
-    "2024": 1
-   }
-  },
-  {
-   "name": "ChatBTC",
-   "projectsByYear": {
-    "2025": 5
-   }
-  },
-  {
    "name": "Core Lightning Toolkit",
    "projectsByYear": {
     "2023": 2
@@ -740,21 +937,9 @@
    }
   },
   {
-   "name": "Formstr",
-   "projectsByYear": {
-    "2025": 1
-   }
-  },
-  {
    "name": "gocoin",
    "projectsByYear": {
     "2024": 1
-   }
-  },
-  {
-   "name": "JoinMarket",
-   "projectsByYear": {
-    "2021": 2
    }
   },
   {
@@ -762,12 +947,6 @@
    "projectsByYear": {
     "2024": 2,
     "2025": 1
-   }
-  },
-  {
-   "name": "libbitcoin",
-   "projectsByYear": {
-    "2024": 2
    }
   },
   {
@@ -790,18 +969,6 @@
   },
   {
    "name": "lnprototest",
-   "projectsByYear": {
-    "2025": 1
-   }
-  },
-  {
-   "name": "Mempool.space",
-   "projectsByYear": {
-    "2021": 2
-   }
-  },
-  {
-   "name": "Nostr Components",
    "projectsByYear": {
     "2025": 1
    }
@@ -835,34 +1002,6 @@
    "name": "python-bitcoin-utils",
    "projectsByYear": {
     "2024": 1
-   }
-  },
-  {
-   "name": "Saving Satoshi",
-   "projectsByYear": {
-    "2025": 2
-   }
-  },
-  {
-   "name": "Stratum Mining",
-   "projectsByYear": {
-    "2022": 1
-   }
-  },
-  {
-   "name": "Utreexo",
-   "projectsByYear": {
-    "2021": 2,
-    "2022": 4,
-    "2024": 1
-   }
-  },
-  {
-   "name": "VLS",
-   "projectsByYear": {
-    "2022": 1,
-    "2023": 1,
-    "2025": 1
    }
   }
  ]

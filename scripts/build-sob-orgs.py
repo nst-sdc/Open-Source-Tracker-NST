@@ -8,6 +8,7 @@ The pages are a client-rendered Softr app: render each in a browser, load every 
 list records as <dir>/cdp_<year>.json ({"headings": [...], "items": [{"fields": {"Project", "Link", ...}}]}).
 
     python3 -I scripts/build-sob-orgs.py <dir>
+    python3 -I scripts/build-sob-orgs.py --remap   # only re-apply REMAP and ORGS_2026 to the built file
 
 2026: the results post gives the totals (50 contributors, 26 organisations) but the per-organisation
 list of accepted projects was not readable when this was written, so 2026 has totals only.
@@ -38,6 +39,53 @@ LOGIN = {
     'btcpayserver & nbxplorer': 'btcpayserver', 'esplora block explorer': 'Blockstream', 'ledger bitcoin app': 'LedgerHQ', 'node-lightning': 'altangent',
     'cryptoanarchy debian': 'debian-cryptoanarchy', 'ark': 'arkade-os',
 }
+
+
+# Project names the pages do not tie to a GitHub organisation through their links (they mostly link
+# students' forks), mapped to the project's own GitHub organisation: each was checked to be an
+# Organization account that hosts that project (19 Dec 2026). Applied by --remap to the built file.
+REMAP = {
+    'utreexo': 'utreexo', 'bitcoin design': 'BitcoinDesign', 'bitcoin-design': 'BitcoinDesign',
+    'bitcoin dev project': 'bitcoin-dev-project', 'bitcoin-fuzz': 'bitcoinfuzz', 'bitcoin-keeper': 'bithyve',
+    'bitcoin-tribe': 'bithyve', 'bitcoinjs': 'bitcoinjs', 'chatbtc': 'bitcoinsearch', 'formstr': 'formstr-hq',
+    'joinmarket': 'JoinMarket-Org', 'libbitcoin': 'libbitcoin', 'mempool.space': 'mempool',
+    'saving satoshi': 'saving-satoshi', 'stratum mining': 'stratum-mining', 'vls': 'lightning-signer',
+    'nostr components': 'nostr-components',
+}
+# 2026: the results post names the 26 organisations but not how many students each took, so these get
+# the year without a count. Kern, smite, Nostream, Stable Channels and strfry have no GitHub organisation.
+ORGS_2026 = [
+    'asmap', 'bitcoindevkit', 'bitcoin', 'BitcoinDesign', 'bitcoinfuzz', 'braidpool', 'citadel-tech', 'ContextVM',
+    'bitcoinppl', 'demand-open-source', 'fedimint', 'vinteumorg', 'coracle-social', 'formstr-hq', 'joinmarket-webui',
+    'selfcustody', 'MostroP2P', 'nostr-components', 'SeedSigner', 'shopstr-eng', 'lightning-signer',
+]
+
+
+def remap():
+    d = json.load(open(OUT))
+    by = {o['login'].lower(): o for o in d['orgs']}
+    def org(login):
+        return by.setdefault(login.lower(), {'login': login, 'names': [], 'projects': 0, 'years': [], 'projectsByYear': {}})
+    keep = []
+    for u in d['unmapped']:
+        login = REMAP.get(u['name'].lower())
+        if not login: keep.append(u); continue
+        o = org(login)
+        if u['name'] not in o['names']: o['names'].append(u['name'])
+        for y, n in u['projectsByYear'].items():
+            o['projectsByYear'][y] = o['projectsByYear'].get(y, 0) + n
+    for login in ORGS_2026:
+        o = org(login)
+        if 2026 not in o['years']: o['years'].append(2026)
+    for o in by.values():
+        o['projectsByYear'] = dict(sorted(o['projectsByYear'].items()))
+        o['projects'] = sum(o['projectsByYear'].values())
+        o['years'] = sorted(set(o['years']) | {int(y) for y in o['projectsByYear']})
+    d['orgs'] = sorted(by.values(), key=lambda o: o['login'].lower()); d['unmapped'] = keep
+    with open(OUT, 'w') as fh:
+        json.dump(d, fh, ensure_ascii=False, indent=1); fh.write('\n')
+    print(len(d['orgs']), 'organisations;', sum(o['projects'] for o in d['orgs']), 'projects on GitHub organisations;',
+          sum(sum(u['projectsByYear'].values()) for u in keep), 'still unmapped;', sum(1 for o in d['orgs'] if 2026 in o['years']), 'in 2026')
 
 
 def main(src):
@@ -75,4 +123,6 @@ def main(src):
 
 if __name__ == '__main__':
     if len(sys.argv) < 2: sys.exit(__doc__)
-    main(sys.argv[1])
+    if sys.argv[1] == '--remap': remap()
+    else:
+        main(sys.argv[1]); remap()

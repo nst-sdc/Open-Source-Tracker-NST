@@ -619,7 +619,7 @@ function LfxHistorySection({ lfx, onPick }: { lfx: NonNullable<OrgCard['lfx']>; 
           const n = lfx.projectsByYear[String(y)] ?? 0;
           const terms = lfx.termsByYear[String(y)] ?? [];
           return (
-            <div key={y} className="flex flex-col items-center justify-end h-full" title={n ? `${y}: ${n} project${n === 1 ? '' : 's'}${terms.length ? `, term${terms.length === 1 ? '' : 's'} ${terms.join(', ')}` : ''}` : `${y}: no LFX projects`}>
+            <div key={y} className="flex flex-col items-center justify-end h-full" title={n ? `${y}: ${n} slot${n === 1 ? '' : 's'}${terms.length ? `, term${terms.length === 1 ? '' : 's'} ${terms.join(', ')}` : ''}` : `${y}: no LFX slots`}>
               <div className={`w-full rounded-sm ${n ? 'bg-violet-500' : 'bg-panel-2'}`} style={{ height: `${n ? Math.max(14, Math.round((n / max) * 100)) : 6}%` }} />
             </div>
           );
@@ -628,7 +628,7 @@ function LfxHistorySection({ lfx, onPick }: { lfx: NonNullable<OrgCard['lfx']>; 
       <div className="grid grid-cols-8 gap-1 mt-1">
         {LFX_YEARS.map((y) => <div key={y} className="text-center text-[9px] text-ink-faint tabular-nums">{String(y).slice(2)}</div>)}
       </div>
-      <p className="text-xs text-ink-soft mt-2 tabular-nums">{lfx.projects} mentorship project{lfx.projects === 1 ? '' : 's'} over {lfx.years.length} year{lfx.years.length === 1 ? '' : 's'}; up to three terms a year. From the LFX Mentorship programme list, 2019 onwards.</p>
+      <p className="text-xs text-ink-soft mt-2 tabular-nums">{lfx.projects} slot{lfx.projects === 1 ? '' : 's'} over {lfx.years.length} year{lfx.years.length === 1 ? '' : 's'}; up to three terms a year. A slot is one selected mentee, counted from the LFX Mentorship mentee directory, 2019 onwards.</p>
       {lfx.skills.length > 0 && (
         <div className="mt-3">
           <div className="text-[11px] text-ink-soft mb-1.5">Skills the projects asked for</div>
@@ -645,6 +645,7 @@ function LfxHistorySection({ lfx, onPick }: { lfx: NonNullable<OrgCard['lfx']>; 
             <li key={`${p.year}-${p.term}-${p.name}`} className="text-xs flex items-baseline gap-2 min-w-0">
               <span className="text-ink-faint tabular-nums whitespace-nowrap">{p.year} T{p.term}</span>
               <a href={p.repo} target="_blank" rel="noopener noreferrer" className="text-ink-mid hover:text-brand-600 hover:underline underline-offset-2 truncate" title={p.name}>{p.name}</a>
+              {p.mentees ? <span className="text-ink-faint tabular-nums whitespace-nowrap">{p.mentees} slot{p.mentees === 1 ? '' : 's'}</span> : null}
             </li>
           ))}
         </ul>

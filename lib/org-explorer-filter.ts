@@ -62,6 +62,8 @@ export interface ExplorerFilters {
   search: string;
   /** Any of these GSoC years. */
   years: number[];
+  /** LFX only: any of these terms (1 = Mar–May, 2 = Jun–Aug, 3 = Sep–Nov), in the chosen years. */
+  terms: number[];
   /** Any of these dataset categories. */
   categories: string[];
   /** Any of these technologies (lower-case). */
@@ -74,7 +76,7 @@ export interface ExplorerFilters {
   sort: SortChoice;
 }
 
-export const DEFAULT_FILTERS: ExplorerFilters = { program: 'all', onlyOurs: false, search: '', years: [], categories: [], techs: [], topics: [], langs: [], sort: AUTO_SORT };
+export const DEFAULT_FILTERS: ExplorerFilters = { program: 'all', onlyOurs: false, search: '', years: [], terms: [], categories: [], techs: [], topics: [], langs: [], sort: AUTO_SORT };
 
 export type GsocMap = ReadonlyMap<string, GsocOrg>;
 export type LangMap = Readonly<OrgLanguageMap>;
@@ -160,6 +162,16 @@ export function techsOf(card: OrgCard, gsoc: GsocMap): string[] | undefined {
 const anyOf = (wanted: ReadonlyArray<string>, have: ReadonlyArray<string> | undefined) =>
   wanted.length === 0 || (have !== undefined && wanted.some((w) => have.includes(w)));
 
+/** LFX slots in the given terms of the given years (all years when none). */
+export function lfxSlotsIn(card: OrgCard, years: ReadonlyArray<number>, terms: ReadonlyArray<number>): number {
+  let n = 0;
+  for (const [key, v] of Object.entries(card.lfx?.slotsByTerm ?? {})) {
+    const [y, t] = key.split('-').map(Number);
+    if ((years.length === 0 || years.includes(y)) && (terms.length === 0 || terms.includes(t))) n += v;
+  }
+  return n;
+}
+
 /** Does the card pass the metadata filters (years, categories, technologies, topics, languages) and the text search? */
 export function matchesCard(card: OrgCard, gsoc: GsocMap, f: ExplorerFilters, langs: LangMap = NO_LANGS): boolean {
   if (f.program !== 'all' && !card.programs.includes(f.program)) return false;
@@ -173,6 +185,7 @@ export function matchesCard(card: OrgCard, gsoc: GsocMap, f: ExplorerFilters, la
     const years = yearsOf(card, gsoc, f.program);
     if (!f.years.some((y) => years.includes(y))) return false;
   }
+  if (f.program === 'lfx' && f.terms.length > 0 && lfxSlotsIn(card, f.years, f.terms) === 0) return false;
   if (f.categories.length > 0 && (!meta || !f.categories.includes(meta.category))) return false;
   if (!anyOf(f.techs, techsOf(card, gsoc))) return false;
   if (!anyOf(f.topics, meta?.topics)) return false;
@@ -241,7 +254,7 @@ export interface Tally {
  * card adds no projects (the umbrella has them), and a card that stands for
  * two listed organisations counts as two.
  */
-export function tallyOf(cards: ReadonlyArray<OrgCard>, years: ReadonlyArray<number>, program: ProgramKey | 'all'): Tally {
+export function tallyOf(cards: ReadonlyArray<OrgCard>, years: ReadonlyArray<number>, program: ProgramKey | 'all', terms: ReadonlyArray<number> = []): Tally {
   const t: Tally = { cards: cards.length, gsocOrgs: 0, gsocProjects: 0, shared: 0, subOrgs: 0, lfxOrgs: 0, lfxProjects: 0, sobOrgs: 0, sobProjects: 0 };
   const wanted = (y: string) => years.length === 0 || years.includes(Number(y));
   const sum = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).reduce((n, [y, v]) => (wanted(y) ? n + v : n), 0);
@@ -256,7 +269,7 @@ export function tallyOf(cards: ReadonlyArray<OrgCard>, years: ReadonlyArray<numb
       } else if (c.via && c.via.some((p) => years.length === 0 || p.years.some((y) => years.includes(y)))) t.subOrgs += 1;
     }
     if (program === 'all' || program === 'lfx') {
-      const n = sum(c.lfx?.projectsByYear);
+      const n = program === 'lfx' && terms.length > 0 ? lfxSlotsIn(c, years, terms) : sum(c.lfx?.projectsByYear);
       if (n > 0) { t.lfxOrgs += 1; t.lfxProjects += n; }
     }
     if (program === 'sob') {
@@ -271,6 +284,8 @@ export interface Facet { value: string; count: number }
 
 export interface Facets {
   years: Array<{ value: number; count: number }>;
+  /** LFX terms 1–3, with how many organisations had a slot in each. */
+  terms: Array<{ value: number; count: number }>;
   categories: Facet[];
   techs: Facet[];
   topics: Facet[];
@@ -283,6 +298,7 @@ export interface Facets {
  *  honest as the search and programme change. */
 export function facetsOf(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, langs: LangMap = NO_LANGS, program: ProgramKey | 'all' = 'all'): Facets {
   const years = new Map<number, number>();
+  const terms = new Map<number, number>();
   const categories = new Map<string, number>();
   const techs = new Map<string, number>();
   const topics = new Map<string, number>();
@@ -290,6 +306,7 @@ export function facetsOf(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, langs: La
   const bump = <K,>(m: Map<K, number>, k: K) => m.set(k, (m.get(k) ?? 0) + 1);
   for (const c of cards) {
     for (const y of yearsOf(c, gsoc, program)) bump(years, y);
+    if (program === 'lfx') for (const t of new Set(Object.keys(c.lfx?.slotsByTerm ?? {}).map((k) => Number(k.split('-')[1])))) bump(terms, t);
     const profile = langsOf(c, langs);
     if (profile) for (const [name] of profile.languages) if (combinedShare(profile, [name]) > 0) bump(languages, name);
     for (const t of new Set(techsOf(c, gsoc) ?? [])) bump(techs, t);
@@ -301,6 +318,7 @@ export function facetsOf(cards: ReadonlyArray<OrgCard>, gsoc: GsocMap, langs: La
   const list = (m: Map<string, number>) => [...m].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
   return {
     years: [...years].map(([value, count]) => ({ value, count })).sort((a, b) => b.value - a.value),
+    terms: [...terms].map(([value, count]) => ({ value, count })).sort((a, b) => a.value - b.value),
     categories: list(categories),
     techs: list(techs),
     topics: list(topics),
@@ -326,10 +344,10 @@ export function toggleIn<T>(list: ReadonlyArray<T>, value: T): T[] {
 }
 
 export function activeFacetCount(f: ExplorerFilters): number {
-  return f.years.length + f.categories.length + f.techs.length + f.topics.length + f.langs.length;
+  return f.years.length + f.terms.length + f.categories.length + f.techs.length + f.topics.length + f.langs.length;
 }
 
-export const EMPTY_FACETS: Pick<ExplorerFilters, 'years' | 'categories' | 'techs' | 'topics' | 'langs'> = { years: [], categories: [], techs: [], topics: [], langs: [] };
+export const EMPTY_FACETS: Pick<ExplorerFilters, 'years' | 'terms' | 'categories' | 'techs' | 'topics' | 'langs'> = { years: [], terms: [], categories: [], techs: [], topics: [], langs: [] };
 
 const SORT_KEYS = new Set<string>(SORTS.map((s) => s.key));
 
@@ -343,6 +361,7 @@ export function parseFilters(params: URLSearchParams, programKeys: ReadonlySet<s
     onlyOurs: params.get('ours') === '1',
     search: params.get('q') ?? '',
     years: list('year').map(Number).filter((y) => Number.isInteger(y) && y >= 2000 && y <= 2100),
+    terms: program === 'lfx' ? [...new Set(list('term').map(Number).filter((t) => t === 1 || t === 2 || t === 3))] : [],
     categories: list('category'),
     techs: list('tech').map((t) => t.toLowerCase()),
     topics: list('topic').map((t) => t.toLowerCase()),
@@ -357,6 +376,7 @@ export function filtersToParams(f: ExplorerFilters): URLSearchParams {
   if (f.onlyOurs) p.set('ours', '1');
   if (f.search.trim()) p.set('q', f.search.trim());
   if (f.years.length) p.set('year', [...f.years].sort((a, b) => b - a).join(','));
+  if (f.program === 'lfx' && f.terms.length) p.set('term', [...f.terms].sort().join(','));
   if (f.categories.length) p.set('category', f.categories.join(','));
   if (f.techs.length) p.set('tech', f.techs.join(','));
   if (f.topics.length) p.set('topic', f.topics.join(','));
