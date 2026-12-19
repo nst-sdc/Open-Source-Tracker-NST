@@ -75,7 +75,7 @@ function Editor({ initial, isNew, onSaved, onCancel }: { initial: Draft; isNew: 
           </select>
         ))}
         <label className="flex items-center gap-2 text-ink-mid text-sm mt-5">
-          <input type="checkbox" checked={d.hidden} onChange={(e) => set({ hidden: e.target.checked })} /> Hidden (kept here, not shown on the site)
+          <input type="checkbox" checked={d.hidden} onChange={(e) => set({ hidden: e.target.checked })} /> Off the postcard (still shown on /programs if it belongs to a programme there)
         </label>
         {field('Official link', <input className={input} value={d.url} onChange={(e) => set({ url: e.target.value })} />, 'https://')}
         {field('Tracker link', <input className={input} value={d.more} onChange={(e) => set({ more: e.target.value })} placeholder="/organizations?program=lfx" />, 'optional; where clicking the chip goes')}
@@ -196,7 +196,7 @@ export default function ChipsTab() {
                       <div className="text-ink-soft text-xs">{d.program}</div>
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap">
-                      {d.hidden ? <span className="text-ink-faint">Hidden</span> : !next ? <span className="text-ink-faint">Off (all dates passed)</span> : <span className={`${STATUS_TONE[status]} font-[550]`}>{statusLabel(d, now)}</span>}
+                      {d.hidden ? <span className="text-ink-faint">Off the postcard</span> : !next ? <span className="text-ink-faint">Off (all dates passed)</span> : <span className={`${STATUS_TONE[status]} font-[550]`}>{statusLabel(d, now)}</span>}
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-ink-mid">{next ? `${next.label}, ${formatDate(next.at)}` : '–'}</td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-right space-x-3">
