@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ROADMAPS, PHASE_LABEL } from '@/lib/roadmap';
-import { positionOf, type RoadmapProgress } from '@/lib/roadmap-progress-shared';
+import { type RoadmapProgress } from '@/lib/roadmap-progress-shared';
+import { EMPTY_EVIDENCE, describeOrg, placementOf, type Evidence, type Ticks } from '@/lib/roadmap-checks';
 
 interface RosterEntry { github: string; name?: string; campus?: string; year?: string }
-interface Report { people: RoadmapProgress[]; roster: RosterEntry[] }
+interface Report { people: RoadmapProgress[]; roster: RosterEntry[]; evidence?: Record<string, Evidence>; partial?: boolean }
 interface Row extends RosterEntry { progress: RoadmapProgress | null }
 
 /**
@@ -46,24 +47,28 @@ export default function RoadmapTab() {
     return out;
   }, [report]);
 
-  const doneOf = useCallback((r: Row) => r.progress?.done?.[roadmap.id] ?? [], [roadmap.id]);
+  const evOf = useCallback((r: Row): Evidence => report?.evidence?.[r.github.toLowerCase()] ?? EMPTY_EVIDENCE, [report]);
+  const ticksOf = useCallback((r: Row): Ticks => ({ done: r.progress?.done?.[roadmap.id] ?? [], checks: r.progress?.checks ?? [], orgChecks: r.progress?.orgChecks ?? {} }), [roadmap.id]);
+  const placeOf = useCallback((r: Row) => placementOf(roadmap, evOf(r), ticksOf(r)), [roadmap, evOf, ticksOf]);
+  const doneOf = useCallback((r: Row) => ticksOf(r).done, [ticksOf]);
   const inGroup = useCallback((r: Row) => (!campus || (r.campus ?? 'none') === campus) && (!year || (r.year ?? 'none') === year), [campus, year]);
   const group = useMemo(() => rows.filter(inGroup), [rows, inGroup]);
-  const started = group.filter((r) => doneOf(r).length > 0 || r.progress?.program === roadmap.id);
+  // Started: ticked something on this roadmap, follow it, or picked organisations (their checklist and GitHub evidence count).
+  const started = group.filter((r) => doneOf(r).length > 0 || r.progress?.program === roadmap.id || !!report?.evidence?.[r.github.toLowerCase()]);
 
   // How many students are on each step of this roadmap (the first step they have not done).
   const funnel = useMemo(() => roadmap.steps.map((s, i) => ({
     step: s, number: i + 1,
-    count: started.filter((r) => positionOf(roadmap, doneOf(r)).current?.id === s.id).length,
-  })), [roadmap, started, doneOf]);
-  const finished = started.filter((r) => positionOf(roadmap, doneOf(r)).current === null).length;
+    count: started.filter((r) => placeOf(r).current?.id === s.id).length,
+  })), [roadmap, started, placeOf]);
+  const finished = started.filter((r) => placeOf(r).current === null).length;
   const most = Math.max(1, ...funnel.map((f) => f.count), finished);
 
   const q = query.trim().toLowerCase();
   const list = group
     .filter((r) => { const s = started.includes(r); return show === 'all' || (show === 'started') === s; })
     .filter((r) => !q || r.github.toLowerCase().includes(q) || (r.name ?? '').toLowerCase().includes(q))
-    .sort((a, b) => doneOf(b).length - doneOf(a).length || (a.name || a.github).localeCompare(b.name || b.github));
+    .sort((a, b) => placeOf(b).doneCount - placeOf(a).doneCount || (a.name || a.github).localeCompare(b.name || b.github));
 
   const campuses = useMemo(() => [...new Set(rows.map((r) => r.campus).filter((c): c is string => !!c))].sort(), [rows]);
   const years = useMemo(() => [...new Set(['1st year', '2nd year', '3rd year', '4th year', ...rows.map((r) => r.year).filter((y): y is string => !!y)])].sort(), [rows]);
@@ -76,7 +81,8 @@ export default function RoadmapTab() {
     <div className="space-y-6">
       <div>
         <h2 className="text-ink font-[650] text-lg">Roadmap progress</h2>
-        <p className="text-ink-soft text-sm mt-1 max-w-3xl">Where each student is on the <a href="/roadmap" target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">roadmap</a>. Students tick steps off themselves; their step is the first one not yet done.</p>
+        <p className="text-ink-soft text-sm mt-1 max-w-3xl">Where each student is on the <a href="/roadmap" target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">roadmap</a>. Students answer checkpoints for each of their organisations; pull requests, merges and issues on GitHub tick themselves, and a student whose activity puts them further along is placed there, with earlier unanswered steps flagged to cross-check.</p>
+        {report.partial && <p className="text-xs text-warning-600 mt-1">Some stored profiles could not be read just now, so GitHub evidence is missing; steps show from what students ticked. Refresh to retry.</p>}
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Roadmap">
@@ -147,8 +153,9 @@ export default function RoadmapTab() {
           </thead>
           <tbody>
             {list.map((r) => {
-              const d = doneOf(r);
-              const pos = positionOf(roadmap, d);
+              const pos = placeOf(r);
+              const ev = evOf(r);
+              const top = [...ev.orgs].sort((a, b) => b.merged - a.merged || b.prs - a.prs)[0];
               const isStarted = started.includes(r);
               return (
                 <tr key={r.github} className="border-b border-line/60 align-top">
@@ -162,6 +169,8 @@ export default function RoadmapTab() {
                     {!isStarted ? <span className="text-xs text-ink-faint">Not started</span>
                       : pos.current ? <span className="text-ink">{pos.number}. {pos.current.title}</span>
                       : <span className="text-success-600 font-[600]">Every step done</span>}
+                    {isStarted && pos.crossCheck.length > 0 && <div className="text-[11px] text-warning-600">{pos.crossCheck.length} earlier step{pos.crossCheck.length === 1 ? '' : 's'} to cross-check</div>}
+                    {ev.prs + ev.issues > 0 && <div className="text-[11px] text-ink-faint">GitHub: {ev.prs} PRs, {ev.merged} merged{top && describeOrg(top) ? ` · most at ${top.name}` : ''}</div>}
                     {r.progress && r.progress.program !== roadmap.id && isStarted && <div className="text-[11px] text-ink-faint">Now following {ROADMAPS.find((x) => x.id === r.progress!.program)?.short ?? r.progress.program}</div>}
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">

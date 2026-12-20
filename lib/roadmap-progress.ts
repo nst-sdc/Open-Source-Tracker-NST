@@ -7,7 +7,7 @@
  * the admin page. Same shape as lib/org-choices.ts.
  */
 import { kvConfigured, kvPipeline, kvRead, kvSet } from './kv';
-import { withDone, type RoadmapProgress } from './roadmap-progress-shared';
+import { withChecks, withDone, withOrgChecks, type RoadmapProgress } from './roadmap-progress-shared';
 
 export * from './roadmap-progress-shared';
 
@@ -32,14 +32,31 @@ async function remember(github: string): Promise<void> {
   if (!list.includes(lower)) await kvSet(INDEX_KEY, [...list, lower]);
 }
 
-/** Saves the signed-in person's done steps for one roadmap, and makes it their current roadmap. */
-export async function saveProgress(who: { github: string; name?: string; avatarUrl?: string }, program: string, done: string[], now = new Date()): Promise<{ ok: true; progress: RoadmapProgress } | { ok: false }> {
+type Who = { github: string; name?: string; avatarUrl?: string };
+type Saved = { ok: true; progress: RoadmapProgress } | { ok: false };
+
+async function update(who: Who, change: (prev: RoadmapProgress | null) => RoadmapProgress): Promise<Saved> {
   const cur = await readProgress(who.github);
   if (!cur.ok) return { ok: false };
-  const progress = withDone(cur.progress, who, program, done, now);
+  const progress = change(cur.progress);
   if (!(await kvSet(keyFor(who.github), progress))) return { ok: false };
   await remember(who.github);
   return { ok: true, progress };
+}
+
+/** Saves the signed-in person's done steps for one roadmap, and makes it their current roadmap. */
+export function saveProgress(who: Who, program: string, done: string[], now = new Date()): Promise<Saved> {
+  return update(who, (prev) => withDone(prev, who, program, done, now));
+}
+
+/** Saves the personal checkpoints the person ticked. */
+export function saveChecks(who: Who, checks: string[], now = new Date()): Promise<Saved> {
+  return update(who, (prev) => withChecks(prev, who, checks, now));
+}
+
+/** Saves one organisation's checkpoints the person ticked. */
+export function saveOrgChecks(who: Who, org: string, checks: string[], now = new Date()): Promise<Saved> {
+  return update(who, (prev) => withOrgChecks(prev, who, org, checks, now));
 }
 
 /** Many people's progress: one round trip per 500 on the real store, key by key on the disk fallback. */
