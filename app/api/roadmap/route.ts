@@ -17,7 +17,7 @@ export async function GET(request: Request): Promise<Response> {
   const onRoster = !!findStudent(await getStudentsKV(), login);
   const [{ ok, progress }, evidence] = await Promise.all([readProgress(login), evidenceFor(login, onRoster)]);
   if (!ok) return NextResponse.json({ error: 'Could not read your progress right now. Try again shortly.' }, { status: 503 });
-  return NextResponse.json({ signedIn: true, onRoster, github: login, progress, evidence });
+  return NextResponse.json({ signedIn: true, onRoster, github: login, avatarUrl: session.viewer.avatarUrl, progress, evidence });
 }
 
 /**
