@@ -168,3 +168,17 @@ describe('cleaning and storing ticks', () => {
     expect(p.orgChecks).toHaveProperty(`org${MAX_CHECKLIST_ORGS + 2}`);
   });
 });
+
+describe('walkthroughs', () => {
+  it('exist for every checkpoint that offers one', async () => {
+    const { WALKTHROUGHS } = await import('./roadmap-walkthroughs');
+    const { PERSONAL_CHECKS, ORG_CHECKS } = await import('./roadmap-checks');
+    const guided = [
+      ...Object.entries(PERSONAL_CHECKS).flatMap(([step, cs]) => cs.filter((c) => c.guide).map(() => step)),
+      ...ORG_CHECKS.filter((c) => c.guide).map((c) => c.step),
+    ];
+    expect(guided.length).toBeGreaterThan(0);
+    for (const step of guided) expect(WALKTHROUGHS[step], step).toBeDefined();
+    for (const w of Object.values(WALKTHROUGHS)) expect(w.steps.length).toBeGreaterThan(3);
+  });
+});

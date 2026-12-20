@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { type Deadline, formatDate, milestoneTime, statusLabel, deadlineStatus } from '@/lib/deadlines';
 import { PHASE_LABEL, PHASE_RANK, stepMilestones, type Phase, type Roadmap, type RoadmapStep } from '@/lib/roadmap';
 import { type RoadmapProgress } from '@/lib/roadmap-progress-shared';
@@ -9,6 +9,7 @@ import {
   EMPTY_EVIDENCE, checkHref, confirmedFor, describeOrg, orgChecksFor, personalChecksFor, placementOf,
   type CheckLink, type Evidence, type OrgEvidence, type StepState, type Ticks,
 } from '@/lib/roadmap-checks';
+import { WALKTHROUGHS, type Walkthrough } from '@/lib/roadmap-walkthroughs';
 
 type Me = { signedIn: boolean; onRoster: boolean; github?: string; avatarUrl?: string; progress: RoadmapProgress | null; evidence: Evidence } | null;
 
@@ -32,6 +33,19 @@ const ZONE: Record<Phase, { name: string; tint: string; text: string }> = {
   mentee: { name: 'The Summit', tint: 'from-emerald-500/12 to-emerald-500/0', text: 'text-emerald-600' },
   beyond: { name: 'The Long Road', tint: 'from-lime-500/10 to-lime-500/0', text: 'text-lime-700' },
 };
+/** Scenery along the road, by zone. Purely decorative. */
+const SCENERY: Record<Phase, string[]> = {
+  explore: ['🌲', '🌳', '🌾', '🏕️', '⛰️', '🌲'],
+  join: ['🏡', '🌳', '🏘️', '⛲', '🌷'],
+  contribute: ['🏭', '⚙️', '🪨', '🌲', '🛠️'],
+  regular: ['🏛️', '🌳', '🏪', '🎪', '🌻'],
+  apply: ['🗼', '📜', '🌲', '🏰', '🪶'],
+  mentee: ['🏔️', '⛰️', '🦅', '🌤️', '🏔️'],
+  beyond: ['🌱', '🌄', '🌳', '🌱', '🌈'],
+};
+/** A small deterministic number in [0, 1) so scenery stays put between renders. */
+const rand = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return Math.round((x - Math.floor(x)) * 1000) / 1000; };
+
 const iconOf = (s: RoadmapStep) => STEP_ICON[s.id] ?? PHASE_ICON[s.phase];
 
 const STATUS_PILL: Record<string, string> = {
@@ -83,10 +97,10 @@ function CheckLinkChip({ link, org }: { link: CheckLink; org: string | null }) {
     : <a href={href} target="_blank" rel="noopener noreferrer" className={`${cls} border-line text-ink-mid hover:text-ink`}>{link.label} ↗</a>;
 }
 
-function CheckRow({ question, hint, link, org, state, proofNote, onToggle, disabled }: {
+function CheckRow({ question, hint, link, org, state, proofNote, onToggle, disabled, onGuide }: {
   question: string; hint?: string; link?: CheckLink; org: string | null;
   state: 'proved' | 'ticked' | 'open' | 'waiting'; proofNote?: string;
-  onToggle?: () => void; disabled?: boolean;
+  onToggle?: () => void; disabled?: boolean; onGuide?: () => void;
 }) {
   const box = state === 'proved' ? 'bg-success-600 border-success-600 text-white'
     : state === 'ticked' ? 'bg-brand-500 border-brand-500 text-white'
@@ -105,6 +119,9 @@ function CheckRow({ question, hint, link, org, state, proofNote, onToggle, disab
           {state === 'proved' && <span className="text-[11px] font-[600] text-success-600">GitHub shows it{proofNote ? `: ${proofNote}` : ''}</span>}
           {state === 'waiting' && <span className="text-[11px] text-ink-faint">ticks itself once GitHub shows it</span>}
           {link && <CheckLinkChip link={link} org={org} />}
+          {onGuide && state !== 'proved' && state !== 'ticked' && (
+            <button type="button" onClick={onGuide} className="text-[11px] font-[650] rounded-md border border-violet-500/30 bg-violet-500/10 text-violet-600 px-1.5 py-0.5 hover:bg-violet-500/15 cursor-pointer">📖 Not yet? Show me how</button>
+          )}
         </div>
         {hint && state !== 'proved' && <p className="text-xs text-ink-soft mt-0.5">{hint}</p>}
       </div>
@@ -393,30 +410,79 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
 
         {/* The map */}
         <section className="relative rounded-3xl border border-line bg-ground overflow-hidden" style={{ height }} aria-label={`${roadmap.name} quest map`}>
+          {/* Map paper: a faint survey grid under everything */}
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{
+            backgroundImage: 'linear-gradient(to right, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px)',
+            backgroundSize: '56px 56px',
+          }} />
           {zones.map((z) => (
-            <div key={z.ph} className={`absolute inset-x-0 bg-gradient-to-b ${ZONE[z.ph].tint} border-t border-line/60 first:border-t-0`} style={{ top: z.top, height: z.height }}>
-              <div className={`absolute left-4 top-3 text-[11px] uppercase tracking-[0.18em] font-[700] ${ZONE[z.ph].text}`}>
+            <div key={z.ph} className={`absolute inset-x-0 bg-gradient-to-b ${ZONE[z.ph].tint} border-t border-dashed border-line-strong/50 first:border-t-0`} style={{ top: z.top, height: z.height }}>
+              <div className={`absolute left-4 top-3 z-[1] text-[11px] uppercase tracking-[0.18em] font-[700] ${ZONE[z.ph].text}`}>
                 {PHASE_ICON[z.ph]} {PHASE_LABEL[z.ph]}
                 <span className="block normal-case tracking-normal font-[500] text-ink-faint text-[11px]">{ZONE[z.ph].name}</span>
               </div>
             </div>
           ))}
 
-          <svg className="absolute inset-0 w-full h-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
-            {pts.slice(1).map((p, i) => {
-              const d = seg(pts[i], p);
-              const walked = i + 1 <= currentIdx;
-              const next = i === currentIdx;
+          {/* Terrain: contour hills, then the road */}
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
+            {pts.map((p, i) => {
+              const hx = Math.round(p.x > 55 ? 12 + rand(i) * 10 : p.x < 45 ? 88 - rand(i) * 10 : (i % 2 ? 10 : 90));
+              const hy = Math.round(p.y + 40 + rand(i + 7) * 40);
               return (
-                <g key={i}>
-                  <path d={d} fill="none" stroke="var(--color-panel-2)" strokeWidth="16" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                  {walked
-                    ? <path d={d} fill="none" stroke="var(--color-success-600)" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                    : <path d={d} fill="none" stroke={next && signedIn ? 'var(--color-brand-500)' : 'var(--color-line-strong)'} strokeWidth="4" strokeDasharray="2 12" strokeLinecap="round" vectorEffect="non-scaling-stroke" className={next && signedIn ? 'quest-march' : ''} />}
+                <g key={`hill-${i}`} opacity={0.5}>
+                  {[1, 0.72, 0.46, 0.22].map((k) => (
+                    <ellipse key={k} cx={hx} cy={hy} rx={9 * k} ry={58 * k} fill="none" stroke="var(--color-line-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                  ))}
                 </g>
               );
             })}
+            {pts.slice(1).map((p, i) => {
+              const d = seg(pts[i], p);
+              return (
+                <g key={`road-${i}`}>
+                  <path d={d} fill="none" stroke="#a8a29e" strokeOpacity="0.55" strokeWidth="34" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                  <path d={d} fill="none" stroke="#52525b" strokeWidth="26" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                </g>
+              );
+            })}
+            {pts.slice(1).map((p, i) => {
+              const d = seg(pts[i], p);
+              const walked = i + 1 <= currentIdx;
+              const next = i === currentIdx && signedIn;
+              return walked
+                ? <path key={`line-${i}`} d={d} fill="none" stroke="#4ade80" strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                : <path key={`line-${i}`} d={d} fill="none" stroke={next ? 'var(--color-brand-500)' : '#fafaf9'} strokeOpacity={next ? 1 : 0.85} strokeWidth={next ? 4 : 2.5}
+                    strokeDasharray={next ? '3 11' : '10 12'} strokeLinecap="round" vectorEffect="non-scaling-stroke" className={next ? 'quest-march' : ''} />;
+            })}
           </svg>
+
+          {/* Scenery along the roadside */}
+          {pts.map((p, i) => {
+            const set = SCENERY[roadmap.steps[i].phase];
+            const side = p.x > 55 ? 'left' : p.x < 45 ? 'right' : (i % 2 ? 'left' : 'right');
+            return [0, 1].map((k) => {
+              const n = i * 3 + k;
+              const x = Math.round(side === 'left' ? 3 + rand(n) * (narrow ? 8 : 13) : 97 - rand(n) * (narrow ? 8 : 13));
+              const y = Math.round(p.y - 30 + k * 62 + rand(n + 11) * 24);
+              return (
+                <span key={`sc-${i}-${k}`} aria-hidden="true" className="absolute pointer-events-none select-none -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: `${x}%`, top: y, fontSize: narrow ? 18 : 22 + Math.round(rand(n + 3) * 10), opacity: 0.75 }}>
+                  {set[(i + k) % set.length]}
+                </span>
+              );
+            });
+          })}
+
+          {/* Start and finish markers, and a compass */}
+          <div className="absolute right-4 top-3 text-center pointer-events-none select-none" aria-hidden="true">
+            <div className="w-11 h-11 rounded-full border-2 border-line-strong bg-ground/80 flex items-center justify-center text-xl">🧭</div>
+            <div className="text-[10px] font-[700] text-ink-soft tracking-widest mt-0.5">N</div>
+          </div>
+          <div className="absolute pointer-events-none select-none text-[11px] font-[700] uppercase tracking-wider text-ink-soft" aria-hidden="true"
+            style={{ left: `calc(${pts[0].x}% - 110px)`, top: pts[0].y - 10 }}>🚩 Start</div>
+          <div className="absolute pointer-events-none select-none text-2xl" aria-hidden="true"
+            style={{ left: `calc(${pts[pts.length - 1].x}% + 44px)`, top: pts[pts.length - 1].y - 40 }}>🏁</div>
 
           {roadmap.steps.map((s, i) => {
             const st = place.states[i];
@@ -483,7 +549,7 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
           <div className="fixed inset-0 bg-black/30 z-40" onClick={() => setOpen(null)} aria-hidden="true" />
           <aside role="dialog" aria-modal="true" aria-label={openStep.title}
             className="quest-drawer fixed z-50 inset-y-0 right-0 w-full sm:w-[480px] bg-ground border-l border-line shadow-2xl overflow-y-auto">
-            <StopPanel
+            <StopPanel key={openStep.id}
               step={openStep} index={openIdx} total={roadmap.steps.length} state={place.states[openIdx]}
               isCurrent={signedIn && place.current?.id === openStep.id} cross={place.crossCheck.includes(openStep.id)}
               manual={ticks.done.includes(openStep.id)} canSave={canSave} saving={saving} signedIn={signedIn}
@@ -501,6 +567,67 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
   );
 }
 
+function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }}
+      className="absolute top-1.5 right-1.5 text-[10px] font-[650] rounded border border-white/20 text-zinc-300 px-1.5 py-0.5 hover:bg-white/10 cursor-pointer">
+      {done ? 'Copied' : 'Copy'}
+    </button>
+  );
+}
+
+/** A numbered, step-by-step guide for people doing this for the first time. */
+function WalkthroughBox({ w, open, onToggle, boxRef }: { w: Walkthrough; open: boolean; onToggle: () => void; boxRef: Ref<HTMLDivElement> }) {
+  return (
+    <div ref={boxRef} className="rounded-2xl border-2 border-violet-500/30 bg-violet-500/[0.04] scroll-mt-4">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left cursor-pointer">
+        <span>
+          <span className="block text-xs font-[700] text-violet-600 uppercase tracking-wider">📖 First time? Step-by-step guide</span>
+          <span className="block text-sm font-[650] text-ink">{w.title} <span className="text-ink-soft font-[500]">· {w.time}</span></span>
+        </span>
+        <span className="text-ink-soft text-lg">{open ? '−' : '+'}</span>
+      </button>
+      {open && (
+        <div className="px-3.5 pb-3.5 space-y-3">
+          <p className="text-sm text-ink-mid">{w.intro}</p>
+          <ol className="space-y-3">
+            {w.steps.map((st, i) => (
+              <li key={st.title} className="flex gap-2.5">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-violet-600 text-white text-xs font-[700] flex items-center justify-center tabular-nums">{i + 1}</span>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="text-sm font-[650] text-ink">{st.title}</div>
+                  <p className="text-sm text-ink-mid">{st.body}</p>
+                  {st.code && (
+                    <div className="relative">
+                      <pre className="rounded-lg bg-zinc-900 text-zinc-100 text-[12px] leading-relaxed px-3 py-2 pr-14 overflow-x-auto"><code>{st.code}</code></pre>
+                      <CopyButton text={st.code} />
+                    </div>
+                  )}
+                  {st.link && (st.link.href.startsWith('/')
+                    ? <Link href={st.link.href} className="inline-block text-xs font-[600] text-brand-600 hover:underline">{st.link.label} →</Link>
+                    : <a href={st.link.href} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-[600] text-brand-600 hover:underline">{st.link.label} ↗</a>)}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {w.stuck && (
+            <div className="rounded-xl border border-warning-200 bg-warning-0 px-3 py-2">
+              <div className="text-xs font-[700] text-warning-600 uppercase tracking-wider mb-1">🆘 If you get stuck</div>
+              <ul className="list-disc pl-5 text-sm text-ink-mid space-y-1">{w.stuck.map((x) => <li key={x}>{x}</li>)}</ul>
+            </div>
+          )}
+          {w.links && (
+            <div className="flex flex-wrap gap-2">
+              {w.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="text-xs font-[600] rounded-lg border border-line text-ink-mid px-2.5 py-1 hover:text-ink">{l.label} ↗</a>)}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StopPanel(props: {
   step: RoadmapStep; index: number; total: number; state: StepState; isCurrent: boolean; cross: boolean; manual: boolean;
   canSave: boolean; saving: boolean; signedIn: boolean; ev: Evidence; org: OrgEvidence | null; checks: string[];
@@ -512,6 +639,15 @@ function StopPanel(props: {
   const personal = personalChecksFor(s.id);
   const orgList = orgChecksFor(s.id);
   const byChecks = st.done && !props.manual;
+  const walk = WALKTHROUGHS[s.id];
+  // Open the guide straight away for someone on this stop who has not done its guided checkpoint yet.
+  const needsGuide = !!walk && [
+    ...personal.filter((c) => c.guide).map((c) => ev.proved.includes(`${s.id}:${c.id}`) || props.checks.includes(`${s.id}:${c.id}`)),
+    ...orgList.filter((c) => c.guide).map((c) => !!org && (org.proved.includes(c.id) || props.orgTicked.has(c.id))),
+  ].some((v) => !v);
+  const [guideOpen, setGuideOpen] = useState(needsGuide && (props.isCurrent || !props.signedIn));
+  const guideRef = useRef<HTMLDivElement>(null);
+  const showGuide = () => { setGuideOpen(true); requestAnimationFrame(() => guideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   const navBtn = 'text-xs font-[600] rounded-lg border border-line px-2.5 py-1 text-ink-mid hover:text-ink disabled:opacity-40 cursor-pointer disabled:cursor-default';
   return (
     <div className="p-5 space-y-5">
@@ -557,11 +693,11 @@ function StopPanel(props: {
             {personal.map((c) => {
               const key = `${s.id}:${c.id}`;
               const state = ev.proved.includes(key) ? 'proved' : props.checks.includes(key) ? 'ticked' : 'open';
-              return <CheckRow key={key} question={c.question} org={null} state={state} onToggle={() => props.onToggleCheck(key)} disabled={!props.canSave || props.saving} />;
+              return <CheckRow key={key} question={c.question} org={null} state={state} onToggle={() => props.onToggleCheck(key)} disabled={!props.canSave || props.saving} onGuide={walk && c.guide ? showGuide : undefined} />;
             })}
             {orgList.length > 0 && !org && (
               <>
-                {orgList.map((c) => <CheckRow key={c.id} question={c.question} hint={c.hint} org={null} state="open" disabled />)}
+                {orgList.map((c) => <CheckRow key={c.id} question={c.question} hint={c.hint} org={null} state="open" disabled onGuide={walk && c.guide ? showGuide : undefined} />)}
                 <li className="py-2 text-xs text-ink-soft">
                   {props.signedIn
                     ? <>Add organisations to <Link href="/organizations" className="text-brand-600 hover:underline">My organisations</Link> to answer these for each one, with links straight to its pull requests and guides.</>
@@ -575,7 +711,8 @@ function StopPanel(props: {
               return (
                 <CheckRow key={c.id} question={c.question} hint={c.hint} link={c.link} org={org.login} state={state}
                   proofNote={provedHere ? orgProofNote(c.id, org) : undefined}
-                  onToggle={() => props.onToggleOrgCheck(org.login, c.id)} disabled={!props.canSave || props.saving || c.proofOnly} />
+                  onToggle={() => props.onToggleOrgCheck(org.login, c.id)} disabled={!props.canSave || props.saving || c.proofOnly}
+                  onGuide={walk && c.guide ? showGuide : undefined} />
               );
             })}
           </ul>
@@ -584,6 +721,8 @@ function StopPanel(props: {
           )}
         </div>
       )}
+
+      {walk && <WalkthroughBox w={walk} open={guideOpen} onToggle={() => setGuideOpen((o) => !o)} boxRef={guideRef} />}
 
       <div>
         <div className="text-xs font-[700] text-ink-soft uppercase tracking-wider mb-1.5">🗒️ How to do it</div>

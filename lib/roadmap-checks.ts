@@ -26,6 +26,8 @@ export interface PersonalCheck {
   id: string;
   question: string;
   auto?: PersonalAuto;
+  /** Offer the stop's step-by-step walkthrough (lib/roadmap-walkthroughs.ts) for people who have not done it. */
+  guide?: boolean;
 }
 
 export interface CheckLink {
@@ -44,6 +46,8 @@ export interface OrgCheck {
   auto?: OrgAuto;
   /** Only GitHub can tick it (a pull request opened or merged); the student cannot. */
   proofOnly?: boolean;
+  /** Offer the stop's step-by-step walkthrough for people who have not done it. */
+  guide?: boolean;
 }
 
 const SEARCH = 'https://github.com/search?q=org%3A{org}+';
@@ -52,10 +56,10 @@ export const PERSONAL_CHECKS: Readonly<Record<string, ReadonlyArray<PersonalChec
   setup: [
     { id: 'github', question: 'Do you have a GitHub account with your real name and a photo?', auto: 'signed-in' },
     { id: 'tracker', question: 'Have you joined the tracker?', auto: 'roster' },
-    { id: 'git-loop', question: 'Have you done fork → branch → commit → push → pull request at least once?', auto: 'any-pr' },
+    { id: 'git-loop', question: 'Have you done fork → branch → commit → push → pull request at least once?', auto: 'any-pr', guide: true },
   ],
   'find-orgs': [
-    { id: 'shortlist', question: 'Have you added your organisations (three is enough) to My organisations?', auto: 'chose-org' },
+    { id: 'shortlist', question: 'Have you added your organisations (three is enough) to My organisations?', auto: 'chose-org', guide: true },
   ],
 };
 
@@ -87,7 +91,7 @@ export const ORG_CHECKS: ReadonlyArray<OrgCheck> = [
   { id: 'read-merged', step: 'first-pr', question: 'Have you read a few recently merged pull requests to see what gets accepted?', link: { label: 'Merged PRs', href: `${SEARCH}is%3Apr+is%3Amerged&type=pullrequests&s=updated` } },
   { id: 'read-closed', step: 'first-pr', question: 'Have you read a few closed, unmerged pull requests to learn why they were turned down?', link: { label: 'Closed unmerged PRs', href: `${SEARCH}is%3Apr+is%3Aclosed+is%3Aunmerged&type=pullrequests&s=updated` } },
   { id: 'claim', step: 'first-pr', question: 'Did you say on the issue that you were working on it, and take only one at a time?' },
-  { id: 'pr', step: 'first-pr', question: 'Have you opened a pull request?', link: { label: 'My Work', href: '/check-work' }, auto: 'pr', proofOnly: true },
+  { id: 'pr', step: 'first-pr', question: 'Have you opened a pull request?', link: { label: 'My Work', href: '/check-work' }, auto: 'pr', proofOnly: true, guide: true },
   // Survive code review
   { id: 'ci', step: 'review-loop', question: 'Have you fixed a failing CI check on your own pull request?', hint: 'Read the logs and run the same check locally.' },
   { id: 'feedback', step: 'review-loop', question: 'Have you acted on review comments and replied to each one?' },
