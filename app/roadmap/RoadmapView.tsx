@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type Deadline, formatDate, milestoneTime, statusLabel, deadlineStatus } from '@/lib/deadlines';
-import { PHASE_LABEL, stepMilestones, type Phase, type Roadmap, type RoadmapStep } from '@/lib/roadmap';
+import { PHASE_LABEL, PHASE_RANK, stepMilestones, type Phase, type Roadmap, type RoadmapStep } from '@/lib/roadmap';
 import { type RoadmapProgress } from '@/lib/roadmap-progress-shared';
 import {
   EMPTY_EVIDENCE, checkHref, confirmedFor, describeOrg, orgChecksFor, personalChecksFor, placementOf,
@@ -15,16 +15,22 @@ type Me = { signedIn: boolean; onRoster: boolean; github?: string; avatarUrl?: s
 // ─── Look and feel ────────────────────────────────────────────────────────────
 
 const STEP_ICON: Record<string, string> = {
-  setup: '🎒', 'find-orgs': '🧭', judge: '🔍', 'get-inside': '💬', 'first-contributions': '🛠️', 'help-beyond-prs': '🤝',
+  setup: '🎒', 'find-orgs': '🧭', judge: '🔍', 'get-inside': '💬', 'run-it': '🧪', 'read-code': '🗺️',
+  triage: '🐛', 'first-pr': '🚀', 'review-loop': '🔁', 'level-up': '🧗', 'help-beyond-prs': '🤝', calls: '📞', 'own-area': '🏰',
+  bonding: '🤝', coding: '⌨️', final: '🏁', beyond: '🌱',
   'info-session': '🎤', ideas: '💡', projects: '💡', mentors: '🧑‍🏫', proposal: '📝', 'initial-application': '📝',
   'contribution-period': '⚙️', 'final-application': '📮', apply: '📮', submit: '📮', selection: '📣', 'keep-going': '🔥', mentee: '🏆',
 };
-const PHASE_ICON: Record<Phase, string> = { explore: '🗺️', contribute: '⚒️', apply: '📜', mentee: '👑' };
+const PHASES: Phase[] = ['explore', 'join', 'contribute', 'regular', 'apply', 'mentee', 'beyond'];
+const PHASE_ICON: Record<Phase, string> = { explore: '🗺️', join: '🚪', contribute: '⚒️', regular: '🏘️', apply: '📜', mentee: '👑', beyond: '🌱' };
 const ZONE: Record<Phase, { name: string; tint: string; text: string }> = {
   explore: { name: 'The Explorer\'s Plains', tint: 'from-sky-500/10 to-sky-500/0', text: 'text-sky-600' },
+  join: { name: 'The Village Gate', tint: 'from-cyan-500/10 to-cyan-500/0', text: 'text-cyan-600' },
   contribute: { name: 'The Contributor\'s Forge', tint: 'from-amber-500/10 to-amber-500/0', text: 'text-amber-600' },
+  regular: { name: 'The Guild Hall', tint: 'from-orange-500/10 to-orange-500/0', text: 'text-orange-600' },
   apply: { name: 'The Proposal Tower', tint: 'from-violet-500/10 to-violet-500/0', text: 'text-violet-600' },
   mentee: { name: 'The Summit', tint: 'from-emerald-500/12 to-emerald-500/0', text: 'text-emerald-600' },
+  beyond: { name: 'The Long Road', tint: 'from-lime-500/10 to-lime-500/0', text: 'text-lime-700' },
 };
 const iconOf = (s: RoadmapStep) => STEP_ICON[s.id] ?? PHASE_ICON[s.phase];
 
@@ -108,7 +114,7 @@ function CheckRow({ question, hint, link, org, state, proofNote, onToggle, disab
 
 function orgProofNote(id: string, o: OrgEvidence): string | undefined {
   if (id === 'pr') return `${o.prs} PR${o.prs === 1 ? '' : 's'}`;
-  if (id === 'merged') return `${o.merged} merged`;
+  if (id === 'merged' || id === 'merged3') return `${o.merged} merged`;
   if (id === 'issue') return `${o.issues} issue${o.issues === 1 ? '' : 's'}`;
   if (id === 'steady') return `${o.months} months`;
   return undefined;
@@ -134,11 +140,14 @@ function badgesOf(ev: Evidence, states: StepState[], roadmap: Roadmap): Badge[] 
     { icon: '🧭', name: 'Scout', how: 'Add an organisation to My organisations', earned: ev.proved.includes('find-orgs:shortlist') },
     { icon: '🔍', name: 'Sharp eye', how: 'Answer every judging checkpoint for one organisation', earned: stepDone('judge') },
     { icon: '💬', name: 'Insider', how: 'Answer every community checkpoint for one organisation', earned: stepDone('get-inside') },
+    { icon: '🗺️', name: 'Code reader', how: 'Map one organisation\'s codebase: layout, one feature traced, its CI', earned: stepDone('read-code') },
     { icon: '🐛', name: 'Bug hunter', how: 'File an issue in an organisation', earned: ev.issues > 0 },
     { icon: '🚀', name: 'First PR', how: 'Open a pull request outside your own repositories', earned: ev.prs > 0 },
     { icon: '🎉', name: 'First merge', how: 'Get a pull request merged', earned: ev.merged > 0 },
     { icon: '⭐', name: 'Five merges', how: 'Get five pull requests merged', earned: ev.merged >= 5 },
+    { icon: '🔁', name: 'Review survivor', how: 'Fix CI, answer every review comment and update your branch on a pull request', earned: stepDone('review-loop') },
     { icon: '🔥', name: 'Regular', how: 'Be active in one organisation in three different months', earned: ev.orgs.some((o) => o.proved.includes('steady')) },
+    { icon: '🏰', name: 'Area owner', how: 'Propose a change, join a design discussion, and be the person asked about an area', earned: stepDone('own-area') },
   ];
 }
 
@@ -265,7 +274,7 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
   const pts = roadmap.steps.map((_, i) => ({ x: xs[i % xs.length], y: TOP + i * ROW }));
   const height = TOP + (roadmap.steps.length - 1) * ROW + 130;
   const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => `M ${a.x} ${a.y} C ${a.x} ${(a.y + b.y) / 2}, ${b.x} ${(a.y + b.y) / 2}, ${b.x} ${b.y}`;
-  const zones = (['explore', 'contribute', 'apply', 'mentee'] as Phase[]).map((ph) => {
+  const zones = PHASES.map((ph) => {
     const idx = roadmap.steps.map((s, i) => (s.phase === ph ? i : -1)).filter((i) => i >= 0);
     if (!idx.length) return null;
     const top = idx[0] === 0 ? 0 : pts[idx[0]].y - ROW / 2;
@@ -284,7 +293,7 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
           <p className="text-xs uppercase tracking-[0.2em] text-brand-600 font-[650]">Quest map</p>
           <h1 className="text-4xl font-[650] text-ink tracking-tight mt-1">Your road to mentee</h1>
           <p className="mt-2 max-w-2xl text-ink-mid leading-relaxed">
-            Pick a programme, then climb from the plains to the summit. Every stop has checkpoints for each organisation you target; what GitHub already shows ticks itself.
+            Pick a programme and walk the real path: explore, get inside, contribute, become a regular, apply, and keep going after. Every stop has checkpoints for each organisation you target; what GitHub already shows ticks itself.
           </p>
           <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Programme">
             {roadmaps.map((r) => {
@@ -323,7 +332,7 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
                 <div className="min-w-0 flex-1">
                   <div className="text-xs text-ink-soft">@{me.github}{!me.onRoster && <> · <Link href="/join" className="text-brand-600 hover:underline">join the tracker to save</Link></>}</div>
                   <div className="text-lg font-[650] text-ink leading-tight">
-                    {place.current ? <>{iconOf(place.current)} {place.current.title}</> : <>👑 Summit reached</>}
+                    {place.current ? <><span className="text-brand-600">{PHASE_RANK[place.current.phase]}</span> · {iconOf(place.current)} {place.current.title}</> : <>🌱 Journey complete</>}
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <div className="h-2.5 flex-1 min-w-40 max-w-sm rounded-full bg-panel-2 overflow-hidden" aria-hidden="true">
@@ -529,6 +538,11 @@ function StopPanel(props: {
         </div>
       </div>
       <p className="text-sm text-ink-mid leading-relaxed">{s.summary}</p>
+      {s.doneWhen && (
+        <div className="rounded-xl border border-success-200 bg-success-0 px-3 py-2 text-sm text-ink">
+          <span className="font-[700] text-success-600">🏳️ Cleared when: </span>{s.doneWhen}
+        </div>
+      )}
       <StepDates step={s} now={props.now} chips={props.chips} />
 
       {(personal.length > 0 || orgList.length > 0) && (
@@ -575,6 +589,12 @@ function StopPanel(props: {
         <div className="text-xs font-[700] text-ink-soft uppercase tracking-wider mb-1.5">🗒️ How to do it</div>
         <ol className="list-decimal pl-5 text-sm text-ink space-y-1">{s.actions.map((a) => <li key={a}>{a}</li>)}</ol>
       </div>
+      {s.reality && (
+        <div className="rounded-xl border border-violet-500/25 bg-violet-500/5 px-3 py-2">
+          <div className="text-xs font-[700] text-violet-600 uppercase tracking-wider mb-1">🎯 What really happens</div>
+          <ul className="list-disc pl-5 text-sm text-ink-mid space-y-1">{s.reality.map((a) => <li key={a}>{a}</li>)}</ul>
+        </div>
+      )}
       {s.avoid && (
         <div>
           <div className="text-xs font-[700] text-red-600 uppercase tracking-wider mb-1.5">☠️ Traps</div>

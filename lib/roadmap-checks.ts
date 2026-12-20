@@ -20,7 +20,7 @@
 import type { Roadmap, RoadmapStep } from './roadmap';
 
 export type PersonalAuto = 'signed-in' | 'roster' | 'any-pr' | 'chose-org';
-export type OrgAuto = 'issue' | 'pr' | 'merged' | 'steady';
+export type OrgAuto = 'issue' | 'pr' | 'merged' | 'merged3' | 'steady';
 
 export interface PersonalCheck {
   id: string;
@@ -65,23 +65,50 @@ export const ORG_CHECKS: ReadonlyArray<OrgCheck> = [
   { id: 'stack', step: 'judge', question: 'Does its tech stack match what you know, or want to learn?', hint: '"Top languages" on its GitHub page, and the stack on its card.', link: { label: 'Its card', href: '/organizations?q={org}' } },
   { id: 'active', step: 'judge', question: 'Is it active: pull requests merged every month and maintainers replying?', hint: 'Scan its main repository on Repo Activity.', link: { label: 'Repo Activity', href: '/repo-activity' } },
   { id: 'history', step: 'judge', question: 'Have you seen how many slots it had in past years?', hint: 'Steady numbers mean it comes back; hover its card.', link: { label: 'Its card', href: '/organizations?q={org}' } },
-  // Get inside the community
+  // Join the community
   { id: 'guide', step: 'get-inside', question: 'Have you read its contributing guide and code of conduct?', hint: 'Some projects close pull requests that ignore them (CLA, DCO sign-off, no docs-only changes).', link: { label: 'CONTRIBUTING files', href: `${SEARCH}path%3ACONTRIBUTING&type=code` } },
-  { id: 'local', step: 'get-inside', question: 'Have you built it locally and run its tests?', hint: 'Note every setup problem you hit: that list is often your first contribution.' },
   { id: 'channel', step: 'get-inside', question: 'Have you joined its chat channel or mailing list?', hint: 'Slack, Discord, Zulip, Matrix or a list; usually linked from the README or website.' },
+  { id: 'history-search', step: 'get-inside', question: 'Before asking, do you search the channel history and closed issues?', hint: 'Most first questions have been answered before.' },
   { id: 'intro', step: 'get-inside', question: 'Have you introduced yourself with what you tried and one specific question?', hint: 'Not "please guide me": say what you built or read and ask one thing.' },
   { id: 'maintainers', step: 'get-inside', question: 'Do you know who the maintainers are: who reviews and who merges?', hint: 'Repo Activity lists them under "Maintainers & bots".', link: { label: 'Repo Activity', href: '/repo-activity' } },
-  { id: 'call', step: 'get-inside', question: 'Have you joined a community call or meeting?', hint: 'Listen first, then follow up on something that was said.' },
-  // First contributions
-  { id: 'read-merged', step: 'first-contributions', question: 'Have you read a few recently merged pull requests to see what gets accepted?', link: { label: 'Merged PRs', href: `${SEARCH}is%3Apr+is%3Amerged&type=pullrequests&s=updated` } },
-  { id: 'read-closed', step: 'first-contributions', question: 'Have you read a few closed, unmerged pull requests to learn why they were turned down?', link: { label: 'Closed unmerged PRs', href: `${SEARCH}is%3Apr+is%3Aclosed+is%3Aunmerged&type=pullrequests&s=updated` } },
-  { id: 'issue', step: 'first-contributions', question: 'Have you filed or commented on an issue?', hint: 'Reproducing a bug and adding what you found counts.', link: { label: 'Good first issues', href: `${SEARCH}is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22&type=issues` }, auto: 'issue' },
-  { id: 'pr', step: 'first-contributions', question: 'Have you opened a pull request?', link: { label: 'My Work', href: '/check-work' }, auto: 'pr', proofOnly: true },
-  { id: 'merged', step: 'first-contributions', question: 'Has a pull request of yours been merged?', link: { label: 'My Work', href: '/check-work' }, auto: 'merged', proofOnly: true },
-  // Help beyond pull requests
+  // Become a user
+  { id: 'local', step: 'run-it', question: 'Have you built it locally and run its tests?', hint: 'Follow the setup guide exactly; note the exact error when something fails.' },
+  { id: 'use', step: 'run-it', question: 'Have you used it for a small real task of your own?', hint: 'Use it the way a real user would, and try its edge cases.' },
+  { id: 'notes', step: 'run-it', question: 'Have you written down what confused you or broke?', hint: 'That list is often your first issue or docs fix.' },
+  // Map the codebase
+  { id: 'layout', step: 'read-code', question: 'Can you say where its entry point, core modules, tests and docs live?', link: { label: 'GitHub', href: 'https://github.com/{org}' } },
+  { id: 'trace', step: 'read-code', question: 'Have you traced one feature from the user\'s action to the code that does it?', hint: 'A debugger or a few print statements is enough.' },
+  { id: 'tests-ci', step: 'read-code', question: 'Do you know how its CI runs, and how to run one test on its own?', hint: 'Look at the workflow files under .github/workflows and the test docs.' },
+  // Triage issues
+  { id: 'reproduce', step: 'triage', question: 'Have you reproduced a reported bug and commented with what you saw?', link: { label: 'Open bugs', href: `${SEARCH}is%3Aissue+is%3Aopen+label%3Abug&type=issues` } },
+  { id: 'intended', step: 'triage', question: 'Have you asked "is this intended, or a bug?" about something odd?', hint: 'In the channel or on an issue. The answer teaches you the design.' },
+  { id: 'issue', step: 'triage', question: 'Have you filed or commented on an issue?', hint: 'Reproducing a bug and adding what you found counts.', link: { label: 'Good first issues', href: `${SEARCH}is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22&type=issues` }, auto: 'issue' },
+  // First pull request
+  { id: 'read-merged', step: 'first-pr', question: 'Have you read a few recently merged pull requests to see what gets accepted?', link: { label: 'Merged PRs', href: `${SEARCH}is%3Apr+is%3Amerged&type=pullrequests&s=updated` } },
+  { id: 'read-closed', step: 'first-pr', question: 'Have you read a few closed, unmerged pull requests to learn why they were turned down?', link: { label: 'Closed unmerged PRs', href: `${SEARCH}is%3Apr+is%3Aclosed+is%3Aunmerged&type=pullrequests&s=updated` } },
+  { id: 'claim', step: 'first-pr', question: 'Did you say on the issue that you were working on it, and take only one at a time?' },
+  { id: 'pr', step: 'first-pr', question: 'Have you opened a pull request?', link: { label: 'My Work', href: '/check-work' }, auto: 'pr', proofOnly: true },
+  // Survive code review
+  { id: 'ci', step: 'review-loop', question: 'Have you fixed a failing CI check on your own pull request?', hint: 'Read the logs and run the same check locally.' },
+  { id: 'feedback', step: 'review-loop', question: 'Have you acted on review comments and replied to each one?' },
+  { id: 'rebase', step: 'review-loop', question: 'Have you updated your branch after main moved on?', hint: 'Rebase or merge, whichever the project prefers.' },
+  { id: 'merged', step: 'review-loop', question: 'Has a pull request of yours been merged?', link: { label: 'My Work', href: '/check-work' }, auto: 'merged', proofOnly: true },
+  // Bigger work
+  { id: 'tests', step: 'level-up', question: 'Has one of your pull requests added a test that failed before your fix?' },
+  { id: 'plan-first', step: 'level-up', question: 'For a behaviour change, did you agree a plan on the issue before coding?' },
+  { id: 'merged3', step: 'level-up', question: 'Have three or more of your pull requests been merged there?', link: { label: 'My Work', href: '/check-work' }, auto: 'merged3', proofOnly: true },
+  // Help others
   { id: 'review', step: 'help-beyond-prs', question: 'Have you reviewed or tested someone else\'s pull request?', link: { label: 'Open PRs', href: `${SEARCH}is%3Apr+is%3Aopen&type=pullrequests&s=updated` } },
   { id: 'answer', step: 'help-beyond-prs', question: 'Have you helped answer a newcomer\'s question?' },
   { id: 'steady', step: 'help-beyond-prs', question: 'Have you been active there in three or more different months?', hint: 'Steady activity beats one burst before the deadline.', auto: 'steady' },
+  // Community calls
+  { id: 'call', step: 'calls', question: 'Have you joined a community call or meeting?', hint: 'The schedule is usually on the community page or pinned in chat.' },
+  { id: 'update', step: 'calls', question: 'Have you given a short update in a call or the channel?', hint: 'Two lines: what you did, what is next.' },
+  { id: 'follow-up', step: 'calls', question: 'Did you follow up afterwards on something you said you would do?' },
+  // Own an area
+  { id: 'propose', step: 'own-area', question: 'Have you proposed an improvement as an issue first: the user problem, your idea, the trade-offs?' },
+  { id: 'design', step: 'own-area', question: 'Have you taken part in a design discussion or RFC?' },
+  { id: 'go-to', step: 'own-area', question: 'Do maintainers tag you or ask you about some part of the project?' },
 ];
 
 export const MAX_TRACKED_ORGS = 8;
@@ -185,6 +212,7 @@ export function buildEvidence(input: {
     if (e.issues > 0) proved.push('issue');
     if (e.prs > 0) proved.push('pr');
     if (e.merged > 0) proved.push('merged');
+    if (e.merged >= 3) proved.push('merged3');
     if (e.months >= 3) proved.push('steady');
     return { login, name, chosen, ...e, proved };
   };

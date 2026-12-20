@@ -6,15 +6,16 @@ import { ROADMAPS, findRoadmap, stepMilestones } from './roadmap';
 import { cleanDone, positionOf, withDone } from './roadmap-progress-shared';
 
 describe('roadmaps', () => {
-  it('have unique step ids and run explore → contribute → apply → mentee', () => {
-    const order = ['explore', 'contribute', 'apply', 'mentee'];
+  it('have unique step ids and run explore → join → contribute → regular → apply → mentee → beyond', () => {
+    const order = ['explore', 'join', 'contribute', 'regular', 'apply', 'mentee', 'beyond'];
     for (const r of ROADMAPS) {
       const ids = r.steps.map((s) => s.id);
       expect(new Set(ids).size, r.id).toBe(ids.length);
       const phases = r.steps.map((s) => order.indexOf(s.phase));
       expect(phases, r.id).toEqual([...phases].sort((a, b) => a - b));
       expect(r.steps[0].phase).toBe('explore');
-      expect(r.steps[r.steps.length - 1].phase).toBe('mentee');
+      expect(phases, r.id).not.toContain(-1);
+      expect(r.steps[r.steps.length - 1].phase).toBe('beyond');
     }
   });
 

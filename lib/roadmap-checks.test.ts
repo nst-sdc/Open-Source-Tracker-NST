@@ -101,10 +101,26 @@ describe('placement', () => {
   it('places a contributor at the level their pull requests show, and asks them to cross-check what they skipped', () => {
     const ev = buildEvidence({ ...base, prs: [pr('sympy', '2026-10-01', true), pr('sympy', '2026-11-01', true)] });
     const p = placementOf(gsoc, ev, NO_TICKS);
-    expect(p.detected?.id).toBe('first-contributions');
-    expect(p.current?.id).toBe('first-contributions');
-    // setup is complete from evidence; find-orgs (no shortlist), judge and get-inside are unanswered.
-    expect(p.crossCheck).toEqual(['find-orgs', 'judge', 'get-inside']);
+    expect(p.detected?.id).toBe('review-loop');
+    expect(p.current?.id).toBe('review-loop');
+    // setup is complete from evidence; everything between it and the merge is still unanswered.
+    expect(p.crossCheck).toEqual(['find-orgs', 'judge', 'get-inside', 'run-it', 'read-code', 'triage', 'first-pr']);
+  });
+
+  it('moves someone with three merges to bigger work', () => {
+    const ev = buildEvidence({ ...base, prs: ['2026-09-01', '2026-10-01', '2026-11-01'].map((d) => pr('sympy', d, true)) });
+    expect(ev.orgs[0].proved).toEqual(expect.arrayContaining(['pr', 'merged', 'merged3', 'steady']));
+    const p = placementOf(gsoc, ev, NO_TICKS);
+    // Steady activity is proof for the help-others stop, the furthest one with evidence.
+    expect(p.detected?.id).toBe('help-beyond-prs');
+    expect(p.crossCheck).toContain('level-up');
+  });
+
+  it('gives every step a reality check and a cleared-when line in the shared journey', () => {
+    for (const s of gsoc.steps.slice(0, 12)) {
+      expect(s.reality?.length, s.id).toBeGreaterThan(0);
+      expect(s.doneWhen, s.id).toBeTruthy();
+    }
   });
 
   it('never lets setting up alone move anyone along', () => {

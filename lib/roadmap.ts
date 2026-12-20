@@ -2,7 +2,7 @@
  * lib/roadmap.ts
  *
  * The step-by-step path for each mentorship programme, from finding an
- * organisation to starting as a mentee. The first six steps are the same for
+ * organisation to starting as a mentee. The first twelve steps are the same for
  * every programme (they are how you become a contributor at all); the rest
  * follow each programme's own process. Steps that happen on a fixed date name
  * the milestones in lib/deadlines.ts, so the roadmap and the postcards always
@@ -11,13 +11,27 @@
 
 import { DEADLINES, type Deadline, type Milestone } from './deadlines';
 
-export type Phase = 'explore' | 'contribute' | 'apply' | 'mentee';
+export type Phase = 'explore' | 'join' | 'contribute' | 'regular' | 'apply' | 'mentee' | 'beyond';
 
 export const PHASE_LABEL: Record<Phase, string> = {
   explore: 'Explore',
+  join: 'Get inside',
   contribute: 'Contribute',
+  regular: 'Become a regular',
   apply: 'Apply',
-  mentee: 'Become a mentee',
+  mentee: 'Mentee',
+  beyond: 'Beyond the programme',
+};
+
+/** The title a student holds while their current stop is in this phase. */
+export const PHASE_RANK: Record<Phase, string> = {
+  explore: 'Explorer',
+  join: 'Newcomer',
+  contribute: 'Contributor',
+  regular: 'Regular',
+  apply: 'Applicant',
+  mentee: 'Mentee',
+  beyond: 'Maintainer in the making',
 };
 
 export interface RoadmapLink {
@@ -35,6 +49,10 @@ export interface RoadmapStep {
   actions: string[];
   /** Common mistakes for this step. */
   avoid?: string[];
+  /** What this stage is really like: waits, rejections, how long it takes. */
+  reality?: string[];
+  /** One line: how you know this stop is cleared. */
+  doneWhen?: string;
   /** Tracker pages that do this step for you. */
   tools?: RoadmapLink[];
   /** Official pages outside the tracker. */
@@ -59,19 +77,29 @@ export interface Roadmap {
 
 const GUIDE = 'https://github.com/nst-sdc/Open-Source-Tracker-NST/blob/main/osguidelines.md';
 
-/** Steps 1 to 6: how anyone becomes a real contributor, whatever the programme. */
+/**
+ * The journey every programme shares: how someone goes from never having
+ * contributed to being a regular that mentors already know. It follows how it
+ * really happens (become a user, read the code, triage, a first small pull
+ * request, surviving review, bigger work, then helping others and owning an
+ * area), not just "open pull requests".
+ */
 function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
   return [
+    // ── Explore ──────────────────────────────────────────────────────────────
     {
       id: 'setup',
       phase: 'explore',
-      title: 'Get your basics ready',
-      summary: 'Every programme assumes you can use Git and GitHub. An hour here saves days later.',
+      title: 'Pack your basics',
+      summary: 'Every programme assumes you can use Git and GitHub without help. An hour here saves days later.',
       actions: [
-        'Make a GitHub account with your real name and a photo, so maintainers recognise you.',
-        'Learn the basic loop: fork, clone, branch, commit, push, open a pull request.',
+        'Make a GitHub account with your real name and a photo, so maintainers recognise you across projects.',
+        'Practise the loop once on a practice repository: fork, clone, branch, commit, push, open a pull request.',
+        'Learn three rescue moves: undo a commit, update your branch from upstream, and fix a merge conflict.',
         'Join the tracker so your pull requests are counted and your progress is visible.',
       ],
+      reality: ['Most first pull requests that go wrong do so because of Git, not code: a branch made from an old main, or unrelated files committed by mistake.'],
+      doneWhen: 'You can open a clean pull request from a fresh branch without looking anything up.',
       tools: [
         { label: 'Get Started', href: '/get-started' },
         { label: 'Join the tracker', href: '/join' },
@@ -82,14 +110,16 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'find-orgs',
       phase: 'explore',
       title: 'Find organisations',
-      summary: `Hundreds of organisations take part. Searching the official lists by hand is slow, so start from ${orgsLabel} on the tracker and narrow it down.`,
+      summary: `Hundreds of organisations take part. Start from ${orgsLabel} on the tracker and narrow it to three.`,
       actions: [
-        'Filter by the languages you know and by the most recent year.',
-        'Hover a card to see its slots or projects year by year. Steady numbers mean the organisation comes back.',
-        'Check "From NST" to see who from here has worked with it, and ask them.',
-        'Add three organisations to My organisations. Three is enough; more spreads you thin.',
+        'Filter by the languages you know and the most recent year, or browse by theme if you want something you would enjoy.',
+        'Hover a card to see slots year by year. Steady numbers mean the organisation comes back.',
+        'Check "From NST" to see who from here has worked with it, and ask them what it is like.',
+        'Add three organisations to My organisations. More than three spreads you too thin.',
       ],
-      avoid: ['Picking only by fame. Big names get the most applicants per slot.'],
+      avoid: ['Picking only by fame. The biggest names get the most applicants per slot.'],
+      reality: ['People who start early pick one organisation and stay. People who start late jump between five and are known in none.'],
+      doneWhen: 'Three organisations are in My organisations.',
       tools: [{ label: orgsLabel, href: `/organizations?program=${program}` }],
       when: { text: 'Start 3 to 6 months before applications open' },
     },
@@ -97,67 +127,223 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'judge',
       phase: 'explore',
       title: 'Judge each organisation',
-      summary: 'A good fit is active, matches your stack, and has maintainers who reply.',
+      summary: 'A good fit is active, uses a stack you know or want to learn, and has maintainers who reply.',
       actions: [
-        'Read what it builds: the website, the README and the main repositories.',
-        'Check the stack against what you know on its GitHub page ("Top languages").',
-        'Scan its main repository on Repo Activity: pull requests merged every month and maintainers active recently are good signs.',
-        'Drop any organisation where nothing has been merged for months.',
+        'Read what it builds: the website, the README and the one or two repositories that matter.',
+        'Check the stack against what you know ("Top languages" on its GitHub page).',
+        'Open its main repository on Repo Activity: pull requests merged every month and maintainers replying are good signs.',
+        'Drop any organisation that fails two of these. Keep the one you would use even without a programme.',
       ],
+      reality: ['About 30 minutes per organisation is enough to rule most out. It is far cheaper than finding out after a month of work.'],
+      doneWhen: 'You can say in one sentence what each organisation builds and why you kept it.',
       tools: [{ label: 'Repo Activity', href: '/repo-activity' }],
+      links: [{ label: 'Guide: explore and judge', href: `${GUIDE}#step-3-explore-and-judge-each-organisation` }],
       when: { text: 'About 30 minutes per organisation' },
     },
+
+    // ── Get inside ───────────────────────────────────────────────────────────
     {
       id: 'get-inside',
-      phase: 'contribute',
-      title: 'Get inside the community',
-      summary: 'Maintainers pick people they already know. Be someone they have seen being useful.',
+      phase: 'join',
+      title: 'Join the community',
+      summary: 'Maintainers pick people they have already seen being useful. Your first job is to be seen, the right way.',
       actions: [
-        'Join the chat channel (Slack, Discord, Zulip, Matrix or the mailing list) and read for a few days.',
-        'Install and run the project. Write down every setup problem you hit; that list is your first contribution.',
-        'Join a community call. Listen first; afterwards, follow up on something that was said.',
+        'Read the contributing guide and code of conduct, including CLA or DCO sign-off rules.',
+        'Join the chat (Slack, Discord, Zulip, Matrix or the mailing list) and read for a few days before posting.',
+        'Search the channel history and closed issues before you ask anything.',
+        'Introduce yourself with what you have already tried and one specific question.',
+        'Find out who reviews and who merges: the maintainers you will be working with.',
       ],
       avoid: [
-        'Posting "Hi, I am new, please guide me". Introduce yourself with what you already tried and one specific question.',
-        'Asking "can I work on this?" without having read the issue.',
+        '"Hi, I am new, please guide me." It gives nobody anything to reply to.',
+        'Messaging maintainers privately about things that belong in the public channel.',
       ],
+      reality: [
+        'Many questions get no reply for a day or two. Maintainers are volunteers in other time zones; it is not personal.',
+        'A good introduction often gets a maintainer suggesting where to start. A bare one gets a thumbs-up emoji.',
+      ],
+      doneWhen: 'A maintainer has replied to something you posted.',
+      links: [{ label: 'Guide: introduce yourself the useful way', href: `${GUIDE}#step-4-get-inside-the-organisation` }],
       when: { text: 'Week 1 with each organisation' },
     },
     {
-      id: 'first-contributions',
-      phase: 'contribute',
-      title: 'Make your first contributions',
-      summary: 'Small, correct changes build trust faster than one big one.',
+      id: 'run-it',
+      phase: 'join',
+      title: 'Become a user',
+      summary: 'Before you change a project, use it. Users notice what is broken; that is where first contributions come from.',
       actions: [
-        'Read open and recently closed issues to learn what the maintainers accept.',
-        'Reproduce bugs and add what you found to the issue, even before you fix anything.',
-        'File clear issues for problems you hit. If unsure, ask "is this intended or a bug?".',
-        'Open small pull requests, follow the contribution guide, and respond to review quickly.',
+        'Follow the setup guide exactly, on a clean machine or environment, and run the tests.',
+        'Write down every step that confused you or failed, with the exact error.',
+        'Use the tool for a small real task of your own, and try its edge cases.',
+        'Read the user docs as you go and note anything wrong or missing.',
       ],
-      avoid: [
-        'Chasing merges. Iterate until the pull request is the best it can be.',
-        'Following up every day. Wait a week before a polite nudge.',
-      ],
-      tools: [{ label: 'My Work', href: '/check-work' }],
-      when: { text: 'Weeks 2 to 8, and keep going' },
+      avoid: ['Skipping the docs and asking in chat why the build fails.'],
+      reality: ['Setup often takes a full day on large projects. Your list of setup problems is often your first merged pull request.'],
+      doneWhen: 'It builds and its tests run on your machine, and you have a list of things that confused you.',
+      when: { text: 'Week 1 to 2' },
     },
     {
-      id: 'help-beyond-prs',
-      phase: 'contribute',
-      title: 'Help beyond pull requests',
-      summary: 'Mentors notice who makes the project better, not who opens the most pull requests.',
+      id: 'read-code',
+      phase: 'join',
+      title: 'Map the codebase',
+      summary: 'Nobody reads a large codebase end to end. Learn its shape, then follow one thread through it.',
       actions: [
-        'Review other people\'s pull requests: test them and leave useful comments.',
-        'Answer newcomers\' questions you now know the answer to.',
-        'Suggest features or improvements, with a short write-up, in the right channel.',
-        'Show up every week. Steady activity beats one burst before the deadline.',
+        'Sketch the layout: where the entry point, the core modules, the tests and the docs live.',
+        'Pick one feature you used and trace it from the user\'s action to the code that does it, with a debugger or print statements.',
+        'Learn how the tests and CI run, and how to run a single test on its own.',
+        'Read the architecture or design docs, if there are any, and recent design discussions.',
       ],
+      reality: ['It feels slow and confusing for a week or two. Then one day you know where to look; that is the point of this stop.'],
+      doneWhen: 'Given a bug report, you can guess which file or module to open first.',
+      when: { text: 'Week 2 to 3, alongside the next stops' },
+    },
+
+    // ── Contribute ───────────────────────────────────────────────────────────
+    {
+      id: 'triage',
+      phase: 'contribute',
+      title: 'Triage issues',
+      summary: 'Issues are where you learn the codebase and where maintainers first learn your name.',
+      actions: [
+        'Read open issues, and recently closed ones to see how fixes are done.',
+        'Reproduce a reported bug on your machine and comment with exactly what you saw, version included.',
+        'File issues from your notes: short title, steps, expected, actual, your version and system.',
+        'When something looks odd, ask "is this intended, or a bug?". The answer teaches you the design.',
+      ],
+      avoid: ['Commenting "can I work on this?" on an issue you have not read or reproduced.'],
+      reality: ['A clear reproduction is valued as much as a fix. Some maintainers remember the person who narrowed a bug down better than the one who fixed it.'],
+      doneWhen: 'You have filed an issue or added a reproduction that a maintainer responded to.',
+      when: { text: 'Week 2 onwards' },
+    },
+    {
+      id: 'first-pr',
+      phase: 'contribute',
+      title: 'Your first pull request',
+      summary: 'Small and correct beats big and impressive. The goal is to learn the process, not to show off.',
+      actions: [
+        'Read a few recently merged pull requests to see what gets accepted, and a few closed unmerged ones to see why others were turned down.',
+        'Pick something small: a docs fix from your setup notes, a typo in an error message, a small labelled bug.',
+        'Say on the issue that you are working on it, and take one at a time.',
+        'Follow the guide: branch name, commit style, sign-off, tests, and a description that links the issue and says how you tested it.',
+      ],
+      avoid: [
+        'Reformatting whole files or mixing unrelated changes.',
+        'Submitting AI-generated code you cannot explain line by line.',
+      ],
+      reality: ['First pull requests often wait one to two weeks for a review. That is normal; use the time on your next issue.'],
+      doneWhen: 'Your first pull request is open, with green checks and a clear description.',
+      tools: [{ label: 'My Work', href: '/check-work' }],
+      when: { text: 'Week 3 to 4' },
+    },
+    {
+      id: 'review-loop',
+      phase: 'contribute',
+      title: 'Survive code review',
+      summary: 'Review is where you actually learn. Almost no first pull request is merged unchanged.',
+      actions: [
+        'Fix failing CI checks yourself: read the logs, run the same check locally.',
+        'Reply to every review comment: make the change, or explain politely why not.',
+        'Update your branch when main moves on (rebase or merge, whichever the project prefers).',
+        'If nobody reviews for a week, ask once, politely, in the right channel.',
+      ],
+      avoid: [
+        'Arguing with review comments or taking them personally.',
+        'Tagging maintainers every day.',
+        'Opening a new pull request instead of updating the old one.',
+      ],
+      reality: [
+        'Three or four rounds of review on a small change is common, especially at first.',
+        'Some pull requests are closed without merging: the approach was wrong, someone else fixed it first, or the project changed direction. Read why, and take that into the next one.',
+      ],
+      doneWhen: 'A pull request of yours has been merged.',
+      when: { text: 'Weeks 3 to 8' },
+    },
+    {
+      id: 'level-up',
+      phase: 'contribute',
+      title: 'Take on bigger work',
+      summary: 'After a few small merges, move to changes that need real understanding: bugs across files, features with tests.',
+      actions: [
+        'Pick bugs that need you to understand more than one file, and add a test that fails before your fix.',
+        'For anything that changes behaviour, write a short plan in the issue and wait for a yes before coding.',
+        'Keep pull requests focused: split a big change into a series that can be reviewed one by one.',
+        'Finish what you claim. If you cannot, say so on the issue and unassign yourself.',
+      ],
+      reality: ['This is where most people stall: bigger changes take weeks, not days. The ones who push through are the ones mentors remember.'],
+      doneWhen: 'Three or more merged pull requests, at least one of them with tests.',
+      when: { text: 'Months 2 to 3' },
+    },
+
+    // ── Become a regular ─────────────────────────────────────────────────────
+    {
+      id: 'help-beyond-prs',
+      phase: 'regular',
+      title: 'Help others',
+      summary: 'Mentors pick people who make the project better and their own work lighter. Pull requests are only one way.',
+      actions: [
+        'Review other people\'s pull requests: check them out, test them, and comment on what worked and what did not.',
+        'Answer newcomers\' questions you have already solved.',
+        'Improve the docs you struggled with.',
+        'Show up every week. A few hours a week for three months beats one burst before the deadline.',
+      ],
+      reality: ['Maintainers notice reviewers fast; there are always more pull requests than reviewers.'],
+      doneWhen: 'You have reviewed others\' work and been active there in three or more different months.',
       tools: [{ label: 'Wall of Fame', href: '/achievers' }],
-      links: [{ label: 'NST open source guide', href: GUIDE }],
-      when: { text: 'Every week until results' },
+      when: { text: 'Every week from here on' },
+    },
+    {
+      id: 'calls',
+      phase: 'regular',
+      title: 'Show up at community calls',
+      summary: 'Open meetings are the fastest way for mentors to put a face to your name.',
+      actions: [
+        'Find the schedule: the community page, the contributing guide, or a pinned message in chat.',
+        'Read the agenda or last meeting\'s notes first, and prepare a two-line update.',
+        'Join on time, listen first, and give your update in under a minute when there is space.',
+        'Afterwards, post a short follow-up and do what you said you would before the next call.',
+      ],
+      reality: ['Your first call can feel awkward; nobody expects you to speak. By the third, people know your name.'],
+      doneWhen: 'You have attended calls more than once and followed up on something.',
+      links: [{ label: 'Guide: community calls and huddles', href: `${GUIDE}#community-calls-and-huddles` }],
+      when: { text: 'Weekly or monthly, whatever the project holds' },
+    },
+    {
+      id: 'own-area',
+      phase: 'regular',
+      title: 'Own an area',
+      summary: 'Regulars become the go-to person for some part of the project. That is what a mentor wants to see before saying yes.',
+      actions: [
+        'Pick an area you have touched several times: a module, the docs, the tests, a platform.',
+        'Propose an improvement there as an issue first: the user problem, your idea, and the trade-offs.',
+        'Take part in design discussions and RFCs, even just with careful questions.',
+        'Keep a simple log of everything you have done; it becomes your proposal\'s evidence.',
+      ],
+      reality: ['When maintainers start tagging you on issues in your area, you are there. Most selected contributors reach this before applying.'],
+      doneWhen: 'Maintainers ask you about your area, or you have led a discussion on a change there.',
+      tools: [{ label: 'My Work', href: '/check-work' }],
+      when: { text: 'Before the application window' },
     },
   ];
 }
+
+/** After the programme: where the journey actually leads. */
+const BEYOND: RoadmapStep = {
+  id: 'beyond',
+  phase: 'beyond',
+  title: 'Stay, review, maintain, mentor',
+  summary: 'The programme is a few months; the community is for years. The people who stay become reviewers, maintainers and the next mentors.',
+  actions: [
+    'Keep contributing after the programme ends, even a few hours a week.',
+    'Review pull requests in your area and help the next batch of newcomers.',
+    'Ask how to become a reviewer or maintainer; most projects have a written path.',
+    'Come back as a mentor, and tell NST students how you did it.',
+    'Not selected? Keep going. Several NST students were turned down once and selected later, or became maintainers of the project that said no.',
+  ],
+  reality: ['Rejection is usually about the number of slots, not your worth. The people who keep showing up are the ones who get the next yes.'],
+  doneWhen: 'You are reviewing or mentoring others in the project.',
+  tools: [{ label: 'Wall of Fame', href: '/achievers' }],
+  when: { text: 'For as long as you like' },
+};
 
 const GSOC: Roadmap = {
   id: 'gsoc',
@@ -242,18 +428,48 @@ const GSOC: Roadmap = {
       when: { deadline: 'gsoc-2027', labels: ['accepted contributors announced'] },
     },
     {
-      id: 'mentee',
+      id: 'bonding',
       phase: 'mentee',
-      title: 'Start as a GSoC contributor',
-      summary: 'Community bonding, then coding with your mentor, with a midterm and a final evaluation.',
+      title: 'Community bonding',
+      summary: 'Selected: about three weeks to meet your mentors, settle the plan and get ready, before coding starts.',
       actions: [
-        'Use community bonding to agree the plan and set up regular calls with your mentor.',
-        'Post progress every week where the community can see it.',
-        'Not selected? Keep going. Several NST students were turned down once and selected later.',
+        'Agree the plan, the weekly call time and how you will report progress with your mentors.',
+        'Set up everything you will need, and land a small fix in the area you will work on.',
+        'Introduce your project to the community where everyone can see it.',
       ],
-      tools: [{ label: 'Wall of Fame', href: '/achievers' }],
-      when: { deadline: 'gsoc-2027', labels: ['coding begins', 'midterm evaluations close', 'final work due'] },
+      reality: ['Plans change here, and that is fine: mentors often adjust scope once they see the details.'],
+      doneWhen: 'Your plan is agreed and your first weekly call has happened.',
+      when: { deadline: 'gsoc-2027', labels: ['accepted contributors announced', 'coding begins'] },
     },
+    {
+      id: 'coding',
+      phase: 'mentee',
+      title: 'Code, report and pass the midterm',
+      summary: 'Weekly work in the open, with a midterm evaluation by your mentor.',
+      actions: [
+        'Push work in small pull requests, not one huge one at the end.',
+        'Post a short update every week: done, next, blocked.',
+        'Say early when something is taking longer; mentors adjust plans, they do not forgive silence.',
+      ],
+      reality: ['Something always takes twice as long as planned. That is what the buffer weeks in your proposal are for.'],
+      doneWhen: 'Your midterm evaluation has passed.',
+      when: { deadline: 'gsoc-2027', labels: ['coding begins', 'midterm evaluations close'] },
+    },
+    {
+      id: 'final',
+      phase: 'mentee',
+      title: 'Finish and write it up',
+      summary: 'Wrap up, merge what you can, and publish a final report of what you built.',
+      actions: [
+        'Get your remaining work merged or clearly documented for whoever continues it.',
+        'Write a final report or blog post with links to every pull request.',
+        'Submit your final evaluation before the deadline.',
+      ],
+      doneWhen: 'Your final evaluation is submitted and your work is written up.',
+      tools: [{ label: 'Wall of Fame', href: '/achievers' }],
+      when: { deadline: 'gsoc-2027', labels: ['final work due'] },
+    },
+    BEYOND,
   ],
 };
 
@@ -334,11 +550,11 @@ function lfxApplySteps(o: {
       actions: [
         'Agree goals and a weekly call with your mentors in the first week.',
         'Share progress in the open and write up what you built at the end.',
-        'Not selected? Keep contributing; the next term lists new projects.',
       ],
       tools: [{ label: 'Wall of Fame', href: '/achievers' }],
       when: { deadline: o.deadline, labels: o.begins },
     },
+    BEYOND,
   ];
 }
 
@@ -453,6 +669,7 @@ const OUTREACHY: Roadmap = {
       tools: [{ label: 'Wall of Fame', href: '/achievers' }],
       when: { text: 'May round: interns start around late May' },
     },
+    BEYOND,
   ],
 };
 
