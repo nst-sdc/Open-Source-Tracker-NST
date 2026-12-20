@@ -41,6 +41,12 @@ export interface BoardIssue {
   liveUrl?: string;
   /** steps anyone can follow to see the problem for themselves */
   repro?: string;
+  /** the repository's own contribution rules that decide whether a pull request is looked at */
+  rules?: string[];
+  /** where those rules are written */
+  rulesUrl?: string;
+  /** the GSoC project (BoardProject.id) this continues, for report items */
+  project?: string;
 }
 export type Proof = 'live' | 'source' | 'report';
 export const proofOf = (issue: Pick<BoardIssue, 'proof' | 'kind'>): Proof => issue.proof ?? (issue.kind === 'gsoc-pending' ? 'report' : 'source');
@@ -62,7 +68,7 @@ export type IssueState = 'open' | ClaimStatus;
 /** What the list shows for one issue; details are fetched on demand. */
 export interface BoardRow {
   id: string; org: string; orgName: string; repo: string; kind: string; title: string;
-  difficulty: Difficulty; labels: string[]; proof: Proof; liveUrl?: string; state: IssueState; by?: string; mine?: boolean; prUrl?: string;
+  difficulty: Difficulty; labels: string[]; proof: Proof; liveUrl?: string; project?: string; state: IssueState; by?: string; mine?: boolean; prUrl?: string;
 }
 
 export const isActive = (c: Claim) => c.status !== 'solved';
@@ -97,6 +103,7 @@ export function toRow(issue: BoardIssue, claim: Claim | undefined, viewerId: num
   const { id, org, orgName, repo, kind, title, difficulty, labels } = issue;
   const row: BoardRow = { id, org, orgName, repo, kind, title, difficulty, labels, proof: proofOf(issue), state: claim ? claim.status : 'open' };
   if (issue.liveUrl) row.liveUrl = issue.liveUrl;
+  if (issue.project) row.project = issue.project;
   if (claim) {
     row.by = claim.login;
     if (claim.prUrl) row.prUrl = claim.prUrl;
@@ -161,7 +168,80 @@ export function parseIssues(raw: unknown): { ok: true; issues: BoardIssue[] } | 
     if (v.proof !== undefined) issue.proof = v.proof as Proof;
     if (str(v.liveUrl) && v.liveUrl) issue.liveUrl = v.liveUrl;
     if (str(v.repro) && v.repro) issue.repro = v.repro;
+    if (Array.isArray(v.rules) && v.rules.every(str) && v.rules.length) issue.rules = (v.rules as string[]).slice(0, 8);
+    if (str(v.rulesUrl) && /^https:\/\//.test(v.rulesUrl)) issue.rulesUrl = v.rulesUrl;
+    if (str(v.project) && v.project) issue.project = v.project;
     issues.push(issue);
   }
   return { ok: true, issues };
+}
+
+// ─── Projects ─────────────────────────────────────────────────────────────────
+
+/**
+ * A finished GSoC project offered as a place to start: what its contributor
+ * built, what they said is still left, and how the repository treats
+ * outside pull requests. Built by scripts/board_projects.py and uploaded by
+ * an admin, like the issue list.
+ */
+export interface BoardProject {
+  id: string;
+  org: string;
+  orgName: string;
+  title: string;
+  contributor: string;
+  mentors: string[];
+  summary: string;
+  tech: string[];
+  /** the contributor's final report */
+  reportUrl: string;
+  /** owner/name, or '' when the report names no repository */
+  repo: string;
+  done: string[];
+  pending: string[];
+  /** why pull requests to this repository get closed (hand-checked projects only) */
+  closedWhy: string[];
+  /** how to work in this repository (hand-checked projects only) */
+  howTo: string[];
+  rules: string[];
+  /** true when a person read the report and the repository, not just a script */
+  checked: boolean;
+  prs?: { merged: number; closed: number; open: number };
+  archived?: boolean;
+}
+
+const strList = (v: unknown, max: number, each: number): string[] =>
+  Array.isArray(v) ? v.filter(str).map((x) => x.slice(0, each)).slice(0, max) : [];
+const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+
+/** Checks an uploaded project list; returns the cleaned list or the first thing wrong with it. Pure. */
+export function parseProjects(raw: unknown): { ok: true; projects: BoardProject[] } | { ok: false; error: string } {
+  if (!Array.isArray(raw)) return { ok: false, error: 'Expected a JSON array of projects.' };
+  const seen = new Set<string>();
+  const projects: BoardProject[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const v = raw[i] as Record<string, unknown>;
+    const where = `Project ${i + 1}${str(v?.id) ? ` (${v.id})` : ''}`;
+    if (!v || typeof v !== 'object') return { ok: false, error: `${where} is not an object.` };
+    for (const k of ['id', 'org', 'orgName', 'title'] as const) {
+      if (!str(v[k]) || !v[k].trim()) return { ok: false, error: `${where} is missing "${k}".` };
+    }
+    if (str(v.repo) && v.repo && !/^[\w.-]+\/[\w.-]+$/.test(v.repo)) return { ok: false, error: `${where}: repo must be owner/name or empty.` };
+    if (str(v.reportUrl) && v.reportUrl && !/^https?:\/\//.test(v.reportUrl)) return { ok: false, error: `${where}: reportUrl must be a web address.` };
+    const id = (v.id as string).trim();
+    if (seen.has(id)) return { ok: false, error: `${where}: duplicate id.` };
+    seen.add(id);
+    const prs = v.prs as Record<string, unknown> | undefined;
+    projects.push({
+      id, org: v.org as string, orgName: v.orgName as string, title: (v.title as string).slice(0, 300),
+      contributor: str(v.contributor) ? v.contributor.slice(0, 120) : '', mentors: strList(v.mentors, 8, 120),
+      summary: str(v.summary) ? v.summary.slice(0, 800) : '', tech: strList(v.tech, 10, 40),
+      reportUrl: str(v.reportUrl) ? v.reportUrl : '', repo: str(v.repo) ? v.repo : '',
+      done: strList(v.done, 12, 600), pending: strList(v.pending, 12, 600), closedWhy: strList(v.closedWhy, 10, 800), howTo: strList(v.howTo, 10, 800),
+      rules: strList(v.rules, 8, 300), checked: v.checked === true,
+      ...(prs && typeof prs === 'object' ? { prs: { merged: count(prs.merged), closed: count(prs.closed), open: count(prs.open) } } : {}),
+      ...(v.archived === true ? { archived: true } : {}),
+    });
+  }
+  return { ok: true, projects };
 }

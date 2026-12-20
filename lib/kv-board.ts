@@ -14,10 +14,12 @@
  */
 import { kvGet, kvSet } from './kv';
 import { hashEntries, runCommands, withLock } from './kv-commands';
-import { canClaim, normalisePrUrl, type BoardIssue, type Claim } from './board';
+import { canClaim, normalisePrUrl, type BoardIssue, type BoardProject, type Claim } from './board';
 
 export const ISSUES_KEY = 'board_issues';
 export const CLAIMS_KEY = 'board_claims';
+/** The project list (GSoC projects to continue), uploaded like the issue list. */
+export const PROJECTS_KEY = 'board_projects';
 export const REMOVED_KEY = 'board_removed';
 const LOCK = 'board';
 const ISSUES_MEMORY_TTL_MS = 60_000;
@@ -50,6 +52,28 @@ export async function putIssues(issues: BoardIssue[], now = new Date().toISOStri
 /** Drops the in-process copy (tests). */
 export function forgetIssuesMemory(): void {
   memory = null;
+  projectMemory = null;
+}
+
+interface ProjectList { uploadedAt: string; projects: BoardProject[] }
+let projectMemory: { list: ProjectList; expiresAt: number } | null = null;
+
+async function loadProjects(): Promise<ProjectList> {
+  if (projectMemory && Date.now() < projectMemory.expiresAt) return projectMemory.list;
+  const stored = await kvGet<ProjectList>(PROJECTS_KEY);
+  const list: ProjectList = stored && Array.isArray(stored.projects) ? stored : { uploadedAt: '', projects: [] };
+  projectMemory = { list, expiresAt: Date.now() + ISSUES_MEMORY_TTL_MS };
+  return list;
+}
+
+export const getProjects = async (): Promise<BoardProject[]> => (await loadProjects()).projects;
+export const projectsUploadedAt = async (): Promise<string> => (await loadProjects()).uploadedAt;
+
+/** Replaces the project list. */
+export async function putProjects(projects: BoardProject[], now = new Date().toISOString()): Promise<boolean> {
+  const ok = await kvSet(PROJECTS_KEY, { uploadedAt: now, projects } satisfies ProjectList);
+  if (ok) projectMemory = null;
+  return ok;
 }
 
 export async function getClaims(): Promise<{ ok: boolean; claims: Claim[]; removed: Record<string, string> }> {

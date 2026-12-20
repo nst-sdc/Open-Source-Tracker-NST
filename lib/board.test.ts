@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ACTIVE, activeClaimsOf, boardStats, canClaim, evidenceUrl, normalisePrUrl, parseIssues, toRow, type BoardIssue, type Claim } from './board';
+import { MAX_ACTIVE, activeClaimsOf, boardStats, canClaim, evidenceUrl, normalisePrUrl, parseIssues, toRow, type BoardIssue, type Claim, parseProjects } from './board';
 
 const issue = (id: string, repo = 'org/repo'): BoardIssue => ({ id, org: 'org', orgName: 'Org', repo, sha: 'abc', kind: 'typos', title: 't', difficulty: 'easy', labels: ['docs'], why: '', fix: '', evidence: [], count: 0 });
 const claim = (issueId: string, githubId: number, status: Claim['status'] = 'claimed'): Claim => ({ issueId, githubId, login: `u${githubId}`, status, claimedAt: '2026-12-01T00:00:00Z' });
@@ -78,5 +78,26 @@ describe('parseIssues', () => {
     expect(parseIssues([{ ...good, difficulty: 'brutal' }])).toMatchObject({ ok: false, error: 'Issue 1 (x1): difficulty must be easy, medium or hard.' });
     expect(parseIssues([good, good])).toMatchObject({ ok: false, error: 'Issue 2 (x1): duplicate id.' });
     expect(parseIssues([{ ...good, evidence: [{ path: 'a' }] }])).toMatchObject({ ok: false, error: 'Issue 1 (x1): each evidence entry needs path, line and text.' });
+  });
+});
+
+describe('parseProjects', () => {
+  const base = { id: 'p1', org: 'acme', orgName: 'Acme', title: 'A plugin' };
+
+  it('keeps a full project and fills the optional parts with empty values', () => {
+    const r = parseProjects([{ ...base, repo: 'acme/tool', reportUrl: 'https://example.org/report', pending: ['run it in the GUI'], checked: true, prs: { merged: 33, closed: 104, open: 12 }, rules: ['Needs a CLA.'] }, { ...base, id: 'p2' }]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.projects[0]).toMatchObject({ repo: 'acme/tool', pending: ['run it in the GUI'], checked: true, prs: { merged: 33, closed: 104, open: 12 }, rules: ['Needs a CLA.'] });
+    expect(r.projects[1]).toMatchObject({ repo: '', pending: [], done: [], howTo: [], closedWhy: [], checked: false });
+    expect(r.projects[1].prs).toBeUndefined();
+  });
+
+  it('refuses a list that is not an array, a duplicate id, a bad repo and a non-web report link', () => {
+    expect(parseProjects({}).ok).toBe(false);
+    expect(parseProjects([base, base]).ok).toBe(false);
+    expect(parseProjects([{ ...base, repo: 'not a repo' }]).ok).toBe(false);
+    expect(parseProjects([{ ...base, reportUrl: 'javascript:alert(1)' }]).ok).toBe(false);
+    expect(parseProjects([{ ...base, title: '' }]).ok).toBe(false);
   });
 });

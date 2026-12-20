@@ -47,6 +47,7 @@ export function BoardClient() {
   const [label, setLabel] = useState('');
   const [proof, setProof] = useState<Proof | ''>('');
   const [org, setOrg] = useState('');
+  const [project, setProject] = useState('');
   const [show, setShow] = useState<Show>('open');
   const [more, setMore] = useState({ sig: '', n: PAGE });
   const [openId, setOpenId] = useState<string | null>(null);
@@ -66,6 +67,8 @@ export function BoardClient() {
     } catch { setPhase('unavailable'); }
   }, []);
   useEffect(() => { const t = setTimeout(() => void load(), 0); return () => clearTimeout(t); }, [load]);
+  // /board?project=<id> (from the Projects page) shows only that project's pending items
+  useEffect(() => { const t = setTimeout(() => setProject(new URLSearchParams(window.location.search).get('project') ?? ''), 0); return () => clearTimeout(t); }, []);
 
   const mine = useMemo(() => rows.filter((r) => r.mine), [rows]);
   const active = mine.filter((r) => r.state !== 'solved').length;
@@ -82,13 +85,14 @@ export function BoardClient() {
       if (diff && r.difficulty !== diff) return false;
       if (label && !r.labels.includes(label)) return false;
       if (proof && r.proof !== proof) return false;
+      if (project && r.project !== project) return false;
       if (org && r.org !== org) return false;
       if (needle && !`${r.title} ${r.repo} ${r.orgName}`.toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [rows, q, diff, label, proof, org, show]);
+  }, [rows, q, diff, label, proof, project, org, show]);
   // "Show more" resets whenever a filter changes.
-  const sig = [q, diff, label, proof, org, show].join('|');
+  const sig = [q, diff, label, proof, project, org, show].join('|');
   const shown = more.sig === sig ? more.n : PAGE;
 
   async function toggle(id: string) {
@@ -143,6 +147,7 @@ export function BoardClient() {
             Problems we found in GSoC organisations&apos; own repositories and sites. They are not filed upstream: claim one here, check it is still there, then open the pull request (and an issue first, if the project asks for one).
             You can hold {limit} at a time; a slot comes back when an admin closes your issue.
           </p>
+          <p className="mt-3 text-sm"><a href="/board/projects" className="text-brand-600 hover:underline">Projects to continue →</a> <span className="text-ink-soft">finished GSoC projects, what is left in each, and how each repository treats pull requests.</span></p>
           {stats && (
             <div className="flex flex-wrap gap-3 mt-6">
               {[['Open', stats.open], ['Being worked on', stats.claimed + stats.submitted], ['Solved', stats.solved], ['Students', stats.students]].map(([l, v]) => (
@@ -210,7 +215,10 @@ export function BoardClient() {
               <button key={l} type="button" aria-pressed={label === l} onClick={() => setLabel(label === l ? '' : l)} className={`${chip} ${label === l ? chipOn : chipOff}`}>{l}</button>
             ))}
           </div>
-          <p className="text-ink-soft text-xs">{filtered.length.toLocaleString('en-IN')} {filtered.length === 1 ? 'issue' : 'issues'}</p>
+          <p className="text-ink-soft text-xs">
+            {filtered.length.toLocaleString('en-IN')} {filtered.length === 1 ? 'issue' : 'issues'}
+            {project && <> from one GSoC project · <button type="button" onClick={() => setProject('')} className="underline hover:text-ink">show all</button></>}
+          </p>
         </section>
 
         <ul className="space-y-2">
@@ -254,6 +262,13 @@ export function BoardClient() {
                           </ul>
                         </div>
                         <div><h3 className="text-xs uppercase tracking-wider text-ink-soft mb-1">How to fix it</h3><p>{d.fix}</p></div>
+                        {d.rules && d.rules.length > 0 && (
+                          <div className="rounded-xl border border-warning-100 bg-warning-0 text-warning-600 px-4 py-3">
+                            <h3 className="text-xs uppercase tracking-wider mb-1">This repository&apos;s rules</h3>
+                            <ul className="list-disc pl-5 space-y-0.5">{d.rules.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                            {d.rulesUrl && <a href={d.rulesUrl} target="_blank" rel="noreferrer" className="underline text-xs mt-1 inline-block">Read the guidelines</a>}
+                          </div>
+                        )}
                         <p className="text-xs text-ink-soft">Before you start: open the file on the default branch and confirm the problem is still there, search the repository&apos;s open issues and pull requests for the same fix, and read its CONTRIBUTING file. Write the pull request yourself and explain what you checked.</p>
                       </>
                     )}

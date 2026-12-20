@@ -26,6 +26,7 @@ export default function BoardTab() {
   const [error, setError] = useState('');
   const [uploadedAt, setUploadedAt] = useState('');
   const [uploadNote, setUploadNote] = useState('');
+  const [projectNote, setProjectNote] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -46,6 +47,16 @@ export default function BoardTab() {
   }
 
   /** Replace the whole list with a JSON file (the output of scripts/board_build.py). */
+  async function uploadProjects(file: File) {
+    setBusy(true); setError(''); setProjectNote('');
+    try {
+      const res = await fetch('/api/admin/board/projects', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: await file.text() });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) setError(d.error ?? 'The upload did not work.');
+      else setProjectNote(`Uploaded ${Number(d.count).toLocaleString('en-IN')} projects across ${d.orgs} organisations (was ${Number(d.before).toLocaleString('en-IN')}).`);
+    } catch { setError('The upload did not work.'); } finally { setBusy(false); }
+  }
+
   async function upload(file: File) {
     setBusy(true); setError(''); setUploadNote('');
     try {
@@ -80,6 +91,17 @@ export default function BoardTab() {
         <div className="flex gap-2 shrink-0">
           <input ref={fileInput} type="file" accept="application/json,.json" aria-label="Issue list JSON" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} className="text-xs text-ink-mid file:mr-2 file:rounded-lg file:border file:border-line file:bg-ground file:px-3 file:py-1.5 file:text-xs file:font-[550] file:text-ink-mid" />
           <a href="/api/admin/board/issues" className={btn}>Download JSON</a>
+        </div>
+      </div>
+      <div className="bg-panel border border-line rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <div className="min-w-0 flex-1 basis-72">
+          <div className="text-ink font-[550]">Project list</div>
+          <div className="text-ink-soft text-xs">GSoC projects to continue, shown at /board/projects. Upload the JSON from scripts/board_projects.py; like the issue list it never goes in the repository.</div>
+          {projectNote && <div className="text-success-600 text-xs mt-1">{projectNote}</div>}
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <input type="file" accept="application/json,.json" aria-label="Project list JSON" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadProjects(f); e.target.value = ''; }} className="text-xs text-ink-mid file:mr-2 file:rounded-lg file:border file:border-line file:bg-ground file:px-3 file:py-1.5 file:text-xs file:font-[550] file:text-ink-mid" />
+          <a href="/api/admin/board/projects" className={btn}>Download JSON</a>
         </div>
       </div>
       {stats && (

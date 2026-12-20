@@ -105,13 +105,27 @@ def main():
             continue
         ids.add(iid); live_per_repo[s["repo"]] += 1
         picked.append({"id": iid, **{k: s[k] for k in ("org", "orgName", "repo", "sha", "kind", "title", "difficulty", "labels", "why", "fix", "evidence", "count", "proof", "liveUrl", "repro")}})
+    # Issues written by hand for projects that were read closely
+    # (scripts/board_project_notes.json), ahead of the scripted report items.
+    notes_path = os.path.join(ROOT, "scripts", "board_project_notes.json")
+    org_of = {full.lower(): (r["org"], r["orgName"]) for full, r in repos.items()}
+    for pid, note in (json.load(open(notes_path)) if os.path.exists(notes_path) else {}).items():
+        for s in note.get("issues", []):
+            owner = s["repo"].split("/")[0].lower()
+            org, org_name = next((v for k, v in org_of.items() if k.split("/")[0] == owner), (owner, s["repo"].split("/")[0]))
+            iid = hashlib.sha1(f"{s['repo']}|gsoc-pending|{s['title']}".encode()).hexdigest()[:10]
+            if iid in ids:
+                continue
+            ids.add(iid)
+            picked.append({"id": iid, "org": org, "orgName": org_name, "repo": s["repo"], "sha": "HEAD", "kind": "gsoc-pending", "title": s["title"], "difficulty": s["difficulty"], "labels": s["labels"],
+                           "why": s["why"], "fix": s["fix"], "evidence": s["evidence"], "count": 1, "proof": "report", "project": pid})
     report_per_repo = collections.Counter()
     for s in reports:
         iid = hashlib.sha1(f"{s['repo']}|gsoc-pending|{s['title']}".encode()).hexdigest()[:10]
         if iid in ids or report_per_repo[s["repo"]] >= 10:
             continue
         ids.add(iid); report_per_repo[s["repo"]] += 1
-        picked.append({"id": iid, **{k: s[k] for k in ("org", "orgName", "repo", "sha", "kind", "title", "difficulty", "labels", "why", "fix", "evidence", "count")}, "proof": "report"})
+        picked.append({"id": iid, **{k: s[k] for k in ("org", "orgName", "repo", "sha", "kind", "title", "difficulty", "labels", "why", "fix", "evidence", "count")}, "proof": "report", **({"project": s["project"]} if s.get("project") else {})})
     for repo_cap, org_cap, weak_cap in ((5, 12, 1), (6, 14, 2), (8, 18, 2), (10, 24, 3), (12, 40, 3)):
         for r, x in cands:
             if len(picked) >= a.total:
@@ -130,6 +144,23 @@ def main():
                            "evidence": [{"path": e["path"], "line": e["line"], "text": e["text"][:240], **({"url": e["url"]} if e.get("url") else {})} for e in x["evidence"][:6]], "count": x.get("count", len(x["evidence"])), "proof": "source"})
         if len(picked) >= a.total:
             break
+    # Respect each repository's own contribution rules (scripts/board_rules.py):
+    # where the guidelines say documentation-only or trivial pull requests are
+    # closed unread, such issues are not offered at all; the other rules are
+    # shown on every remaining issue of that repository.
+    rules_path = os.path.join(a.out, "rules.json")
+    rules = json.load(open(rules_path)) if os.path.exists(rules_path) else {}
+    RULE_TEXT = {"no-docs-only": "Does not accept pull requests that only change documentation, typos, comments or formatting.", "cla": "Requires a signed Contributor License Agreement before a pull request is reviewed.", "dco": "Commits must be signed off (DCO): commit with `git commit -s`.", "issue-first": "Wants an issue opened or the change discussed before a pull request.", "assignment": "Has rules about issue assignment; read them before asking to be assigned.", "ai-policy": "Has a written policy on AI-assisted contributions; read it and follow it."}
+    TRIVIAL = {"typos", "dead-link", "broken-relative-link", "md-img-alt", "stale-copyright", "todo", "travis-badge", "img-alt", "meta-description", "html-lang", "lorem"}
+    before = len(picked)
+    picked = [p for p in picked if not ("no-docs-only" in rules.get(p["repo"], {}) and (p["kind"] in TRIVIAL or (p["kind"] == "gsoc-pending" and "docs" in p["labels"] and "code" not in p["labels"])))]
+    refused = before - len(picked)
+    for p in picked:
+        found = rules.get(p["repo"], {})
+        if found:
+            p["rules"] = [RULE_TEXT[k] for k in found if k in RULE_TEXT]
+            first = next(iter(found.values()))
+            p["rulesUrl"] = "https://github.com/%s/blob/HEAD/%s" % (p["repo"], first["path"])
     # browser-confirmed issues first, then source, then report items
     picked.sort(key=lambda p: {"live": 0, "source": 1, "report": 2}[p["proof"]])
     # interleave so one organisation does not fill a screen
@@ -142,7 +173,7 @@ def main():
             if q:
                 order.append(q.pop(0))
     json.dump(order, open(os.path.join(ROOT, "data", "board-issues.json"), "w"), ensure_ascii=False, indent=0)
-    print(len(order), "issues,", len(by_org), "orgs,", len({p["repo"] for p in order}), "repos; seen live:", sum(live_per_repo.values()), "from GSoC reports:", sum(report_per_repo.values()), "source-only website issues dropped:", dropped)
+    print(len(order), "issues,", len(by_org), "orgs,", len({p["repo"] for p in order}), "repos; seen live:", sum(live_per_repo.values()), "from GSoC reports:", sum(report_per_repo.values()), "source-only website issues dropped:", dropped, "refused by the repository's own rules:", refused, "issues carrying rules:", sum(1 for p in order if p.get("rules")))
     print("by kind:", collections.Counter(p["kind"] for p in order).most_common())
     print("by difficulty:", collections.Counter(p["difficulty"] for p in order).most_common())
     print("by label:", collections.Counter(l for p in order for l in p["labels"]).most_common())

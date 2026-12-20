@@ -28,6 +28,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 TODAY = "2026-12-02"
+HOVER_DAY = "2026-12-05"
 
 spec = importlib.util.spec_from_file_location("board_scan", os.path.join(ROOT, "scripts", "board_scan.py"))
 scan = importlib.util.module_from_spec(spec)
@@ -143,6 +144,7 @@ def main():
     for r in sorted(known, key=lambda r: r["kind"] != "site"):
         org_repos[r["org"]].append("%s/%s" % (r["owner"], r["repo"]))
     links = json.load(open(os.path.join(live, "links.json"))) if os.path.exists(os.path.join(live, "links.json")) else {}
+    hover = json.load(open(os.path.join(live, "hover.json"))) if os.path.exists(os.path.join(live, "hover.json")) else {}
     eyes_path = os.path.join(ROOT, "scripts", "board_live_eyes.json")
     eyes = json.load(open(eyes_path)) if os.path.exists(eyes_path) else {}
     src = Source(os.path.join(out, "cache"))
@@ -159,6 +161,7 @@ def main():
             stats["site did not load"] += 1
             continue
         home = pages[0]
+        home_url = home["final"]
         host = urllib.parse.urlparse(home["final"]).netloc
         if (host, urllib.parse.urlparse(home["final"]).path.rstrip("/")) in seen_site:
             continue
@@ -346,6 +349,27 @@ def main():
                  "For each control, add an `aria-label` that says what it does or where it goes (for example `aria-label=\"GitHub\"`), or give the inner image a real `alt`. Keep the visible design unchanged.",
                  "1. Open %s\n2. Open DevTools (F12) → Elements and search (Ctrl+F) for the HTML quoted below\n3. In the Accessibility pane, the element's computed Name is empty." % p0["final"],
                  p0["final"], [("%s (%s)" % (short(p["final"]), i["where"]), i["html"], p["final"]) for p, i in uniq], needle=None)
+
+        # 14. social icons that do not react to the mouse the same way
+        for gi, group in enumerate((hover.get(str(t["id"])) or {}).get("groups", [])):
+            react = [g for g in group if g["pixelChanged"]]
+            if not react or len(react) == len(group):
+                continue
+            key = "%d_hover%d" % (t["id"], gi)
+            if eyes.get(key) is None:
+                review.append({"key": key, "host": host, "cls": ",".join("%d_%d" % (t["id"], g["i"]) for g in group), "byClass": False})
+            if eyes.get(key) != "inconsistent":
+                continue
+            name = lambda g: re.sub(r"^www\.", "", urllib.parse.urlparse(g["href"]).netloc) or g["href"][:30]
+            still = [g for g in group if not g["pixelChanged"]]
+            where = group[0]["where"]
+            emit("hover-inconsistent", "Social icons in the %s of %s react differently on hover (%d of %d change, the rest do nothing)" % (where, host, len(react), len(group)), "easy", ["ui"],
+                 "Seen on the live site on %s in desktop Chromium by moving the mouse over each icon and comparing screenshots. In the same row, %s visibly change%s on hover while %s stay%s exactly the same, so the row feels half-finished." % (
+                     HOVER_DAY, ", ".join(name(g) for g in react), "s" if len(react) == 1 else "", ", ".join(name(g) for g in still), "s" if len(still) == 1 else ""),
+                 "Open the stylesheet that styles this icon row and find the `:hover` rule that only some icons match (often a rule written for one icon font or one class, while the other icons are images or inline SVGs that the rule cannot recolour). Give every icon in the row the same hover and keyboard-focus effect, using the site's existing accent colour. Check `:focus-visible` too, and attach a before/after screen recording.",
+                 "1. Open %s\n2. Scroll to the %s and find the row of social icons\n3. Move the mouse slowly over each icon: %s change%s, %s do%s not." % (
+                     home_url, where, ", ".join(name(g) for g in react), "s" if len(react) == 1 else "", ", ".join(name(g) for g in still), "es" if len(still) == 1 else ""),
+                 home_url, [("%s (%s) — %s" % (short(home_url), where, "changes on hover" if g["pixelChanged"] else "no change on hover"), g["html"], home_url) for g in group], near=True)
 
     dest = os.path.join(ROOT, "scripts", "board_live_issues.json")
     json.dump(issues, open(dest, "w"), ensure_ascii=False, indent=1)
