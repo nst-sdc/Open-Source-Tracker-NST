@@ -40,25 +40,62 @@ const SCENERY: Record<Phase, string[]> = {
   contribute: ['🏭', '⚙️', '🪨', '🌲', '🛠️'],
   regular: ['🏛️', '🌳', '🏪', '🎪', '🌻'],
   apply: ['🗼', '📜', '🌲', '🏰', '🪶'],
-  mentee: ['🏔️', '⛰️', '🦅', '🌤️', '🏔️'],
+  mentee: ['🏔️', '⛺', '🦅', '🔭', '⛰️'],
   beyond: ['🌱', '🌄', '🌳', '🌱', '🌈'],
 };
 /** A small deterministic number in [0, 1) so scenery stays put between renders. */
 const rand = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return Math.round((x - Math.floor(x)) * 1000) / 1000; };
+
+/** The painted landscape of each world: sky, three hill layers and the world's colour. */
+const WORLD_ART: Record<Phase, { sky: [string, string]; hills: [string, string, string]; accent: string; terrain: 'hills' | 'peaks'; night?: boolean }> = {
+  explore: { sky: ['#bfe6ff', '#e8f8e4'], hills: ['#a8dca0', '#7cc583', '#57ad68'], accent: '#2f8f5b', terrain: 'hills' },
+  join: { sky: ['#b8ece6', '#e3f6f1'], hills: ['#8fd3c4', '#5fb9a8', '#3d9c8b'], accent: '#16877a', terrain: 'hills' },
+  contribute: { sky: ['#ffd1a6', '#ffe9d1'], hills: ['#e9a27a', '#c97650', '#9c5338'], accent: '#c2551f', terrain: 'hills' },
+  regular: { sky: ['#ffe39a', '#fff3cf'], hills: ['#f0c869', '#dca544', '#b9812a'], accent: '#b7791f', terrain: 'hills' },
+  apply: { sky: ['#cdbdfa', '#ece4ff'], hills: ['#b3a0ef', '#8f78db', '#6c56c0'], accent: '#6d4fd1', terrain: 'hills' },
+  mentee: { sky: ['#101a44', '#2c3d82'], hills: ['#3a4c94', '#556ab8', '#2a3670'], accent: '#3b5bdb', terrain: 'peaks', night: true },
+  beyond: { sky: ['#ffb99a', '#ffe6c4'], hills: ['#f6a37f', '#e5825f', '#c9653f'], accent: '#d9534f', terrain: 'hills' },
+};
+
+/** A rolling hill silhouette across the full width, as an SVG path (x 0..100). */
+function hills(seed: number, h: number, base: number, amp: number): string {
+  const y = (x: number) => Math.round((base - amp * (0.5 + 0.5 * Math.sin(x / 9 + seed * 1.7) * Math.cos(x / 23 + seed))) * h);
+  let d = `M 0 ${h} L 0 ${y(0)}`;
+  for (let x = 5; x <= 100; x += 5) d += ` Q ${x - 2.5} ${y(x - 2.5)} ${x} ${y(x)}`;
+  return `${d} L 100 ${h} Z`;
+}
+
+/** A jagged mountain range; with `caps`, only the snowy tips. */
+function peaks(seed: number, h: number, base: number, amp: number, caps = false): string {
+  const n = 7;
+  const pts = Array.from({ length: n + 1 }, (_, k) => {
+    const x = Math.round((k / n) * 100);
+    const top = Math.round((base - amp * (0.4 + 0.6 * rand(seed * 11 + k))) * h);
+    return { x, top };
+  });
+  if (caps) {
+    // Snow on each tip: the top third of each slope, with a ragged lower edge.
+    const valley = Math.round(base * h);
+    return pts.map(({ x, top }) => {
+      const dy = Math.round((valley - top) * 0.32);
+      const w = Math.round(7 * 0.32 * 10) / 10;
+      return `M ${x - w} ${top + dy} L ${x} ${top} L ${x + w} ${top + dy} L ${x + w / 3} ${top + dy - 5} L ${x} ${top + dy + 3} L ${x - w / 3} ${top + dy - 5} Z`;
+    }).join(' ');
+  }
+  let d = `M 0 ${h}`;
+  pts.forEach(({ x, top }, k) => {
+    const valley = Math.round(base * h);
+    if (k > 0) d += ` L ${x - 7} ${valley}`;
+    d += ` L ${x} ${top}`;
+  });
+  return `${d} L 100 ${h} Z`;
+}
 
 /** Stars for a stop, saga-map style: one per third of its checkpoints, three when cleared. */
 function starsOf(st: StepState): number {
   if (st.done) return 3;
   if (st.total === 0) return 0;
   return Math.min(2, Math.floor((st.answered / st.total) * 3));
-}
-
-function Stars({ n, size = 'text-[13px]' }: { n: number; size?: string }) {
-  return (
-    <span className={`${size} tracking-[-0.05em] leading-none`} aria-label={`${n} of 3 stars`}>
-      {[0, 1, 2].map((k) => <span key={k} className={k < n ? 'text-amber-400 drop-shadow-[0_1px_0_rgba(0,0,0,0.25)]' : 'text-line-strong'}>★</span>)}
-    </span>
-  );
 }
 
 const iconOf = (s: RoadmapStep) => STEP_ICON[s.id] ?? PHASE_ICON[s.phase];
@@ -432,106 +469,109 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
           </section>
         )}
 
-        {/* The map */}
-        <section className="relative rounded-3xl border border-line bg-ground overflow-hidden" style={{ height }} aria-label={`${roadmap.name} quest map`}>
-          {/* Map paper: a faint survey grid under everything */}
-          <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{
-            backgroundImage: 'linear-gradient(to right, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px)',
-            backgroundSize: '56px 56px',
-          }} />
-          {zones.map((z) => (
-            <div key={z.ph} className={`absolute inset-x-0 bg-gradient-to-b ${ZONE[z.ph].tint} border-t border-dashed border-line-strong/50 first:border-t-0`} style={{ top: z.top, height: z.height }}>
-              {z.first === 0 && <div className={`absolute left-4 top-3 z-[1] text-[11px] uppercase tracking-[0.18em] font-[700] ${ZONE[z.ph].text}`}>
-                World {z.world} · {PHASE_ICON[z.ph]} {PHASE_LABEL[z.ph]}
-                <span className="block normal-case tracking-normal font-[500] text-ink-faint text-[11px]">{ZONE[z.ph].name}</span>
-                {signedIn && <span className="block mt-0.5 normal-case tracking-normal"><span className="text-amber-500">★</span> <span className="text-ink-soft font-[600] tabular-nums">{z.stars}/{z.max}</span></span>}
-              </div>}
-            </div>
-          ))}
+        {/* The map: one painted landscape whose light changes from world to world */}
+        <section className="relative rounded-[28px] border-[6px] border-[#5b4127] overflow-hidden shadow-[0_10px_0_0_#3d2b18,0_24px_40px_-12px_rgba(0,0,0,0.45)]" style={{ height }} aria-label={`${roadmap.name} quest map`}>
+          {zones.map((z) => {
+            const art = WORLD_ART[z.ph];
+            const h = Math.round(z.height);
+            return (
+              <div key={z.ph} className="absolute inset-x-0 overflow-hidden" style={{ top: Math.round(z.top), height: h, background: `linear-gradient(to bottom, ${art.sky[0]}, ${art.sky[1]})` }} aria-hidden="true">
+                {art.night
+                  ? Array.from({ length: 34 }, (_, k) => (
+                      <span key={k} className="absolute rounded-full bg-white" style={{ left: `${Math.round(rand(z.world * 97 + k) * 100)}%`, top: Math.round(rand(z.world * 31 + k) * h * 0.55), width: k % 5 ? 2 : 3, height: k % 5 ? 2 : 3, opacity: 0.5 + rand(k + 5) * 0.5 }} />
+                    ))
+                  : [0, 1, 2].map((k) => (
+                      <span key={k} className="absolute rounded-full bg-white/75" style={{ left: `${Math.round(8 + rand(z.world * 13 + k) * 78)}%`, top: Math.round(24 + rand(z.world * 7 + k) * h * 0.3), width: 90 + Math.round(rand(k + z.world) * 70), height: 26, filter: 'blur(1px)', boxShadow: '30px -10px 0 -2px rgba(255,255,255,0.75), -26px -6px 0 -4px rgba(255,255,255,0.7)' }} />
+                    ))}
+                {art.night && <span className="absolute right-10 top-8 text-4xl">🌙</span>}
+                <svg className="absolute inset-0 w-full h-full" viewBox={`0 0 100 ${h}`} preserveAspectRatio="none">
+                  {art.terrain === 'peaks'
+                    ? <>
+                        <path d={peaks(z.world, h, 0.42, 0.22)} fill={art.hills[0]} />
+                        <path d={peaks(z.world, h, 0.42, 0.22, true)} fill="#dfe6ff" fillOpacity="0.7" />
+                        <path d={peaks(z.world + 3, h, 0.62, 0.22)} fill={art.hills[1]} />
+                        <path d={peaks(z.world + 3, h, 0.62, 0.22, true)} fill="#ffffff" />
+                        <path d={hills(z.world + 9, h, 0.84, 0.05)} fill={art.hills[2]} />
+                      </>
+                    : <>
+                        <path d={hills(z.world, h, 0.5, 0.1)} fill={art.hills[0]} />
+                        <path d={hills(z.world + 4, h, 0.68, 0.08)} fill={art.hills[1]} />
+                        <path d={hills(z.world + 8, h, 0.86, 0.05)} fill={art.hills[2]} />
+                      </>}
+                </svg>
+              </div>
+            );
+          })}
 
-          {/* Terrain: contour hills, then the road */}
+          {/* The road: a sand trail, gold where you have walked */}
           <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
-            {pts.map((p, i) => {
-              const hx = Math.round(p.x > 55 ? 12 + rand(i) * 10 : p.x < 45 ? 88 - rand(i) * 10 : (i % 2 ? 10 : 90));
-              const hy = Math.round(p.y + 40 + rand(i + 7) * 40);
-              return (
-                <g key={`hill-${i}`} opacity={0.5}>
-                  {[1, 0.72, 0.46, 0.22].map((k) => (
-                    <ellipse key={k} cx={hx} cy={hy} rx={9 * k} ry={58 * k} fill="none" stroke="var(--color-line-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                  ))}
-                </g>
-              );
+            {pts.slice(1).map((p, i) => (
+              <path key={`edge-${i}`} d={seg(pts[i], p)} fill="none" stroke="#4a3420" strokeWidth="38" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            ))}
+            {pts.slice(1).map((p, i) => {
+              const walked = i + 1 <= currentIdx;
+              return <path key={`bed-${i}`} d={seg(pts[i], p)} fill="none" stroke={walked ? '#ffcf4a' : '#f0dcb0'} strokeWidth="29" strokeLinecap="round" vectorEffect="non-scaling-stroke" />;
             })}
             {pts.slice(1).map((p, i) => {
-              const d = seg(pts[i], p);
-              return (
-                <g key={`road-${i}`}>
-                  <path d={d} fill="none" stroke="#a8a29e" strokeOpacity="0.55" strokeWidth="34" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                  <path d={d} fill="none" stroke="#52525b" strokeWidth="26" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                </g>
-              );
-            })}
-            {pts.slice(1).map((p, i) => {
-              const d = seg(pts[i], p);
               const walked = i + 1 <= currentIdx;
               const next = i === currentIdx && signedIn;
-              return walked
-                ? <path key={`line-${i}`} d={d} fill="none" stroke="#4ade80" strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                : <path key={`line-${i}`} d={d} fill="none" stroke={next ? 'var(--color-brand-500)' : '#fafaf9'} strokeOpacity={next ? 1 : 0.85} strokeWidth={next ? 4 : 2.5}
-                    strokeDasharray={next ? '3 11' : '10 12'} strokeLinecap="round" vectorEffect="non-scaling-stroke" className={next ? 'quest-march' : ''} />;
+              return <path key={`mark-${i}`} d={seg(pts[i], p)} fill="none" stroke={walked ? '#c9850f' : next ? 'var(--color-brand-500)' : '#a7845a'} strokeWidth={next ? 5 : 3}
+                strokeDasharray={walked ? undefined : next ? '2 12' : '9 11'} strokeLinecap="round" vectorEffect="non-scaling-stroke" className={next ? 'quest-march' : ''} />;
             })}
           </svg>
 
-          {/* Scenery along the roadside */}
+          {/* Things along the roadside */}
           {pts.map((p, i) => {
             const set = SCENERY[roadmap.steps[i].phase];
             const side = p.x > 55 ? 'left' : p.x < 45 ? 'right' : (i % 2 ? 'left' : 'right');
-            return [0, 1].map((k) => {
-              const n = i * 3 + k;
-              const x = Math.round(side === 'left' ? 3 + rand(n) * (narrow ? 8 : 13) : 97 - rand(n) * (narrow ? 8 : 13));
-              const y = Math.round(p.y - 30 + k * 62 + rand(n + 11) * 24);
+            return (narrow ? [0] : [0, 1, 2]).map((k) => {
+              const n = i * 5 + k;
+              const x = Math.round(side === 'left' ? 4 + rand(n) * (narrow ? 8 : 15) : 96 - rand(n) * (narrow ? 8 : 15));
+              const y = Math.round(p.y - 20 + k * 46 + rand(n + 11) * 20);
               return (
-                <span key={`sc-${i}-${k}`} aria-hidden="true" className="absolute pointer-events-none select-none -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${x}%`, top: y, fontSize: narrow ? 18 : 22 + Math.round(rand(n + 3) * 10), opacity: 0.75 }}>
+                <span key={`sc-${i}-${k}`} aria-hidden="true" className="absolute pointer-events-none select-none -translate-x-1/2 -translate-y-full drop-shadow-[0_4px_0_rgba(0,0,0,0.18)]"
+                  style={{ left: `${x}%`, top: y, fontSize: narrow ? 20 : 26 + Math.round(rand(n + 3) * 14) }}>
                   {set[(i + k) % set.length]}
                 </span>
               );
             });
           })}
 
-          {/* World gates where the road crosses into the next world */}
-          {zones.filter((z) => z.first > 0).map((z) => {
-            const a = pts[z.first - 1], b = pts[z.first];
+          {/* World banners: the first at the top, the rest as gates over the road */}
+          {zones.map((z) => {
+            const art = WORLD_ART[z.ph];
             const prev = zones.find((y) => y.world === z.world - 1);
-            const open = !signedIn || !!prev?.cleared;
-            // Sit the gate on the road a little past the world boundary, clear of the boss's label.
-            const t = 0.66, u = 1 - t, mid = (a.y + b.y) / 2;
-            const gx = a.x * (u * u * u + 3 * u * u * t) + b.x * (3 * u * t * t + t * t * t);
-            const gy = Math.round(a.y * u * u * u + mid * 3 * u * t + b.y * t * t * t);
+            const open = !signedIn || z.first === 0 || !!prev?.cleared;
+            let left = 50, top = 40;
+            if (z.first > 0) {
+              const a = pts[z.first - 1], b = pts[z.first];
+              const t = 0.66, u = 1 - t, mid = (a.y + b.y) / 2;
+              left = Math.round((a.x * (u * u * u + 3 * u * u * t) + b.x * (3 * u * t * t + t * t * t)) * 10) / 10;
+              top = Math.round(a.y * u * u * u + mid * 3 * u * t + b.y * t * t * t);
+            } else {
+              left = narrow ? 50 : 22;
+            }
             return (
-              <div key={`gate-${z.ph}`} className="absolute z-[2] -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{ left: `${Math.round(gx * 10) / 10}%`, top: gy }}>
-                <div className={`flex items-center gap-2 rounded-2xl border-2 px-3 py-1.5 shadow-lg whitespace-nowrap ${open ? 'bg-ground border-line-strong' : 'bg-panel-2 border-line'}`}>
-                  <span className="text-xl" aria-hidden="true">{signedIn ? (open ? '🔓' : '🔒') : '⛩️'}</span>
-                  <span className="leading-tight">
-                    <span className={`block text-[10px] uppercase tracking-[0.16em] font-[750] ${ZONE[z.ph].text}`}>World {z.world}</span>
-                    <span className="block text-sm font-[700] text-ink">{PHASE_ICON[z.ph]} {PHASE_LABEL[z.ph]}{signedIn && <span className="ml-1.5 text-[11px] font-[600] text-ink-soft tabular-nums"><span className="text-amber-500">★</span> {z.stars}/{z.max}</span>}</span>
-                    <span className="block text-[10px] text-ink-faint">{ZONE[z.ph].name}</span>
-                    {signedIn && !open && <span className="block text-[10px] text-ink-soft">Clear World {z.world - 1} to open the gate</span>}
-                  </span>
+              <div key={`gate-${z.ph}`} className="absolute z-[2] -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center" style={{ left: `${left}%`, top }}>
+                <div className="relative px-7 py-2 text-center shadow-[0_5px_0_0_rgba(0,0,0,0.3)]"
+                  style={{ background: art.accent, color: '#fff', clipPath: 'polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%)' }}>
+                  <div className="text-[11px] font-[700] opacity-90 tabular-nums">World {z.world}{signedIn ? ` · ★ ${z.stars}/${z.max}` : ''}</div>
+                  <div className="text-[17px] font-[800] leading-tight whitespace-nowrap tracking-tight">{ZONE[z.ph].name.replace(/^The /, '')}</div>
+                  <div className="text-[11px] font-[600] opacity-90 whitespace-nowrap">{PHASE_ICON[z.ph]} {PHASE_LABEL[z.ph]}{signedIn && !open ? ` · 🔒 clear World ${z.world - 1} first` : ''}</div>
                 </div>
               </div>
             );
           })}
 
-          {/* Start and finish markers, and a compass */}
-          <div className="absolute right-4 top-3 text-center pointer-events-none select-none" aria-hidden="true">
-            <div className="w-11 h-11 rounded-full border-2 border-line-strong bg-ground/80 flex items-center justify-center text-xl">🧭</div>
-            <div className="text-[10px] font-[700] text-ink-soft tracking-widest mt-0.5">N</div>
+          {/* Compass, start and finish */}
+          <div className="absolute right-4 top-4 w-14 h-14 rounded-full bg-[#fdf3dc] border-[3px] border-[#5b4127] shadow-[0_3px_0_0_#3d2b18] flex flex-col items-center justify-center pointer-events-none select-none" aria-hidden="true">
+            <span className="text-[10px] font-[800] text-[#5b4127] leading-none">N</span>
+            <span className="text-xl leading-none">🧭</span>
           </div>
-          <div className="absolute pointer-events-none select-none text-[11px] font-[700] uppercase tracking-wider text-ink-soft" aria-hidden="true"
-            style={{ left: `calc(${pts[0].x}% - 110px)`, top: pts[0].y - 10 }}>🚩 Start</div>
-          <div className="absolute pointer-events-none select-none text-2xl" aria-hidden="true"
-            style={{ left: `calc(${pts[pts.length - 1].x}% + 44px)`, top: pts[pts.length - 1].y - 40 }}>🏁</div>
+          <div className="absolute pointer-events-none select-none text-[12px] font-[750] text-[#4a3420] bg-[#fdf3dc] border-2 border-[#5b4127] rounded-lg px-2 py-0.5 shadow-[0_3px_0_0_#3d2b18]" aria-hidden="true"
+            style={{ left: `calc(${pts[0].x}% - 118px)`, top: pts[0].y - 14 }}>🚩 Start</div>
+          <div className="absolute pointer-events-none select-none text-3xl drop-shadow-[0_3px_0_rgba(0,0,0,0.25)]" aria-hidden="true"
+            style={{ left: `calc(${pts[pts.length - 1].x}% + 52px)`, top: pts[pts.length - 1].y - 44 }}>🏁</div>
 
           {roadmap.steps.map((s, i) => {
             const st = place.states[i];
@@ -540,46 +580,51 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
             const cross = place.crossCheck.includes(s.id);
             const ahead = signedIn && i > currentIdx;
             const ms = stepMilestones(s, chips).filter((m) => now !== null && milestoneTime(m.at) > now);
-            const ringColor = cross ? 'var(--color-warning-400)' : 'var(--color-brand-500)';
-            const face = st.done
-              ? 'bg-success-600 text-white border-success-600'
-              : isCurrent ? 'bg-ground border-brand-500 quest-glow'
-              : cross ? 'bg-warning-0 border-warning-400'
-              : ahead ? 'bg-panel-2 border-line'
-              : 'bg-ground border-line-strong';
+            const art = WORLD_ART[s.phase];
             const labelLeft = p.x > 60;
             const labelRight = p.x < 40;
             const boss = lastOfWorld(i);
             const stars = starsOf(st);
+            const face = st.done ? '#ffcf4a' : cross ? '#fff4d6' : '#ffffff';
+            const rim = st.done ? '#c9850f' : isCurrent ? 'var(--color-brand-500)' : cross ? '#f59e0b' : art.accent;
+            const size = boss ? 80 : 66;
             return (
               <div key={s.id} className="absolute" style={{ left: `${p.x}%`, top: p.y }}>
                 {isCurrent && (
-                  <div className="absolute left-1/2 -top-[86px] quest-bob flex flex-col items-center z-10 pointer-events-none">
+                  <div className="absolute top-0 -translate-y-1/2 quest-bob flex flex-col items-center z-10 pointer-events-none" style={{ left: labelLeft ? size / 2 + 12 : -(size / 2) - 54 }}>
                     {me?.avatarUrl
                       // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={me.avatarUrl} alt="" className="w-9 h-9 rounded-full border-2 border-brand-500 shadow-lg" />
-                      : <span className="text-2xl">🧑‍💻</span>}
-                    <span className="text-[10px] font-[750] uppercase tracking-wide text-white bg-brand-500 rounded px-1.5 mt-0.5 shadow">You</span>
+                      ? <img src={me.avatarUrl} alt="" className="w-10 h-10 rounded-full border-[3px] border-white shadow-[0_3px_0_0_rgba(0,0,0,0.3)]" />
+                      : <span className="text-3xl">🧑‍💻</span>}
+                    <span className="text-[10px] font-[800] text-white bg-brand-500 rounded-md px-1.5 mt-0.5 shadow">You</span>
                   </div>
                 )}
-                <button type="button" onClick={() => setOpen(s.id)} aria-label={`Stop ${i + 1}${boss ? ' (world boss)' : ''}: ${s.title}${st.done ? ', cleared' : isCurrent ? ', you are here' : cross ? ', cross-check' : ''}${signedIn ? `, ${stars} of 3 stars` : ''}`}
-                  className={`relative -translate-x-1/2 -translate-y-1/2 ${boss ? 'w-[84px] h-[84px] text-[34px] ring-4 ring-amber-400/70 ring-offset-2 ring-offset-ground' : 'w-[68px] h-[68px] text-[28px]'} rounded-full border-4 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 focus-visible:scale-110 shadow-md ${face}`}>
-                  {boss && <span aria-hidden="true" className="absolute -top-5 left-1/2 -translate-x-1/2 text-xl drop-shadow">👑</span>}
-                  {signedIn && st.total > 0 && !st.done && <Ring value={st.answered} total={st.total} color={ringColor} />}
-                  <span aria-hidden="true" className={ahead ? 'opacity-50' : ''}>{st.done ? '✓' : iconOf(s)}</span>
-                  <span className={`absolute -bottom-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full text-[11px] font-[750] flex items-center justify-center border-2 border-ground tabular-nums ${st.done ? 'bg-success-600 text-white' : cross ? 'bg-warning-400 text-white' : isCurrent ? 'bg-brand-500 text-white' : 'bg-panel-2 text-ink-mid'}`}>
+                {signedIn && (
+                  <div className="absolute left-1/2 -translate-x-1/2 flex items-end gap-0.5 pointer-events-none" style={{ top: -(size / 2) - 22 }} aria-hidden="true">
+                    {[0, 1, 2].map((k) => (
+                      <span key={k} className={`leading-none ${k === 1 ? 'text-[22px] -translate-y-1' : 'text-[17px]'} ${k < stars ? 'text-[#ffc83d] drop-shadow-[0_2px_0_#b7791f]' : 'text-black/20'}`}>★</span>
+                    ))}
+                  </div>
+                )}
+                <button type="button" onClick={() => setOpen(s.id)}
+                  aria-label={`Stop ${i + 1}${boss ? ' (world boss)' : ''}: ${s.title}${st.done ? ', cleared' : isCurrent ? ', you are here' : cross ? ', cross-check' : ''}${signedIn ? `, ${stars} of 3 stars` : ''}`}
+                  className={`relative -translate-x-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer transition-transform hover:-translate-y-[calc(50%+3px)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brand-500 ${isCurrent ? 'quest-glow' : ''} ${boss ? 'rounded-[22px] rotate-45' : 'rounded-full'} ${ahead ? 'opacity-80' : ''}`}
+                  style={{ width: size, height: size, background: face, border: `5px solid ${rim}`, boxShadow: `0 7px 0 0 ${st.done ? '#a86a08' : 'rgba(0,0,0,0.32)'}` }}>
+                  {signedIn && st.total > 0 && !st.done && !boss && <Ring value={st.answered} total={st.total} color={cross ? '#f59e0b' : 'var(--color-brand-500)'} />}
+                  <span aria-hidden="true" className={`${boss ? '-rotate-45 text-[34px]' : 'text-[28px]'} ${st.done ? 'text-[#7a4a00] font-[900]' : ''}`}>{st.done ? '✓' : iconOf(s)}</span>
+                  <span className={`absolute ${boss ? '-bottom-2 -right-2 -rotate-45' : '-bottom-1.5 -right-1.5'} min-w-[24px] h-[24px] px-1 rounded-full text-[11px] font-[800] flex items-center justify-center border-2 border-white tabular-nums`}
+                    style={{ background: cross ? '#f59e0b' : st.done ? '#a86a08' : isCurrent ? 'var(--color-brand-500)' : art.accent, color: '#fff' }}>
                     {cross ? '!' : i + 1}
                   </span>
                 </button>
-                <div className={`absolute ${narrow ? 'w-[130px]' : 'w-[190px]'} ${labelLeft ? `${boss ? 'right-[58px]' : 'right-[48px]'} text-right -translate-y-1/2` : labelRight ? `${boss ? 'left-[58px]' : 'left-[48px]'} -translate-y-1/2` : `left-1/2 -translate-x-1/2 ${boss ? 'top-[52px]' : 'top-[42px]'} text-center`}`}>
-                  <div className={`inline-block rounded-xl bg-ground/90 backdrop-blur-sm border shadow-sm px-2.5 py-1.5 ${boss ? 'border-amber-400/70' : 'border-line/70'}`}>
-                    {boss && <div className="text-[10px] uppercase tracking-[0.14em] font-[750] text-amber-600">World {worldOf[i] + 1} boss</div>}
-                    <button type="button" onClick={() => setOpen(s.id)} className={`text-sm font-[650] leading-tight cursor-pointer hover:underline ${st.done ? 'text-ink-soft' : ahead ? 'text-ink-mid' : 'text-ink'}`}>{s.title}</button>
-                    {signedIn && <div className="mt-0.5"><Stars n={stars} /></div>}
+                <div className={`absolute ${narrow ? 'w-[132px]' : 'w-[196px]'} ${labelLeft ? `${boss ? 'right-[62px]' : 'right-[50px]'} text-right -translate-y-1/2` : labelRight ? `${boss ? 'left-[62px]' : 'left-[50px]'} -translate-y-1/2` : `left-1/2 -translate-x-1/2 ${boss ? 'top-[58px]' : 'top-[46px]'} text-center`}`}>
+                  <div className="inline-block rounded-xl bg-white px-3 py-1.5 border-2 shadow-[0_4px_0_0_rgba(0,0,0,0.22)]" style={{ borderColor: boss ? art.accent : 'rgba(0,0,0,0.12)' }}>
+                    {boss && <div className="text-[10px] font-[800] tracking-wide" style={{ color: art.accent }}>👑 World {worldOf[i] + 1} boss</div>}
+                    <button type="button" onClick={() => setOpen(s.id)} className={`text-[14px] font-[750] leading-tight cursor-pointer hover:underline tracking-tight ${ahead ? 'text-zinc-600' : 'text-zinc-900'}`}>{s.title}</button>
                     {((signedIn && st.total > 0) || (ms[0] && now !== null)) && (
-                      <div className="text-[11px] text-ink-soft mt-0.5 tabular-nums">
+                      <div className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">
                         {signedIn && st.total > 0 ? `${st.answered}/${st.total} checkpoints` : null}
-                        {ms[0] && now !== null && <span className="block text-brand-600">📅 {formatDate(ms[0].at)} · {relative(ms[0].at, now)}</span>}
+                        {ms[0] && now !== null && <span className="block font-[650]" style={{ color: art.accent }}>📅 {formatDate(ms[0].at)}, {relative(ms[0].at, now)}</span>}
                       </div>
                     )}
                   </div>
