@@ -46,6 +46,21 @@ const SCENERY: Record<Phase, string[]> = {
 /** A small deterministic number in [0, 1) so scenery stays put between renders. */
 const rand = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return Math.round((x - Math.floor(x)) * 1000) / 1000; };
 
+/** Stars for a stop, saga-map style: one per third of its checkpoints, three when cleared. */
+function starsOf(st: StepState): number {
+  if (st.done) return 3;
+  if (st.total === 0) return 0;
+  return Math.min(2, Math.floor((st.answered / st.total) * 3));
+}
+
+function Stars({ n, size = 'text-[13px]' }: { n: number; size?: string }) {
+  return (
+    <span className={`${size} tracking-[-0.05em] leading-none`} aria-label={`${n} of 3 stars`}>
+      {[0, 1, 2].map((k) => <span key={k} className={k < n ? 'text-amber-400 drop-shadow-[0_1px_0_rgba(0,0,0,0.25)]' : 'text-line-strong'}>★</span>)}
+    </span>
+  );
+}
+
 const iconOf = (s: RoadmapStep) => STEP_ICON[s.id] ?? PHASE_ICON[s.phase];
 
 const STATUS_PILL: Record<string, string> = {
@@ -56,6 +71,7 @@ const STATUS_PILL: Record<string, string> = {
 };
 
 const ROW = 150; // vertical distance between stops, px
+const GAP = 150; // extra room at each world gate, px
 const TOP = 90;
 
 function relative(at: string, now: number): string {
@@ -288,16 +304,24 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
 
   // Map geometry: x in percent of the map's width, y in px.
   const xs = narrow ? [50, 64, 50, 36] : [50, 76, 50, 24];
-  const pts = roadmap.steps.map((_, i) => ({ x: xs[i % xs.length], y: TOP + i * ROW }));
-  const height = TOP + (roadmap.steps.length - 1) * ROW + 130;
+  // Each new world starts after a gate, so stops shift down by GAP per world.
+  const worldOf = roadmap.steps.map((s) => PHASES.filter((ph) => roadmap.steps.some((x) => x.phase === ph)).indexOf(s.phase));
+  const pts = roadmap.steps.map((_, i) => ({ x: xs[i % xs.length], y: TOP + i * ROW + worldOf[i] * GAP }));
+  const height = pts[pts.length - 1].y + 140;
+  const lastOfWorld = (i: number) => i === roadmap.steps.length - 1 || roadmap.steps[i + 1].phase !== roadmap.steps[i].phase;
   const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => `M ${a.x} ${a.y} C ${a.x} ${(a.y + b.y) / 2}, ${b.x} ${(a.y + b.y) / 2}, ${b.x} ${b.y}`;
   const zones = PHASES.map((ph) => {
     const idx = roadmap.steps.map((s, i) => (s.phase === ph ? i : -1)).filter((i) => i >= 0);
     if (!idx.length) return null;
-    const top = idx[0] === 0 ? 0 : pts[idx[0]].y - ROW / 2;
-    const bottom = idx[idx.length - 1] === roadmap.steps.length - 1 ? height : pts[idx[idx.length - 1]].y + ROW / 2;
-    return { ph, top, height: bottom - top };
-  }).filter((z): z is { ph: Phase; top: number; height: number } => !!z);
+    const first = idx[0], last = idx[idx.length - 1];
+    const top = first === 0 ? 0 : (pts[first - 1].y + pts[first].y) / 2;
+    const bottom = last === roadmap.steps.length - 1 ? height : (pts[last].y + pts[last + 1].y) / 2;
+    const stars = idx.reduce((n, i) => n + starsOf(place.states[i]), 0);
+    const cleared = idx.every((i) => place.states[i].done);
+    return { ph, top, height: bottom - top, first, stars, max: idx.length * 3, cleared, world: worldOf[first] + 1 };
+  }).filter((z): z is NonNullable<typeof z> => !!z);
+  const totalStars = zones.reduce((n, z) => n + z.stars, 0);
+  const maxStars = zones.reduce((n, z) => n + z.max, 0);
 
   const openIdx = open ? roadmap.steps.findIndex((s) => s.id === open) : -1;
   const openStep = openIdx >= 0 ? roadmap.steps[openIdx] : null;
@@ -355,7 +379,7 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
                     <div className="h-2.5 flex-1 min-w-40 max-w-sm rounded-full bg-panel-2 overflow-hidden" aria-hidden="true">
                       <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-success-600 transition-all" style={{ width: `${totalChecks ? (answered / totalChecks) * 100 : 0}%` }} />
                     </div>
-                    <span className="text-xs text-ink-mid tabular-nums whitespace-nowrap">⚡ {xp} XP · {answered}/{totalChecks} checkpoints · {place.doneCount}/{place.total} stops{saving ? ' · saving…' : ''}</span>
+                    <span className="text-xs text-ink-mid tabular-nums whitespace-nowrap">⚡ {xp} XP · <span className="text-amber-500">★</span> {totalStars}/{maxStars} · {answered}/{totalChecks} checkpoints · {place.doneCount}/{place.total} stops{saving ? ' · saving…' : ''}</span>
                   </div>
                 </div>
                 {status && deadline && <span className={`text-xs font-[600] rounded-full border px-2.5 py-1 ${STATUS_PILL[status]}`}>{statusLabel(deadline, now!)}</span>}
@@ -417,10 +441,11 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
           }} />
           {zones.map((z) => (
             <div key={z.ph} className={`absolute inset-x-0 bg-gradient-to-b ${ZONE[z.ph].tint} border-t border-dashed border-line-strong/50 first:border-t-0`} style={{ top: z.top, height: z.height }}>
-              <div className={`absolute left-4 top-3 z-[1] text-[11px] uppercase tracking-[0.18em] font-[700] ${ZONE[z.ph].text}`}>
-                {PHASE_ICON[z.ph]} {PHASE_LABEL[z.ph]}
+              {z.first === 0 && <div className={`absolute left-4 top-3 z-[1] text-[11px] uppercase tracking-[0.18em] font-[700] ${ZONE[z.ph].text}`}>
+                World {z.world} · {PHASE_ICON[z.ph]} {PHASE_LABEL[z.ph]}
                 <span className="block normal-case tracking-normal font-[500] text-ink-faint text-[11px]">{ZONE[z.ph].name}</span>
-              </div>
+                {signedIn && <span className="block mt-0.5 normal-case tracking-normal"><span className="text-amber-500">★</span> <span className="text-ink-soft font-[600] tabular-nums">{z.stars}/{z.max}</span></span>}
+              </div>}
             </div>
           ))}
 
@@ -474,6 +499,30 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
             });
           })}
 
+          {/* World gates where the road crosses into the next world */}
+          {zones.filter((z) => z.first > 0).map((z) => {
+            const a = pts[z.first - 1], b = pts[z.first];
+            const prev = zones.find((y) => y.world === z.world - 1);
+            const open = !signedIn || !!prev?.cleared;
+            // Sit the gate on the road a little past the world boundary, clear of the boss's label.
+            const t = 0.66, u = 1 - t, mid = (a.y + b.y) / 2;
+            const gx = a.x * (u * u * u + 3 * u * u * t) + b.x * (3 * u * t * t + t * t * t);
+            const gy = Math.round(a.y * u * u * u + mid * 3 * u * t + b.y * t * t * t);
+            return (
+              <div key={`gate-${z.ph}`} className="absolute z-[2] -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{ left: `${Math.round(gx * 10) / 10}%`, top: gy }}>
+                <div className={`flex items-center gap-2 rounded-2xl border-2 px-3 py-1.5 shadow-lg whitespace-nowrap ${open ? 'bg-ground border-line-strong' : 'bg-panel-2 border-line'}`}>
+                  <span className="text-xl" aria-hidden="true">{signedIn ? (open ? '🔓' : '🔒') : '⛩️'}</span>
+                  <span className="leading-tight">
+                    <span className={`block text-[10px] uppercase tracking-[0.16em] font-[750] ${ZONE[z.ph].text}`}>World {z.world}</span>
+                    <span className="block text-sm font-[700] text-ink">{PHASE_ICON[z.ph]} {PHASE_LABEL[z.ph]}{signedIn && <span className="ml-1.5 text-[11px] font-[600] text-ink-soft tabular-nums"><span className="text-amber-500">★</span> {z.stars}/{z.max}</span>}</span>
+                    <span className="block text-[10px] text-ink-faint">{ZONE[z.ph].name}</span>
+                    {signedIn && !open && <span className="block text-[10px] text-ink-soft">Clear World {z.world - 1} to open the gate</span>}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+
           {/* Start and finish markers, and a compass */}
           <div className="absolute right-4 top-3 text-center pointer-events-none select-none" aria-hidden="true">
             <div className="w-11 h-11 rounded-full border-2 border-line-strong bg-ground/80 flex items-center justify-center text-xl">🧭</div>
@@ -500,6 +549,8 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
               : 'bg-ground border-line-strong';
             const labelLeft = p.x > 60;
             const labelRight = p.x < 40;
+            const boss = lastOfWorld(i);
+            const stars = starsOf(st);
             return (
               <div key={s.id} className="absolute" style={{ left: `${p.x}%`, top: p.y }}>
                 {isCurrent && (
@@ -511,17 +562,20 @@ export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArr
                     <span className="text-[10px] font-[750] uppercase tracking-wide text-white bg-brand-500 rounded px-1.5 mt-0.5 shadow">You</span>
                   </div>
                 )}
-                <button type="button" onClick={() => setOpen(s.id)} aria-label={`Stop ${i + 1}: ${s.title}${st.done ? ', cleared' : isCurrent ? ', you are here' : cross ? ', cross-check' : ''}`}
-                  className={`relative -translate-x-1/2 -translate-y-1/2 w-[68px] h-[68px] rounded-full border-4 flex items-center justify-center text-[28px] cursor-pointer transition-transform hover:scale-110 focus-visible:scale-110 shadow-md ${face}`}>
+                <button type="button" onClick={() => setOpen(s.id)} aria-label={`Stop ${i + 1}${boss ? ' (world boss)' : ''}: ${s.title}${st.done ? ', cleared' : isCurrent ? ', you are here' : cross ? ', cross-check' : ''}${signedIn ? `, ${stars} of 3 stars` : ''}`}
+                  className={`relative -translate-x-1/2 -translate-y-1/2 ${boss ? 'w-[84px] h-[84px] text-[34px] ring-4 ring-amber-400/70 ring-offset-2 ring-offset-ground' : 'w-[68px] h-[68px] text-[28px]'} rounded-full border-4 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 focus-visible:scale-110 shadow-md ${face}`}>
+                  {boss && <span aria-hidden="true" className="absolute -top-5 left-1/2 -translate-x-1/2 text-xl drop-shadow">👑</span>}
                   {signedIn && st.total > 0 && !st.done && <Ring value={st.answered} total={st.total} color={ringColor} />}
                   <span aria-hidden="true" className={ahead ? 'opacity-50' : ''}>{st.done ? '✓' : iconOf(s)}</span>
                   <span className={`absolute -bottom-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full text-[11px] font-[750] flex items-center justify-center border-2 border-ground tabular-nums ${st.done ? 'bg-success-600 text-white' : cross ? 'bg-warning-400 text-white' : isCurrent ? 'bg-brand-500 text-white' : 'bg-panel-2 text-ink-mid'}`}>
                     {cross ? '!' : i + 1}
                   </span>
                 </button>
-                <div className={`absolute ${narrow ? 'w-[130px]' : 'w-[190px]'} ${labelLeft ? 'right-[48px] text-right -translate-y-1/2' : labelRight ? 'left-[48px] -translate-y-1/2' : 'left-1/2 -translate-x-1/2 top-[42px] text-center'}`}>
-                  <div className="inline-block rounded-xl bg-ground/90 backdrop-blur-sm border border-line/70 shadow-sm px-2.5 py-1.5">
+                <div className={`absolute ${narrow ? 'w-[130px]' : 'w-[190px]'} ${labelLeft ? `${boss ? 'right-[58px]' : 'right-[48px]'} text-right -translate-y-1/2` : labelRight ? `${boss ? 'left-[58px]' : 'left-[48px]'} -translate-y-1/2` : `left-1/2 -translate-x-1/2 ${boss ? 'top-[52px]' : 'top-[42px]'} text-center`}`}>
+                  <div className={`inline-block rounded-xl bg-ground/90 backdrop-blur-sm border shadow-sm px-2.5 py-1.5 ${boss ? 'border-amber-400/70' : 'border-line/70'}`}>
+                    {boss && <div className="text-[10px] uppercase tracking-[0.14em] font-[750] text-amber-600">World {worldOf[i] + 1} boss</div>}
                     <button type="button" onClick={() => setOpen(s.id)} className={`text-sm font-[650] leading-tight cursor-pointer hover:underline ${st.done ? 'text-ink-soft' : ahead ? 'text-ink-mid' : 'text-ink'}`}>{s.title}</button>
+                    {signedIn && <div className="mt-0.5"><Stars n={stars} /></div>}
                     {((signedIn && st.total > 0) || (ms[0] && now !== null)) && (
                       <div className="text-[11px] text-ink-soft mt-0.5 tabular-nums">
                         {signedIn && st.total > 0 ? `${st.answered}/${st.total} checkpoints` : null}
