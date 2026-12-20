@@ -93,9 +93,9 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
     apply({ ...filters, ...patch });
   }, [apply, filters]);
 
-  const toggle = useCallback((kind: 'years' | 'categories' | 'techs' | 'topics' | 'langs', value: string | number) => {
-    apply(kind === 'years'
-      ? { ...filters, years: toggleIn(filters.years, Number(value)) }
+  const toggle = useCallback((kind: 'years' | 'terms' | 'categories' | 'techs' | 'topics' | 'langs', value: string | number) => {
+    apply(kind === 'years' || kind === 'terms'
+      ? { ...filters, [kind]: toggleIn(filters[kind], Number(value)) }
       // Picking a language asks "who writes it most": drop any earlier order so its share of the code ranks the list.
       : { ...filters, [kind]: toggleIn(filters[kind] as string[], String(value)), ...(kind === 'langs' && !filters.langs.includes(String(value)) ? { sort: AUTO_SORT } : {}) });
   }, [apply, filters]);
@@ -119,7 +119,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   const withOurs = shown.filter((c) => c.contributors > 0).length;
   // The programme's own figure for the one selected year, to set beside what the list can show.
   const sobOfficial = filters.program === 'sob' && filters.years.length === 1 ? data.sobTotals[String(filters.years[0])] : undefined;
-  const tally = useMemo(() => tallyOf(shown, filters.years, filters.program), [shown, filters.years, filters.program]);
+  const tally = useMemo(() => tallyOf(shown, filters.years, filters.program, filters.terms), [shown, filters.years, filters.program, filters.terms]);
   const current = filters.program === 'all' ? null : PROGRAM_FILTERS.find((f) => f.key === filters.program) ?? null;
   // Every programme gets the language facets; the history facets appear per programme inside the panel.
   const showFacets = true;
@@ -146,6 +146,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
   const chips: Array<{ label: string; clear: () => void }> = [
     ...filters.langs.map((v) => ({ label: `${v} code`, clear: () => toggle('langs', v) })),
     ...filters.years.map((y) => ({ label: `${filters.program === 'lfx' ? 'LFX' : filters.program === 'gsoc' ? 'GSoC' : filters.program === 'sob' ? 'SoB' : 'Year'} ${y}`, clear: () => toggle('years', y) })),
+    ...filters.terms.map((t) => ({ label: `LFX Term ${t}`, clear: () => toggle('terms', t) })),
     ...filters.categories.map((v) => ({ label: v, clear: () => toggle('categories', v) })),
     ...filters.techs.map((v) => ({ label: v, clear: () => toggle('techs', v) })),
     ...filters.topics.map((v) => ({ label: v, clear: () => toggle('topics', v) })),
@@ -171,7 +172,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
           // A programme with a handful of organisations is not worth a chip; its tag still shows on the cards.
           if ((n.orgs < MIN_CHIP_ORGS || !CHIP_PROGRAMS.has(f.key)) && !active) return null;
           return (
-            <button key={f.key} type="button" role="radio" aria-checked={active} title={f.hint} onClick={() => update({ program: f.key })}
+            <button key={f.key} type="button" role="radio" aria-checked={active} title={f.hint} onClick={() => update({ program: f.key, terms: [] })}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-[550] border transition-colors cursor-pointer ${active ? 'bg-brand-500/15 text-brand-600 border-brand-100' : 'bg-ground text-ink-mid border-line hover:text-ink hover:border-line-strong'}`}>
               {f.label}
               <span className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-md ${active ? 'bg-brand-500/15' : 'bg-panel-2'}`}>{n.orgs}</span>
@@ -219,8 +220,9 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
       <p className="text-sm text-ink-soft">
         <span className="text-ink font-[650] tabular-nums">{shown.length}</span> {tally.subOrgs > 0 || tally.shared > 0 ? 'cards' : `organisation${shown.length === 1 ? '' : 's'}`}{current ? ` in ${current.label}` : ''}{filters.years.length ? ` ${[...filters.years].sort((a, b) => a - b).join(', ')}` : ''}
         {tally.gsocOrgs > 0 && <>{': '}<B n={tally.gsocOrgs} /> GSoC organisation{tally.gsocOrgs === 1 ? '' : 's'} with <B n={tally.gsocProjects} /> project{tally.gsocProjects === 1 ? '' : 's'}{tally.shared > 0 && ` (${tally.shared} share${tally.shared === 1 ? 's' : ''} a card with another)`}{tally.subOrgs > 0 && <>, plus <B n={tally.subOrgs} /> sub-organisation{tally.subOrgs === 1 ? '' : 's'} of umbrellas</>}</>}
-        {tally.lfxOrgs > 0 && <>{tally.gsocOrgs > 0 ? '; ' : ': '}<B n={tally.lfxOrgs} /> with <B n={tally.lfxProjects} /> LFX mentorship{tally.lfxProjects === 1 ? '' : 's'}</>}
+        {tally.lfxOrgs > 0 && <>{tally.gsocOrgs > 0 ? '; ' : ': '}<B n={tally.lfxOrgs} /> with <B n={tally.lfxProjects} /> LFX slot{tally.lfxProjects === 1 ? '' : 's'}</>}
         {filters.program === 'sob' && tally.sobOrgs > 0 && <>{': '}<B n={tally.sobOrgs} /> with <B n={tally.sobProjects} /> funded project{tally.sobProjects === 1 ? '' : 's'}{sobOfficial && <> (Summer of Bitcoin reports <B n={sobOfficial.projects} /> projects for <B n={sobOfficial.orgs} /> organisations; the rest could not be tied to a GitHub organisation)</>}</>}
+        {filters.program === 'sob' && tally.sobOrgs === 0 && sobOfficial && <>{': '}Summer of Bitcoin reports <B n={sobOfficial.projects} /> projects for <B n={sobOfficial.orgs} /> organisations, but has not published how many each took</>}
         {' · '}<span className="text-ink font-[650] tabular-nums">{withOurs}</span> with NST contributors
         {' · '}<span className="text-ink font-[650] tabular-nums">{totalContributors}</span> of us contributing
         {sort === 'language' && ranked.length > 0 && <span className="block md:inline md:ml-2 text-ink-faint">Sorted by how much of the code GitHub measures as {ranked.join(' and ')}, in the main repository of each organisation. Only the {measured} organisations with one clear main repository are listed; umbrellas and the rest have no single stack.</span>}

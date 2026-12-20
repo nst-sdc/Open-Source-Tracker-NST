@@ -7,6 +7,8 @@ import { LANGUAGE_QUICK_PICKS, languageColor } from '@/lib/org-languages-shared'
 
 /** The filter column: one language picker, GSoC years, categories, frameworks
  *  and topics, each with how many organisations it keeps. */
+const TERM_MONTHS: Record<number, string> = { 1: 'Mar–May', 2: 'Jun–Aug', 3: 'Sep–Nov' };
+
 export function FacetPanel({ facets, filters, loading, measured, program, onToggle, onClear }: {
   facets: Facets;
   filters: ExplorerFilters;
@@ -14,7 +16,7 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
   /** Organisations with a GitHub language profile so far. */
   measured: number;
   program: ProgramKey | 'all';
-  onToggle: (kind: 'years' | 'categories' | 'techs' | 'topics' | 'langs', value: string | number) => void;
+  onToggle: (kind: 'years' | 'terms' | 'categories' | 'techs' | 'topics' | 'langs', value: string | number) => void;
   onClear: () => void;
 }) {
   const active = filters.years.length + filters.categories.length + filters.techs.length + filters.topics.length + filters.langs.length;
@@ -45,6 +47,25 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
           })}
         </div>
         {facets.years.length === 0 && <p className="text-xs text-ink-faint">No mentorship history in this selection.</p>}
+      </section>
+      )}
+
+      {program === 'lfx' && facets.terms.length > 0 && (
+      <section>
+        <h3 className="text-[11px] uppercase tracking-wider text-ink-soft font-[650] mb-2">LFX term</h3>
+        <div className="grid grid-cols-3 gap-1.5">
+          {facets.terms.map((t) => {
+            const on = filters.terms.includes(t.value);
+            return (
+              <button key={t.value} type="button" onClick={() => onToggle('terms', t.value)} aria-pressed={on} title={`${t.count} organisations have had a slot in Term ${t.value} (${TERM_MONTHS[t.value]}); combine with a year to see one term`}
+                className={`py-1.5 rounded-lg border transition-colors cursor-pointer flex flex-col items-center leading-tight ${on ? 'bg-brand-500 text-white border-brand-500' : 'bg-ground text-ink-mid border-line hover:border-line-strong hover:text-ink'}`}>
+                <span className="text-xs font-[650]">Term {t.value}</span>
+                <span className={`text-[10px] ${on ? 'text-white/80' : 'text-ink-faint'}`}>{TERM_MONTHS[t.value]}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-ink-faint mt-1.5">Organisations change from term to term; pick one to see who took mentees then.</p>
       </section>
       )}
 

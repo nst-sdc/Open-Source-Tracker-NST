@@ -93,7 +93,7 @@ export function OrgCardView({ card: c, meta, years, program, profile, picked, on
   const flips = which !== null;
   const yearsLabel = which === 'lfx' ? 'LFX' : 'GSoC';
   const perYear = which === 'lfx' ? (c.lfx && c.lfx.years.length ? c.lfx.projects / c.lfx.years.length : 0) : (years.length ? (c.gsocSlots ? Object.values(c.gsocSlots).reduce((x, n) => x + n, 0) : (meta?.projects ?? 0)) / years.length : 0);
-  const projectsText = which === 'lfx' && c.lfx ? `${c.lfx.projects} LFX project${c.lfx.projects === 1 ? '' : 's'}`
+  const projectsText = which === 'lfx' && c.lfx ? `${c.lfx.projects} LFX slot${c.lfx.projects === 1 ? '' : 's'}`
     : `${gsocProjects > 0 ? `${gsocProjects} GSoC project${gsocProjects === 1 ? '' : 's'}` : ''}${which === 'gsoc' && c.lfx ? `${gsocProjects > 0 ? ' · ' : ''}${c.lfx.projects} LFX` : ''}`;
   const face = 'bg-ground border border-line rounded-2xl shadow-card group-hover:shadow-card-hover group-hover:border-line-heavy transition-[box-shadow,border-color] duration-300';
 
@@ -236,7 +236,7 @@ function SlotsBack({ card: c, meta, years, program, onOpen, face }: { card: OrgC
           const active = years.includes(y);
           const n = byYear?.[String(y)];
           return (
-            <div key={y} title={active ? (n !== undefined ? `${y}: ${n} project${n === 1 ? '' : 's'}` : `${y}: took part; the project count is not published`) : `${y}: not in ${label}`}
+            <div key={y} title={active ? (n !== undefined ? `${y}: ${n} ${lfx ? 'slot' : 'project'}${n === 1 ? '' : 's'}` : `${y}: took part; the project count is not published`) : `${y}: not in ${label}`}
               className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center tabular-nums ${active ? (lfx ? 'bg-gradient-to-br from-violet-500 to-violet-700 text-white shadow-sm' : 'bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm') : 'bg-panel-2 text-ink-faint border border-line'}`}>
               <span className={`text-[9px] leading-none ${active ? 'text-white/80' : ''}`}>{y}</span>
               <span className="text-[13px] font-[700] leading-tight mt-0.5">{active ? (n ?? '✓') : '–'}</span>
@@ -245,7 +245,7 @@ function SlotsBack({ card: c, meta, years, program, onOpen, face }: { card: OrgC
         })}
       </div>
       <div className="flex items-center justify-between text-[11px] text-ink-soft tabular-nums">
-        <span>{total > 0 ? `${total} projects over ${years.length} yr${years.length === 1 ? '' : 's'} · ${(total / years.length).toFixed(1)} a year` : `${years.length} yr${years.length === 1 ? '' : 's'} in ${label}`}</span>
+        <span>{total > 0 ? `${total} ${lfx ? 'slots' : 'projects'} over ${years.length} yr${years.length === 1 ? '' : 's'} · ${(total / years.length).toFixed(1)} a year` : `${years.length} yr${years.length === 1 ? '' : 's'} in ${label}`}</span>
         <span className="text-brand-600 font-[600]">Click for details →</span>
       </div>
     </button>

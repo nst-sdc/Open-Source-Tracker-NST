@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GsocOrg, OrgCard } from './org-explorer-types';
-import { DEFAULT_FILTERS, NO_LANGS, effectiveSort, rankLanguages, sortsFor, facetsOf, filterCards, filtersToParams, parseFilters, sortCards, yearRanges } from './org-explorer-filter';
+import { DEFAULT_FILTERS, NO_LANGS, lfxSlotsIn, tallyOf, effectiveSort, rankLanguages, sortsFor, facetsOf, filterCards, filtersToParams, parseFilters, sortCards, yearRanges } from './org-explorer-filter';
 import type { OrgLanguageMap } from './org-languages-shared';
 
 const card = (login: string, extra: Partial<OrgCard> = {}): OrgCard => ({
@@ -42,6 +42,24 @@ describe('org explorer filters', () => {
     expect(filterCards(cards, gsoc, { ...f, search: 'symbolic' }).map((c) => c.login)).toEqual(['sympy']);
     expect(filterCards(cards, gsoc, { ...f, search: 'TypeScript' }).map((c) => c.login)).toEqual(['newbie']);
     expect(filterCards(cards, gsoc, { ...f, onlyOurs: true }).map((c) => c.login)).toEqual(['sympy']);
+  });
+
+  it('filters and counts LFX slots by term, within the chosen years', () => {
+    const f = { ...DEFAULT_FILTERS, program: 'lfx' as const };
+    const lfx = (login: string, slotsByTerm: Record<string, number>) => card(login, { programs: ['lfx'], tags: ['LFX'], lfx: { years: [...new Set(Object.keys(slotsByTerm).map((k) => Number(k.slice(0, 4))))], projects: Object.values(slotsByTerm).reduce((a, n) => a + n, 0), projectsByYear: {}, orgs: [], logo: null, skills: [], termsByYear: {}, slotsByTerm, recent: [] } });
+    const list = [lfx('kyverno', { '2025-1': 2, '2026-2': 3 }), lfx('meshery', { '2026-1': 4, '2026-3': 1 }), lfx('volcano', { '2025-3': 2 })];
+    expect(lfxSlotsIn(list[1], [2026], [1, 3])).toBe(5);
+    expect(lfxSlotsIn(list[0], [], [1])).toBe(2);
+    expect(filterCards(list, gsoc, { ...f, terms: [1] }).map((c) => c.login)).toEqual(['kyverno', 'meshery']);
+    expect(filterCards(list, gsoc, { ...f, years: [2026], terms: [1] }).map((c) => c.login)).toEqual(['meshery']);
+    expect(filterCards(list, gsoc, { ...f, years: [2026], terms: [3] }).map((c) => c.login)).toEqual(['meshery']);
+    const t = tallyOf(filterCards(list, gsoc, { ...f, years: [2026], terms: [2] }), [2026], 'lfx', [2]);
+    expect([t.lfxOrgs, t.lfxProjects]).toEqual([1, 3]);
+    expect(facetsOf(list, gsoc, NO_LANGS, 'lfx').terms).toEqual([{ value: 1, count: 2 }, { value: 2, count: 1 }, { value: 3, count: 2 }]);
+    // terms only mean something under LFX, and survive a round trip through the URL there
+    expect(parseFilters(new URLSearchParams('program=lfx&term=2,9,1'), new Set(['lfx'])).terms).toEqual([2, 1]);
+    expect(parseFilters(new URLSearchParams('program=gsoc&term=1'), new Set(['gsoc'])).terms).toEqual([]);
+    expect(filtersToParams({ ...f, terms: [3, 1] }).get('term')).toBe('1,3');
   });
 
   it('sorts by the chosen key', () => {
