@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DEADLINES, formatDate, milestoneTime, statusLabel, deadlineStatus } from '@/lib/deadlines';
+import { type Deadline, formatDate, milestoneTime, statusLabel, deadlineStatus } from '@/lib/deadlines';
 import { PHASE_LABEL, stepMilestones, type Roadmap, type RoadmapStep } from '@/lib/roadmap';
 import { positionOf, type RoadmapProgress } from '@/lib/roadmap-progress-shared';
 
@@ -22,8 +22,8 @@ function relative(at: string, now: number): string {
   return days === -1 ? 'yesterday' : `${-days} days ago`;
 }
 
-function StepDates({ step, now }: { step: RoadmapStep; now: number | null }) {
-  const ms = stepMilestones(step);
+function StepDates({ step, now, chips }: { step: RoadmapStep; now: number | null; chips: ReadonlyArray<Deadline> }) {
+  const ms = stepMilestones(step, chips);
   if (ms.length === 0) return step.when?.text ? <p className="text-xs text-ink-soft">When: {step.when.text}</p> : null;
   return (
     <ul className="flex flex-wrap gap-1.5">
@@ -43,7 +43,7 @@ function StepDates({ step, now }: { step: RoadmapStep; now: number | null }) {
   );
 }
 
-export default function RoadmapView({ roadmaps }: { roadmaps: ReadonlyArray<Roadmap> }) {
+export default function RoadmapView({ roadmaps, chips }: { roadmaps: ReadonlyArray<Roadmap>; chips: ReadonlyArray<Deadline> }) {
   const [id, setId] = useState(roadmaps[0].id);
   const [me, setMe] = useState<Me>(null);
   const [done, setDone] = useState<Record<string, string[]>>({});
@@ -76,7 +76,7 @@ export default function RoadmapView({ roadmaps }: { roadmaps: ReadonlyArray<Road
   const roadmap = roadmaps.find((r) => r.id === id) ?? roadmaps[0];
   const mine = useMemo(() => done[roadmap.id] ?? [], [done, roadmap.id]);
   const pos = positionOf(roadmap, mine);
-  const deadline = DEADLINES.find((d) => d.id === roadmap.deadline);
+  const deadline = chips.find((d) => d.id === roadmap.deadline);
   const canSave = !!me?.signedIn && me.onRoster;
 
   const pick = (next: string) => {
@@ -194,7 +194,7 @@ export default function RoadmapView({ roadmaps }: { roadmaps: ReadonlyArray<Road
                   </div>
                   {expanded && (
                     <div className="px-4 pb-4 pl-14 space-y-3">
-                      <StepDates step={s} now={now} />
+                      <StepDates step={s} now={now} chips={chips} />
                       <ol className="list-decimal pl-5 text-sm text-ink space-y-1">
                         {s.actions.map((a) => <li key={a}>{a}</li>)}
                       </ol>
