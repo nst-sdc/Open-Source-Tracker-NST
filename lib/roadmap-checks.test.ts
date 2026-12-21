@@ -104,7 +104,7 @@ describe('placement', () => {
     expect(p.detected?.id).toBe('review-loop');
     expect(p.current?.id).toBe('review-loop');
     // setup is complete from evidence; everything between it and the merge is still unanswered.
-    expect(p.crossCheck).toEqual(['find-orgs', 'judge', 'get-inside', 'run-it', 'read-code', 'triage', 'first-pr']);
+    expect(p.crossCheck).toEqual(['dojo', 'find-orgs', 'judge', 'get-inside', 'run-it', 'read-code', 'triage', 'first-pr']);
   });
 
   it('moves someone with three merges to bigger work', () => {
@@ -129,9 +129,9 @@ describe('placement', () => {
   });
 
   it('still honours steps marked done by hand', () => {
-    const p = placementOf(gsoc, EMPTY_EVIDENCE, { ...NO_TICKS, done: ['setup', 'find-orgs'] });
+    const p = placementOf(gsoc, EMPTY_EVIDENCE, { ...NO_TICKS, done: ['setup', 'dojo', 'find-orgs'] });
     expect(p.current?.id).toBe('judge');
-    expect(p.doneCount).toBe(2);
+    expect(p.doneCount).toBe(3);
   });
 });
 
@@ -181,4 +181,20 @@ describe('walkthroughs', () => {
     for (const step of guided) expect(WALKTHROUGHS[step], step).toBeDefined();
     for (const w of Object.values(WALKTHROUGHS)) expect(w.steps.length).toBeGreaterThan(3);
   });
+
+describe('Open Source Dojo evidence', () => {
+  const base = { login: 'ada', signedIn: true, onRoster: true, chosen: [], prs: [], issues: [] };
+
+  it('ticks merged quests, and quest 1 proves the git loop', () => {
+    const ev = buildEvidence({ ...base, dojo: [2, 1, 1] });
+    expect(ev.dojo).toEqual([1, 2]);
+    expect(ev.proved).toEqual(expect.arrayContaining(['setup:git-loop', 'dojo:q1', 'dojo:q2']));
+    expect(ev.proved).not.toContain('dojo:q3');
+    expect(buildEvidence(base).dojo).toEqual([]);
+  });
+
+  it('never accepts dojo quests ticked by hand', () => {
+    expect(cleanChecks(['dojo:q1', 'setup:github'])).toEqual(['setup:github']);
+  });
+});
 });

@@ -16,7 +16,7 @@ type Me = { signedIn: boolean; onRoster: boolean; github?: string; avatarUrl?: s
 // ─── Look and feel ────────────────────────────────────────────────────────────
 
 const STEP_ICON: Record<string, string> = {
-  setup: '🎒', 'find-orgs': '🧭', judge: '🔍', 'get-inside': '💬', 'run-it': '🧪', 'read-code': '🗺️',
+  setup: '🎒', dojo: '🥋', 'find-orgs': '🧭', judge: '🔍', 'get-inside': '💬', 'run-it': '🧪', 'read-code': '🗺️',
   triage: '🐛', 'first-pr': '🚀', 'review-loop': '🔁', 'level-up': '🧗', 'help-beyond-prs': '🤝', calls: '📞', 'own-area': '🏰',
   bonding: '🤝', coding: '⌨️', final: '🏁', beyond: '🌱',
   'info-session': '🎤', ideas: '💡', projects: '💡', mentors: '🧑‍🏫', proposal: '📝', 'initial-application': '📝',
@@ -791,8 +791,8 @@ function StopPanel(props: {
           <ul className="divide-y divide-line">
             {personal.map((c) => {
               const key = `${s.id}:${c.id}`;
-              const state = ev.proved.includes(key) ? 'proved' : props.checks.includes(key) ? 'ticked' : 'open';
-              return <CheckRow key={key} question={c.question} org={null} state={state} onToggle={() => props.onToggleCheck(key)} disabled={!props.canSave || props.saving} onGuide={walk && c.guide ? showGuide : undefined} />;
+              const state = ev.proved.includes(key) ? 'proved' : props.checks.includes(key) ? 'ticked' : c.proofOnly ? 'waiting' : 'open';
+              return <CheckRow key={key} question={c.question} org={null} state={state} onToggle={() => props.onToggleCheck(key)} disabled={!props.canSave || props.saving || c.proofOnly} onGuide={walk && c.guide ? showGuide : undefined} />;
             })}
             {orgList.length > 0 && !org && (
               <>

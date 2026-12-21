@@ -102,6 +102,48 @@ export const WALKTHROUGHS: Readonly<Record<string, Walkthrough>> = {
     ],
   },
 
+  dojo: {
+    title: 'Dojo Quest 1, step by step',
+    intro: 'The Open Source Dojo is NST\'s practice repository. A bot checks every pull request within a minute and merges it when it is right. Quest 1 adds your name.',
+    time: 'About 20 minutes',
+    steps: [
+      {
+        title: 'Fork the dojo',
+        body: 'Open the dojo on GitHub and click Fork (top right). This makes your own copy under your account.',
+        link: { label: 'Open Source Dojo', href: 'https://github.com/nst-sdc/open-source-dojo' },
+      },
+      {
+        title: 'Clone your fork, and remember where it came from',
+        body: 'Replace <username> with your GitHub username. The upstream remote lets you sync with the original later, which Quest 6 needs.',
+        code: 'git clone https://github.com/<username>/open-source-dojo.git\ncd open-source-dojo\ngit remote add upstream https://github.com/nst-sdc/open-source-dojo.git',
+      },
+      { title: 'Make a branch', body: 'Never work on main.', code: 'git switch -c quest-1' },
+      {
+        title: 'Add your file',
+        body: 'Create contributors/<username>.md, with your username in lowercase. Start with a heading and write one line about yourself.',
+        code: '# Your Name\n\nFirst-year student at NST. I like Python and football.',
+      },
+      {
+        title: 'Commit and push',
+        body: 'From Quest 2 on, add -s to every commit for the sign-off line. It does no harm to start now.',
+        code: 'git add contributors\ngit commit -s -m "Add <username> to contributors"\ngit push -u origin quest-1',
+      },
+      {
+        title: 'Open the pull request',
+        body: 'GitHub shows a "Compare & pull request" button. Title it exactly "Quest 1: add my name" and create it.',
+      },
+      {
+        title: 'Read the bot\'s reply',
+        body: 'Within a minute the bot comments. Green means it merges by itself once the tests pass. If it lists something to fix, fix it on the same branch and push again; don\'t open a new pull request.',
+      },
+    ],
+    stuck: [
+      'The bot says the file name must match your username: rename it to your exact GitHub username in lowercase with git mv contributors/old.md contributors/<username>.md, then commit and push.',
+      'The pull request has files you didn\'t mean to change: restore each one with git checkout upstream/main -- <file>, then commit and push.',
+      '"Every commit needs a sign-off line": run git commit --amend -s --no-edit, then git push --force-with-lease.',
+    ],
+    links: [{ label: 'Dojo README (all six quests)', href: 'https://github.com/nst-sdc/open-source-dojo#readme' }],
+  },
   'find-orgs': {
     title: 'Find your three organisations on the tracker',
     intro: 'The tracker lists every organisation in each programme with its slots, languages and who from NST has worked there. Use it instead of scrolling the official lists.',

@@ -171,6 +171,7 @@ export default function RoadmapTab() {
                       : <span className="text-success-600 font-[600]">Every step done</span>}
                     {isStarted && pos.crossCheck.length > 0 && <div className="text-[11px] text-warning-600">{pos.crossCheck.length} earlier step{pos.crossCheck.length === 1 ? '' : 's'} to cross-check</div>}
                     {ev.prs + ev.issues > 0 && <div className="text-[11px] text-ink-faint">GitHub: {ev.prs} PRs, {ev.merged} merged{top && describeOrg(top) ? ` · most at ${top.name}` : ''}</div>}
+                    {(ev.dojo?.length ?? 0) > 0 && <div className="text-[11px] text-ink-faint">🥋 Dojo: {ev.dojo.length}/6 quests merged</div>}
                     {r.progress && r.progress.program !== roadmap.id && isStarted && <div className="text-[11px] text-ink-faint">Now following {ROADMAPS.find((x) => x.id === r.progress!.program)?.short ?? r.progress.program}</div>}
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">

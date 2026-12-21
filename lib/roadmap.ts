@@ -109,6 +109,36 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       when: { text: 'Now' },
     },
     {
+      id: 'dojo',
+      phase: 'explore',
+      title: 'Train in the Open Source Dojo',
+      summary: 'Six practice pull requests to NST\'s own practice repository, from adding your name to fixing a bug planted just for you. A bot checks each one and merges it when it is right, so you make your first mistakes where they cost nobody anything.',
+      actions: [
+        'Quest 1: fork the dojo and add your name. This is the whole fork → branch → commit → push → pull request loop.',
+        'Quest 2: write a glossary entry and sign off your commits with git commit -s, as many real projects require.',
+        'Quest 3: draw a small SVG avatar within the project\'s rules. Not every contribution is code.',
+        'Quests 4 and 5: test existing code, then add a function with its own test. Lint, format and tests must all be green.',
+        'Quest 6: ask for a bug, and the bot plants one just for you. Fix it and close the issue with "Closes #N".',
+        'When the bot says no, read its comment, fix it on the same branch and push again. That is code review in miniature.',
+      ],
+      avoid: [
+        'Opening a new pull request for every fix. Push to the same branch and the bot checks again.',
+        'Editing files outside your quest. Real maintainers reject unrelated changes too.',
+      ],
+      reality: [
+        'Most people get at least one quest bounced, usually for a missing sign-off or a file name that does not match their username. That is the point: here it costs a minute.',
+        'Your quests tick themselves on this map once they are merged, usually within ten minutes.',
+      ],
+      doneWhen: 'All six quests are merged.',
+      tools: [{ label: 'My Work', href: '/check-work' }],
+      links: [
+        { label: 'Open Source Dojo', href: 'https://github.com/nst-sdc/open-source-dojo' },
+        { label: 'Dojo contributing guide', href: 'https://github.com/nst-sdc/open-source-dojo/blob/main/CONTRIBUTING.md' },
+        { label: 'Signing off commits (DCO)', href: 'https://developercertificate.org/' },
+      ],
+      when: { text: 'Your first week' },
+    },
+    {
       id: 'find-orgs',
       phase: 'explore',
       title: 'Find organisations',

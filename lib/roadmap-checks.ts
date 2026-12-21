@@ -19,7 +19,7 @@
  */
 import type { Roadmap, RoadmapStep } from './roadmap';
 
-export type PersonalAuto = 'signed-in' | 'roster' | 'any-pr' | 'chose-org';
+export type PersonalAuto = 'signed-in' | 'roster' | 'any-pr' | 'chose-org' | `dojo-${number}`;
 export type OrgAuto = 'issue' | 'pr' | 'merged' | 'merged3' | 'steady';
 
 export interface PersonalCheck {
@@ -28,6 +28,8 @@ export interface PersonalCheck {
   auto?: PersonalAuto;
   /** Offer the stop's step-by-step walkthrough (lib/roadmap-walkthroughs.ts) for people who have not done it. */
   guide?: boolean;
+  /** Only GitHub can tick it (a merged dojo quest); the student cannot. */
+  proofOnly?: boolean;
 }
 
 export interface CheckLink {
@@ -57,6 +59,14 @@ export const PERSONAL_CHECKS: Readonly<Record<string, ReadonlyArray<PersonalChec
     { id: 'github', question: 'Do you have a GitHub account with your real name and a photo?', auto: 'signed-in' },
     { id: 'tracker', question: 'Have you joined the tracker?', auto: 'roster' },
     { id: 'git-loop', question: 'Have you done fork → branch → commit → push → pull request at least once?', auto: 'any-pr', guide: true },
+  ],
+  dojo: [
+    { id: 'q1', question: 'Quest 1: has your "add my name" pull request been merged?', auto: 'dojo-1', proofOnly: true, guide: true },
+    { id: 'q2', question: 'Quest 2: has your glossary entry been merged (with signed-off commits)?', auto: 'dojo-2', proofOnly: true },
+    { id: 'q3', question: 'Quest 3: has your avatar drawing been merged?', auto: 'dojo-3', proofOnly: true },
+    { id: 'q4', question: 'Quest 4: have your tests for existing code been merged?', auto: 'dojo-4', proofOnly: true },
+    { id: 'q5', question: 'Quest 5: has your function with its test been merged?', auto: 'dojo-5', proofOnly: true },
+    { id: 'q6', question: 'Quest 6: has the fix for your planted bug been merged?', auto: 'dojo-6', proofOnly: true },
   ],
   'find-orgs': [
     { id: 'shortlist', question: 'Have you added your organisations (three is enough) to My organisations?', auto: 'chose-org', guide: true },
@@ -159,9 +169,11 @@ export interface Evidence {
   prs: number;
   merged: number;
   issues: number;
+  /** Open Source Dojo quests merged (lib/dojo.ts). */
+  dojo: number[];
 }
 
-export const EMPTY_EVIDENCE: Evidence = { proved: [], orgs: [], prs: 0, merged: 0, issues: 0 };
+export const EMPTY_EVIDENCE: Evidence = { proved: [], orgs: [], prs: 0, merged: 0, issues: 0, dojo: [] };
 
 /** Owners whose pull requests say nothing about an outside organisation. */
 const IGNORED_OWNERS = new Set(['nst-sdc']);
@@ -184,6 +196,8 @@ export function buildEvidence(input: {
   chosen: ReadonlyArray<{ login: string; name: string }>;
   prs: ReadonlyArray<ActivityItem>;
   issues: ReadonlyArray<ActivityItem>;
+  /** Open Source Dojo quests merged. */
+  dojo?: ReadonlyArray<number>;
 }): Evidence {
   const self = input.login.toLowerCase();
   const keep = (o: string) => o !== self && !IGNORED_OWNERS.has(o);
@@ -240,10 +254,15 @@ export function buildEvidence(input: {
   const proved: string[] = [];
   if (input.signedIn) proved.push('setup:github');
   if (input.onRoster) proved.push('setup:tracker');
-  if (prs.length > 0) proved.push('setup:git-loop');
+  const dojo = [...new Set(input.dojo ?? [])].sort((a, b) => a - b);
+  // A merged dojo quest is a full fork → pull request loop, even though nst-sdc pull requests are not counted as an organisation.
+  if (prs.length > 0 || dojo.length > 0) proved.push('setup:git-loop');
   if (input.chosen.length > 0) proved.push('find-orgs:shortlist');
+  for (const c of PERSONAL_CHECKS.dojo) {
+    if (c.auto && dojo.includes(Number(c.auto.slice('dojo-'.length)))) proved.push(`dojo:${c.id}`);
+  }
 
-  return { proved, orgs, prs: prs.length, merged: prs.filter((p) => p.merged).length, issues: issues.length };
+  return { proved, orgs, prs: prs.length, merged: prs.filter((p) => p.merged).length, issues: issues.length, dojo };
 }
 
 /** A one-line, plain description of what GitHub shows for one organisation. */
@@ -348,11 +367,13 @@ export function placementOf(roadmap: Roadmap, ev: Evidence, ticks: Ticks): Place
 
 // ─── Cleaning what the browser sends ──────────────────────────────────────────
 
-const PERSONAL_IDS = new Set(Object.entries(PERSONAL_CHECKS).flatMap(([s, cs]) => cs.map((c) => `${s}:${c.id}`)));
+const PERSONAL_IDS = new Set(
+  Object.entries(PERSONAL_CHECKS).flatMap(([s, cs]) => cs.filter((c) => !c.proofOnly).map((c) => `${s}:${c.id}`)),
+);
 const ORG_TICKABLE = new Set(ORG_CHECKS.filter((c) => !c.proofOnly).map((c) => c.id));
 const ORG_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,59})$/;
 
-/** Personal checkpoint ids, known ones only, once each. Null when not a list. */
+/** Personal checkpoint ids, known and tickable ones only, once each. Null when not a list. */
 export function cleanChecks(raw: unknown): string[] | null {
   if (!Array.isArray(raw)) return null;
   return [...new Set(raw.filter((x): x is string => typeof x === 'string' && PERSONAL_IDS.has(x)))];

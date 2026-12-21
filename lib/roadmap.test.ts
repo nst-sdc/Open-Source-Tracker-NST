@@ -56,10 +56,10 @@ describe('progress', () => {
 
   it('puts a student on the first step not yet done', () => {
     expect(positionOf(gsoc, []).current?.id).toBe('setup');
-    const p = positionOf(gsoc, ['setup', 'find-orgs', 'get-inside']);
+    const p = positionOf(gsoc, ['setup', 'dojo', 'find-orgs', 'get-inside']);
     expect(p.current?.id).toBe('judge');
-    expect(p.number).toBe(3);
-    expect(p.doneCount).toBe(3);
+    expect(p.number).toBe(4);
+    expect(p.doneCount).toBe(4);
     const all = positionOf(gsoc, gsoc.steps.map((s) => s.id));
     expect(all.current).toBeNull();
     expect(all.doneCount).toBe(all.total);
