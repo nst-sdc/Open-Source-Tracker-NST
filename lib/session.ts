@@ -84,7 +84,7 @@ export function viewerCacheKey(token: string): string {
 
 /** Key for the long-lived fallback identity of a token. Same digest, different prefix. */
 export function lastKnownKey(token: string): string {
-  return `ghid-last:${createHash('sha256').update(token).digest('hex')}`;
+  return `ghid-last:${viewerCacheKey(token).slice('ghid:'.length)}`;
 }
 
 /** Records a fresh identity: briefly as the trusted cache, and for the cookie's lifetime as the fallback. */
