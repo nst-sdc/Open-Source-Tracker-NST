@@ -101,6 +101,8 @@ export const ORG_CHECKS: ReadonlyArray<OrgCheck> = [
   { id: 'read-merged', step: 'first-pr', question: 'Have you read a few recently merged pull requests to see what gets accepted?', link: { label: 'Merged PRs', href: `${SEARCH}is%3Apr+is%3Amerged&type=pullrequests&s=updated` } },
   { id: 'read-closed', step: 'first-pr', question: 'Have you read a few closed, unmerged pull requests to learn why they were turned down?', link: { label: 'Closed unmerged PRs', href: `${SEARCH}is%3Apr+is%3Aclosed+is%3Aunmerged&type=pullrequests&s=updated` } },
   { id: 'claim', step: 'first-pr', question: 'Did you say on the issue that you were working on it, and take only one at a time?' },
+  { id: 'describe', step: 'first-pr', question: 'Does your pull request say what it changes, why, and how you tested it, and link the issue?', hint: 'The reviewer was not there when you wrote it. "Closes #37" links the issue and closes it on merge.', link: { label: 'A good description', href: 'https://github.com/nst-sdc/open-source-dojo#71-why-the-description-matters' } },
+  { id: 'focused', step: 'first-pr', question: 'Is it one change only: no reformatted files, no unrelated fixes, and commits with clear messages?', hint: 'Check git diff before committing. Small, focused pull requests get reviewed first.', link: { label: 'Why small PRs', href: 'https://github.com/nst-sdc/open-source-dojo#74-small-and-independent' } },
   { id: 'pr', step: 'first-pr', question: 'Have you opened a pull request?', link: { label: 'My Work', href: '/check-work' }, auto: 'pr', proofOnly: true, guide: true },
   // Survive code review
   { id: 'ci', step: 'review-loop', question: 'Have you fixed a failing CI check on your own pull request?', hint: 'Read the logs and run the same check locally.' },

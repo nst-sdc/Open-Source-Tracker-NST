@@ -105,7 +105,11 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
         { label: 'Get Started', href: '/get-started' },
         { label: 'Join the tracker', href: '/join' },
       ],
-      links: [{ label: 'First Contributions (practice repo)', href: 'https://github.com/firstcontributions/first-contributions' }],
+      links: [
+        { label: 'Git explained: fork, origin, upstream', href: 'https://github.com/nst-sdc/open-source-dojo#2-how-the-pieces-fit' },
+        { label: 'One-time Git setup', href: 'https://github.com/nst-sdc/open-source-dojo#3-one-time-setup' },
+        { label: 'First Contributions (practice repo)', href: 'https://github.com/firstcontributions/first-contributions' },
+      ],
       when: { text: 'Now' },
     },
     {
@@ -133,6 +137,8 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       tools: [{ label: 'My Work', href: '/check-work' }],
       links: [
         { label: 'Open Source Dojo', href: 'https://github.com/nst-sdc/open-source-dojo' },
+        { label: 'The quest loop, step by step', href: 'https://github.com/nst-sdc/open-source-dojo#5-the-quest-loop' },
+        { label: 'Fixing common Git mistakes', href: 'https://github.com/nst-sdc/open-source-dojo#12-fixing-common-mistakes' },
         { label: 'Dojo contributing guide', href: 'https://github.com/nst-sdc/open-source-dojo/blob/main/CONTRIBUTING.md' },
         { label: 'Signing off commits (DCO)', href: 'https://developercertificate.org/' },
       ],
@@ -282,7 +288,10 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       reality: ['First pull requests often wait one to two weeks for a review. That is normal; use the time on your next issue.'],
       doneWhen: 'Your first pull request is open, with green checks and a clear description.',
       tools: [{ label: 'My Work', href: '/check-work' }],
-      links: [{ label: 'Open Source Guide: how to contribute', href: 'https://opensource.guide/how-to-contribute/' }],
+      links: [
+        { label: 'Writing a pull request people want to merge', href: 'https://github.com/nst-sdc/open-source-dojo#7-writing-a-pull-request-people-want-to-merge' },
+        { label: 'Open Source Guide: how to contribute', href: 'https://opensource.guide/how-to-contribute/' },
+      ],
       when: { text: 'Week 3 to 4' },
     },
     {

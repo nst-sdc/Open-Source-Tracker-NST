@@ -203,7 +203,7 @@ export const WALKTHROUGHS: Readonly<Record<string, Walkthrough>> = {
       {
         title: 'Start from the latest main',
         body: 'Always branch from an up-to-date main, so your pull request has no unrelated changes.',
-        code: 'git switch main\ngit pull upstream main\ngit switch -c fix-short-description',
+        code: 'git switch main\ngit fetch upstream\ngit merge --ff-only upstream/main\ngit switch -c fix-short-description',
       },
       {
         title: 'Make the change, and only that change',
@@ -220,7 +220,7 @@ export const WALKTHROUGHS: Readonly<Record<string, Walkthrough>> = {
       },
       {
         title: 'Push and open the pull request',
-        body: 'Fill in the template. Say what changed, how you tested it, and link the issue with "Closes #123" so it closes when merged.',
+        body: 'Fill in the template. Say what changed, why, and how you tested it, and link the issue with "Closes #123" so it closes when merged. Keep it to one change: small pull requests get reviewed first.',
         code: 'git push -u origin fix-short-description',
       },
       {
@@ -236,6 +236,7 @@ export const WALKTHROUGHS: Readonly<Record<string, Walkthrough>> = {
     ],
     links: [
       { label: 'Open Source Guide: opening a pull request', href: 'https://opensource.guide/how-to-contribute/#opening-a-pull-request' },
+      { label: 'Dojo guide: descriptions, commits and small PRs', href: 'https://github.com/nst-sdc/open-source-dojo#7-writing-a-pull-request-people-want-to-merge' },
       { label: 'GitHub Docs: creating a pull request from a fork', href: 'https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork' },
     ],
   },
