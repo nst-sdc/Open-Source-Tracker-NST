@@ -31,11 +31,6 @@ export const VIEWER_CACHE_TTL_SECONDS = 10 * 60;
 /** Rejections are cached far more briefly — a student who just signed in
  *  must not be told "expired" for ten minutes because of one stale 401. */
 export const INVALID_CACHE_TTL_SECONDS = 60;
-/** How long the last confirmed identity is kept as a fallback for when GitHub
- *  cannot be asked (timeouts, network failures, GitHub outages, spend guards).
- *  Matches the session cookie's own lifetime, so a signed-in student stays
- *  signed in for as long as their cookie does, as on most sites. */
-export const LAST_KNOWN_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /** Cache-miss validations allowed per IP per hour. Skipped for 'unknown'. */
 // Sized for a campus: every student on one NAT address shares this bucket,
@@ -81,6 +76,12 @@ function authCheckDailyBudget(): number {
 export function viewerCacheKey(token: string): string {
   return `ghid:${createHash('sha256').update(token).digest('hex')}`;
 }
+
+/** How long the last confirmed identity is kept as a fallback for when GitHub
+ *  cannot be asked (timeouts, network failures, GitHub outages, spend guards).
+ *  Matches the session cookie's own lifetime, so a signed-in student stays
+ *  signed in for as long as their cookie does, as on most sites. */
+export const LAST_KNOWN_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /** Key for the long-lived fallback identity of a token. Same digest, different prefix. */
 export function lastKnownKey(token: string): string {
