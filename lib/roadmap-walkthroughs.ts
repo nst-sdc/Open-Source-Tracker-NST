@@ -139,7 +139,7 @@ export const WALKTHROUGHS: Readonly<Record<string, Walkthrough>> = {
     ],
     stuck: [
       'The bot says the file name must match your username: rename it to your exact GitHub username in lowercase with git mv contributors/old.md contributors/<username>.md, then commit and push.',
-      'The pull request has files you didn\'t mean to change: restore each one with git checkout upstream/main -- <file>, then commit and push.',
+      'The pull request has files you didn\'t mean to change: restore each one with git restore --source=upstream/main <file>, then commit and push.',
       '"Every commit needs a sign-off line": run git commit --amend -s --no-edit, then git push --force-with-lease.',
     ],
     links: [{ label: 'Dojo README (all six quests)', href: 'https://github.com/nst-sdc/open-source-dojo#readme' }],
