@@ -26,8 +26,9 @@ import {
   rateLimitedUserId,
   viewerCacheKey,
   VIEWER_CACHE_TTL_SECONDS,
+  LAST_KNOWN_TTL_SECONDS,
 } from './session';
-import { kvGet } from './kv';
+import { kvDel, kvGet } from './kv';
 
 /** A syntactically plausible token, unique per test so cache keys never collide. */
 const freshToken = (label: string) =>
@@ -256,6 +257,61 @@ describe('getViewer — caching', () => {
 
   it('keeps the freshness window short enough to bound revocation lag', () => {
     expect(VIEWER_CACHE_TTL_SECONDS).toBeLessThanOrEqual(15 * 60);
+  });
+});
+
+describe('getViewer — staying signed in', () => {
+  /** Signs a token in once, then lets the short trusted cache lapse, as after ten quiet minutes. */
+  async function signedInThenCacheLapsed(label: string): Promise<string> {
+    const token = freshToken(label);
+    cookieJar.set('github_oauth_token', token);
+    respondWith(200, GITHUB_USER);
+    expect((await getViewer()).status).toBe('authenticated');
+    await kvDel(viewerCacheKey(token));
+    return token;
+  }
+
+  it('keeps a student signed in when GitHub times out on a later visit', async () => {
+    await signedInThenCacheLapsed('staytimeout');
+    fetchMock.mockRejectedValue(new Error('The operation was aborted due to timeout'));
+    const r = await getViewer();
+    expect(r.status).toBe('authenticated');
+    if (r.status === 'authenticated') expect(r.viewer.login).toBe('octocat');
+  });
+
+  it('keeps a student signed in through a GitHub 5xx', async () => {
+    await signedInThenCacheLapsed('stay500');
+    respondWith(502, {});
+    expect((await getViewer()).status).toBe('authenticated');
+  });
+
+  it('still signs out on a real 401, and forgets the fallback', async () => {
+    await signedInThenCacheLapsed('stay401');
+    respondWith(401, { message: 'Bad credentials' });
+    expect((await getViewer()).status).toBe('invalid');
+    // Even if GitHub then goes down, the revoked token does not come back.
+    await new Promise((r) => setTimeout(r, 0));
+    const token = cookieJar.get('github_oauth_token')!;
+    await kvDel(viewerCacheKey(token));
+    fetchMock.mockRejectedValue(new Error('ECONNRESET'));
+    expect((await getViewer()).status).toBe('unavailable');
+  });
+
+  it('signing out removes the fallback too', async () => {
+    const token = await signedInThenCacheLapsed('staylogout');
+    await invalidateViewerCache(token);
+    fetchMock.mockRejectedValue(new Error('ECONNRESET'));
+    expect((await getViewer()).status).toBe('unavailable');
+  });
+
+  it('never falls back for a token GitHub has not confirmed before', async () => {
+    cookieJar.set('github_oauth_token', freshToken('staynever'));
+    fetchMock.mockRejectedValue(new Error('ECONNRESET'));
+    expect((await getViewer()).status).toBe('unavailable');
+  });
+
+  it('keeps the fallback as long as the session cookie lives', () => {
+    expect(LAST_KNOWN_TTL_SECONDS).toBe(30 * 24 * 60 * 60);
   });
 });
 

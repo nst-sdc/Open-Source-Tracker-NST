@@ -31,6 +31,11 @@ export const VIEWER_CACHE_TTL_SECONDS = 10 * 60;
 /** Rejections are cached far more briefly — a student who just signed in
  *  must not be told "expired" for ten minutes because of one stale 401. */
 export const INVALID_CACHE_TTL_SECONDS = 60;
+/** How long the last confirmed identity is kept as a fallback for when GitHub
+ *  cannot be asked (timeouts, network failures, GitHub outages, spend guards).
+ *  Matches the session cookie's own lifetime, so a signed-in student stays
+ *  signed in for as long as their cookie does, as on most sites. */
+export const LAST_KNOWN_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /** Cache-miss validations allowed per IP per hour. Skipped for 'unknown'. */
 // Sized for a campus: every student on one NAT address shares this bucket,
@@ -75,6 +80,35 @@ function authCheckDailyBudget(): number {
  */
 export function viewerCacheKey(token: string): string {
   return `ghid:${createHash('sha256').update(token).digest('hex')}`;
+}
+
+/** Key for the long-lived fallback identity of a token. Same digest, different prefix. */
+export function lastKnownKey(token: string): string {
+  return `ghid-last:${createHash('sha256').update(token).digest('hex')}`;
+}
+
+/** Records a fresh identity: briefly as the trusted cache, and for the cookie's lifetime as the fallback. */
+async function rememberViewer(token: string, viewer: Viewer): Promise<void> {
+  await kvSet<CachedSession>(viewerCacheKey(token), { v: 1, viewer }, VIEWER_CACHE_TTL_SECONDS).catch(() => {});
+  await kvSet<CachedSession>(lastKnownKey(token), { v: 1, viewer }, LAST_KNOWN_TTL_SECONDS).catch(() => {});
+}
+
+/**
+ * When GitHub cannot be asked, keep the student signed in as whoever this
+ * token last proved to be. Only a real 401 (handled before this) or signing
+ * out ends a session; a timeout or an outage never does. With no earlier
+ * proof for this token, the answer stays "we do not know".
+ */
+async function unavailableOr(token: string): Promise<SessionResult> {
+  try {
+    const last = await kvGet<CachedSession>(lastKnownKey(token));
+    if (last && last.v === 1 && 'viewer' in last && typeof last.viewer?.id === 'number' && last.viewer.login) {
+      return { status: 'authenticated', viewer: last.viewer };
+    }
+  } catch {
+    // KV unreachable as well: nothing to fall back on.
+  }
+  return { status: 'unavailable' };
 }
 
 /**
@@ -158,6 +192,7 @@ export async function getViewerToken(): Promise<string | null> {
 export async function invalidateViewerCache(token: string): Promise<void> {
   try {
     await kvDel(viewerCacheKey(token));
+    await kvDel(lastKnownKey(token));
   } catch {
     // Best-effort: logout must succeed even when KV is unreachable.
   }
@@ -204,14 +239,14 @@ export async function getViewer(request?: Request): Promise<SessionResult> {
       const perIp = await checkRateLimit(`rl:authcheck:ip:${ip}`, AUTH_CHECK_PER_IP_HOURLY, 60 * 60);
       if (!perIp.allowed) {
         console.warn(`[session] auth-check IP budget exhausted for ${ip}`);
-        return { status: 'unavailable' };
+        return unavailableOr(token);
       }
     }
   }
   const global = await checkRateLimit('rl:authcheck:global', authCheckDailyBudget(), 24 * 60 * 60);
   if (!global.allowed) {
     console.error('[session] global auth-check budget exhausted — refusing to validate');
-    return { status: 'unavailable' };
+    return unavailableOr(token);
   }
 
   let res: Response;
@@ -226,7 +261,7 @@ export async function getViewer(request?: Request): Promise<SessionResult> {
     });
   } catch (error) {
     console.error('[session] GitHub /user request failed:', error);
-    return { status: 'unavailable' };
+    return unavailableOr(token);
   }
 
   // Only an explicit 401 means "this token is bad". GitHub answers 403 for
@@ -236,6 +271,7 @@ export async function getViewer(request?: Request): Promise<SessionResult> {
   // GitHub was briefly grumpy.
   if (res.status === 401) {
     await kvSet<CachedSession>(key, { v: 1, invalid: true }, INVALID_CACHE_TTL_SECONDS).catch(() => {});
+    await kvDel(lastKnownKey(token)).catch(() => {});
     return { status: 'invalid' };
   }
   if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {
@@ -248,23 +284,23 @@ export async function getViewer(request?: Request): Promise<SessionResult> {
     const id = rateLimitedUserId(await res.json().catch(() => null));
     const viewer = id === null ? null : await lookupViewerById(id);
     if (viewer) {
-      await kvSet<CachedSession>(key, { v: 1, viewer }, VIEWER_CACHE_TTL_SECONDS).catch(() => {});
+      await rememberViewer(token, viewer);
       return { status: 'authenticated', viewer };
     }
     console.warn('[session] GitHub /user rate-limited and the by-id lookup could not confirm the viewer');
-    return { status: 'unavailable' };
+    return unavailableOr(token);
   }
   if (!res.ok) {
     console.warn(`[session] GitHub /user returned ${res.status}; treating as unavailable`);
-    return { status: 'unavailable' };
+    return unavailableOr(token);
   }
 
   const viewer = toViewer(await res.json().catch(() => null));
   if (!viewer) {
     console.error('[session] GitHub /user returned an unrecognized body');
-    return { status: 'unavailable' };
+    return unavailableOr(token);
   }
 
-  await kvSet<CachedSession>(key, { v: 1, viewer }, VIEWER_CACHE_TTL_SECONDS).catch(() => {});
+  await rememberViewer(token, viewer);
   return { status: 'authenticated', viewer };
 }
