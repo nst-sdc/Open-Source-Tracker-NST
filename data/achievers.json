@@ -87,6 +87,11 @@
         "year": 2026,
         "org": "OWASP Foundation",
         "url": ""
+      },
+      {
+        "name": "Internship",
+        "year": 2026,
+        "org": "Nirmata"
       }
     ]
   },
@@ -181,6 +186,18 @@
         "org": "Yogyakarta, Indonesia",
         "url": "https://events.opensuse.org",
         "kind": "conference"
+      }
+    ]
+  },
+  {
+    "name": "Kushagar Garg",
+    "github": "Dreamstick9",
+    "headline": "Internship 2026 @ Nirmata",
+    "programs": [
+      {
+        "name": "Internship",
+        "year": 2026,
+        "org": "Nirmata"
       }
     ]
   }

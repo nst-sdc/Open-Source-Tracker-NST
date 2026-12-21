@@ -5,6 +5,8 @@ vi.mock('./kv', () => {
     kvConfigured: () => false,
     kvPipeline: vi.fn(),
     kvGet: vi.fn(async (k: string) => mem[k] ?? null),
+    kvRead: vi.fn(async (k: string) => ({ ok: true, value: mem[k] ?? null })),
+    StoreUnavailableError: class StoreUnavailableError extends Error {},
     kvSet: vi.fn(async (k: string, v: unknown) => { mem[k] = JSON.parse(JSON.stringify(v)); return true; }),
     kvDel: vi.fn(async (k: string) => { delete mem[k]; return true; }),
     __reset: () => { mem = {}; },

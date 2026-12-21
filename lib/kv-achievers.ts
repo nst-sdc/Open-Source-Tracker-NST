@@ -1,33 +1,33 @@
 /**
  * lib/kv-achievers.ts
  *
- * KV-backed achievers list. Falls back to seeding from data/achievers.json on first load.
+ * KV-backed achievers list. Seeded from data/achievers.json on first boot only (see lib/kv-seeded.ts).
  */
 
-import { kvGet, kvSet } from './kv';
+import { kvSet } from './kv';
+import { readSeeded, readSeededForWrite } from './kv-seeded';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import type { PersonEntry, Program } from './data';
 
 const KV_KEY = 'achievers_list';
 
-async function seedFromFile(): Promise<PersonEntry[]> {
+function fromFile(): PersonEntry[] {
   try {
-    const raw = readFileSync(join(process.cwd(), 'data', 'achievers.json'), 'utf-8');
-    const data = JSON.parse(raw);
-    const list: PersonEntry[] = Array.isArray(data) ? data : [];
-    await kvSet(KV_KEY, list);
-    return list;
+    const data = JSON.parse(readFileSync(join(process.cwd(), 'data', 'achievers.json'), 'utf-8'));
+    return Array.isArray(data) ? data : [];
   } catch {
     return [];
   }
 }
 
+/** For pages: never throws; a store outage shows the last list seen, read-only. */
 export async function getAchieversKV(): Promise<PersonEntry[]> {
-  const cached = await kvGet<PersonEntry[]>(KV_KEY);
-  if (cached !== null) return cached;
-  return seedFromFile();
+  return (await readSeeded(KV_KEY, fromFile)).value;
 }
+
+/** For changes: the live list or StoreUnavailableError, so a fallback copy is never saved over it. */
+const forWrite = () => readSeededForWrite(KV_KEY, fromFile, 'The Wall of Fame list');
 
 /** Same program twice is a duplicate; the same program in a different year (or
  *  for a different org) is a genuinely separate achievement and both are kept. */
@@ -49,7 +49,7 @@ function isSameProgram(a: Program, b: Program): boolean {
  * being broken. Adding the same program twice is still a no-op.
  */
 export async function addAchiever(entry: PersonEntry): Promise<{ ok: boolean; message?: string; merged?: boolean }> {
-  const list = await getAchieversKV();
+  const list = await forWrite();
   const idx = list.findIndex((a) => a.github.toLowerCase() === entry.github.toLowerCase());
 
   if (idx === -1) {
@@ -81,7 +81,7 @@ export async function addAchiever(entry: PersonEntry): Promise<{ ok: boolean; me
 }
 
 export async function updateAchiever(github: string, updates: Partial<PersonEntry>): Promise<{ ok: boolean }> {
-  const list = await getAchieversKV();
+  const list = await forWrite();
   const idx = list.findIndex((a) => a.github.toLowerCase() === github.toLowerCase());
   if (idx === -1) return { ok: false };
   list[idx] = { ...list[idx], ...updates };
@@ -90,7 +90,7 @@ export async function updateAchiever(github: string, updates: Partial<PersonEntr
 }
 
 export async function deleteAchiever(github: string): Promise<{ ok: boolean }> {
-  const list = await getAchieversKV();
+  const list = await forWrite();
   const updated = list.filter((a) => a.github.toLowerCase() !== github.toLowerCase());
   if (updated.length === list.length) return { ok: false };
   await kvSet(KV_KEY, updated);

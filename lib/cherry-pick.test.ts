@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./kv', () => ({ kvGet: vi.fn(async () => null), kvSet: vi.fn(async () => true) }));
-import { matchLanded, candidates, carryForwardLanded, applyCherryPicks, LOOKBACK_DAYS } from './cherry-pick';
+import { matchLanded, candidates, carryForwardLanded, applyCherryPicks, LOOKBACK_DAYS, RECHECK_DAYS } from './cherry-pick';
 import type { StudentPR } from './github';
 
 const NOW = Date.UTC(2026, 10, 30);
@@ -61,5 +61,42 @@ describe('applyCherryPicks', () => {
     expect(prs[1].landed).toBeUndefined();
     expect(calls.filter((c) => c.includes('/commits?author=gaurav')).length).toBe(2); // one per repo
     expect(calls.some((c) => c.includes('/pulls/12/'))).toBe(false); // no commits in that repo, no lookup
+  });
+});
+
+describe('checked-not-landed PRs are not re-read every refresh', () => {
+  it('marks a checked PR and skips it next time, so the second refresh makes no calls', async () => {
+    const calls: string[] = [];
+    const getJson = async (path: string) => {
+      calls.push(path);
+      if (path.startsWith('/repos/g/r/commits')) return [{ sha: 'L1', html_url: 'u1', commit: { message: 'docs: something else', committer: { date: '2026-11-28T20:00:00Z' } } }];
+      if (path.startsWith('/repos/g/r/pulls/')) return [{ sha: 'zzz', commit: { message: 'fix(export): coerce ids' } }];
+      if (path.startsWith('/repos/q/none/commits')) return [];
+      return null;
+    };
+    const prs = [pr(10, 'g/r', '2026-11-27T00:00:00Z', '2026-11-28T20:40:00Z'), pr(12, 'q/none', '2026-11-27T00:00:00Z', '2026-11-28T00:00:00Z')];
+    expect(await applyCherryPicks(prs, 'gaurav', { getJson, nowMs: NOW })).toBe(0);
+    expect(prs[0].landedCheckedAt).toBe(new Date(NOW).toISOString());
+    expect(prs[1].landedCheckedAt).toBe(new Date(NOW).toISOString()); // no commits in that repo counts as checked
+    const first = calls.length;
+    expect(first).toBeGreaterThan(0);
+
+    // Next refresh: fresh search results, verdicts carried from the cache.
+    const again = [pr(10, 'g/r', '2026-11-27T00:00:00Z', '2026-11-28T20:40:00Z'), pr(12, 'q/none', '2026-11-27T00:00:00Z', '2026-11-28T00:00:00Z')];
+    expect(await applyCherryPicks(again, 'gaurav', { getJson, nowMs: NOW + 3_600_000, previous: { prs } })).toBe(0);
+    expect(calls.length).toBe(first);
+    expect(again[0].landedCheckedAt).toBe(prs[0].landedCheckedAt);
+  });
+
+  it('looks again after RECHECK_DAYS, and never remembers a read that failed', async () => {
+    const stale = pr(10, 'g/r', '2026-11-27T00:00:00Z', '2026-11-28T20:40:00Z');
+    stale.landedCheckedAt = new Date(NOW - (RECHECK_DAYS + 1) * 86_400_000).toISOString();
+    const fresh = pr(11, 'g/r', '2026-11-27T00:00:00Z', '2026-11-28T20:40:00Z');
+    fresh.landedCheckedAt = new Date(NOW - 86_400_000).toISOString();
+    expect(candidates([stale, fresh], NOW).map((p) => p.number)).toEqual([10]);
+
+    const failing = [pr(10, 'g/r', '2026-11-27T00:00:00Z', '2026-11-28T20:40:00Z')];
+    expect(await applyCherryPicks(failing, 'gaurav', { getJson: async () => null, nowMs: NOW })).toBe(0);
+    expect(failing[0].landedCheckedAt).toBeUndefined();
   });
 });

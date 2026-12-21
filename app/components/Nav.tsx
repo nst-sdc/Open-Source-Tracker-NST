@@ -4,36 +4,25 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { ThemeToggle } from './ThemeToggle';
-import { KAIRI_PATH, KAIRI_SHORT_NAME } from '@/lib/kairi';
+import { nextNavSession, type NavSession } from '@/lib/nav-session';
 
 // "Join Tracker" is elevated to the nav's primary action button; every other
 // destination stays a plain link.
+// Issues and Kairi left the row: the workshop board takes over issue
+// finding, and the assistant widget still links to Kairi. My Work stays
+// because it is the fastest way for a student to see their own standing.
 const LINKS = [
   { href: '/contributors', label: 'Contributors' },
   { href: '/repo-activity', label: 'Repo Activity'},
-  { href: '/issues',       label: 'Issues'       },
   { href: '/board',        label: 'Issue Board'  },
   { href: '/programs',     label: 'Programs'     },
   { href: '/organizations', label: 'Orgs'        },
-  { href: '/achievers',    label: 'Hall of Fame' },
+  { href: '/achievers',    label: 'Wall of Fame' },
   { href: '/get-started',  label: 'Get Started'  },
-  // "Check My Work" shortened to "My Work": the desktop row is already at
-  // capacity (see the breakpoint comment below) and Kairi makes nine links.
   { href: '/check-work',   label: 'My Work'      },
-  { href: KAIRI_PATH,      label: KAIRI_SHORT_NAME },
 ];
 
-interface Session {
-  authenticated: boolean;
-  /** Set when the server could not reach GitHub to check. Not the same as
-   *  "signed out" — keep whatever session state we already had. */
-  unknown?: boolean;
-  user?: {
-    username: string;
-    name: string;
-    avatarUrl: string;
-  };
-}
+type Session = NavSession;
 
 function GitHubIcon() {
   return (
@@ -72,19 +61,20 @@ export function Nav() {
   // Load session info on mount and when path changes
   useEffect(() => {
     async function checkSession() {
+      // A GitHub outage must not look like a sign-out. This runs on every
+      // route change, so treating `unknown` as signed-out would flicker the
+      // whole site to logged-out during any blip. But on the first check of a
+      // visit there is nothing to keep, and leaving `session` null rendered
+      // neither Sign In nor the profile menu — a blank gap in the nav.
+      // nextNavSession() keeps what we had, or falls back to signed-out.
+      let result: Session | null = null;
       try {
         const res = await fetch('/api/auth/session');
-        if (res.ok) {
-          const data: Session = await res.json();
-          // A GitHub outage must not look like a sign-out. This runs on every
-          // route change, so treating `unknown` as signed-out would flicker
-          // the whole site to logged-out during any blip.
-          if (data.unknown) return;
-          setSession(data);
-        }
+        if (res.ok) result = (await res.json()) as Session;
       } catch (err) {
         console.error('Failed to load session:', err);
       }
+      setSession((prev) => nextNavSession(prev, result));
     }
     checkSession();
   }, [path]);

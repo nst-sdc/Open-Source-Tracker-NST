@@ -17,3 +17,7 @@
 # a GitHub repo path containing "glc_scan" and a Dropbox share key. Both links were removed from the file in c408194.
 63b9de64a5e7706b100f9dc1e886d7c4ffc18de8:data/gsoc-projects-archive.json:grafana-cloud-api-token:1
 63b9de64a5e7706b100f9dc1e886d7c4ffc18de8:data/gsoc-projects-archive.json:generic-api-key:1
+
+# data/lfx-orgs.json (commit ed36083): a skill tag from the public LFX Mentorship programme list, not a credential:
+# the scanner reads two neighbouring storage tags in the skills list as a key assignment.
+ed360834ec5b5ab25d826d9f08c7df2d86406489:data/lfx-orgs.json:generic-api-key:1

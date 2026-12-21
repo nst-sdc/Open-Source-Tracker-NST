@@ -233,18 +233,12 @@
   "esoc": [
     "sktime",
     "pgmpy",
-    "shap",
-    "aiondemand",
-    "openml",
     "conda",
+    "openml",
     "prefix-dev",
     "probabl-ai",
-    "gc-os-ai",
-    "pytorch-tabular",
-    "pykalman",
-    "skforecast",
-    "scikit-learn",
-    "skrub-data",
-    "european-summer-of-code"
+    "shap",
+    "aiondemand",
+    "gc-os-ai"
   ]
 }

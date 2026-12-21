@@ -11,6 +11,17 @@
  * Stored per (campus, year) segment. A student belongs to exactly one
  * segment, so any campus/year filter is a plain sum over matching segments,
  * distinct-contributor counts included.
+ *
+ * Months are kept for the whole record. Days and Monday-start weeks are kept
+ * for the last year or so, and hours for the last few days, so the chart can
+ * follow the leaderboard's period filter at a resolution that suits it: a
+ * "last 7 days" filter drawn by month is one point. Distinct-student counts
+ * are folded per bucket of each grain, so a week's "students with a merge"
+ * is exact, not a sum of its days.
+ *
+ * Days, weeks and months are UTC, like the dates in the leaderboard's own
+ * `created:>` filter. Hours are aligned to Indian Standard Time, where the
+ * cohort is, so an hourly axis reads 3 pm, 4 pm and not 3:30, 4:30.
  */
 import { kvGet, kvSet } from './kv';
 import { readProfileCache, type ProfileCacheEntry } from './profile-cache';
@@ -20,9 +31,21 @@ import { averagesOf, type QualityAverages } from './timeline-averages';
 export { averagesOf, type QualityAverages, type QualitySums } from './timeline-averages';
 
 export const KV_KEY = 'community_timeline';
-export const REBUILD_EVERY_MS = 6 * 60 * 60 * 1000;
+/** Hourly points would lag badly at six hours; the refresh job runs every
+ *  fifteen minutes and a rebuild is a few thousand store reads. */
+export const REBUILD_EVERY_MS = 60 * 60 * 1000;
 /** Ten years is far more than the tracker has existed; it just bounds the record. */
 export const MONTHS_KEPT = 120;
+/** Enough days and weeks to draw the longest preset period (a year) at its own grain. */
+export const DAYS_KEPT = 400;
+export const WEEKS_KEPT = 60;
+/** The 24-hour filter plus the hour its rows may be cached for, with room to spare. */
+export const HOURS_KEPT = 72;
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+/** Indian Standard Time, UTC+5:30: the hour buckets' alignment and label clock. */
+const IST_OFFSET_MS = 5.5 * HOUR_MS;
+const IST = 'Asia/Kolkata';
 
 export interface Counts {
   opened: number;
@@ -54,10 +77,15 @@ export interface Counts {
 }
 
 export interface MonthBucket extends Required<Counts> {
-  /** 'YYYY-MM', UTC. */
+  /** The bucket's key: 'YYYY-MM' for a month, 'YYYY-MM-DD' (UTC) for a day or
+   *  the Monday of a week, 'YYYY-MM-DDTHH:MM' (UTC) for an hour. */
   month: string;
-  /** True for the month that is still running. */
+  /** True for the bucket that is still running. */
   partial: boolean;
+  /** Axis and readout labels for a day or week bucket; a month is labelled
+   *  from its key. */
+  label?: string;
+  full?: string;
   /** Mean M per merged PR this month, model units; null when not summed. */
   avgImpact: number | null;
   /** Mean E per measured merged PR this month, model units; null when none measured. */
@@ -70,7 +98,26 @@ export interface CommunityTimeline {
   builtAt: string;
   /** month → segment ('campus|year', '-' for unknown) → counts */
   months: Record<string, Record<string, Counts>>;
+  /** 'YYYY-MM-DD' (UTC) → segment → counts, the last DAYS_KEPT days.
+   *  Records built before days were kept lack it. */
+  days?: Record<string, Record<string, Counts>>;
+  /** Monday 'YYYY-MM-DD' (UTC) → segment → counts, the last WEEKS_KEPT weeks. */
+  weeks?: Record<string, Record<string, Counts>>;
+  /** Hour start as 'YYYY-MM-DDTHH:MM' (UTC, on an IST hour) → segment → counts, the last HOURS_KEPT hours. */
+  hours?: Record<string, Record<string, Counts>>;
   studentsCounted: number;
+}
+
+type Table = CommunityTimeline['months'];
+
+/** The finer grains a fold also writes to, when the caller keeps them. */
+export interface FinerGrains {
+  days: Table;
+  keepDays: Set<string>;
+  weeks: Table;
+  keepWeeks: Set<string>;
+  hours: Table;
+  keepHours: Set<string>;
 }
 
 export interface TimelineFilters {
@@ -83,6 +130,27 @@ export interface TimelineFilters {
 }
 
 export const monthOf = (iso: string): string => iso.slice(0, 7);
+export const dayOf = (iso: string): string => iso.slice(0, 10);
+const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const startOfDay = (key: string) => Date.parse(`${key}T00:00:00Z`);
+const hourKey = (ms: number) => new Date(ms).toISOString().slice(0, 16);
+const startOfHourKey = (key: string) => Date.parse(`${key}:00Z`);
+/** The IST hour holding `iso`, as its UTC start 'YYYY-MM-DDTHH:MM'. */
+export function hourOf(iso: string): string {
+  const ms = Date.parse(iso);
+  return hourKey(Math.floor((ms + IST_OFFSET_MS) / HOUR_MS) * HOUR_MS - IST_OFFSET_MS);
+}
+/** Last N hour keys ending at the hour holding `nowMs`, oldest first. Pure. */
+export function lastHours(n: number, nowMs = Date.now()): string[] {
+  const current = startOfHourKey(hourOf(new Date(nowMs).toISOString()));
+  return Array.from({ length: n }, (_, i) => hourKey(current - (n - 1 - i) * HOUR_MS));
+}
+/** The Monday (UTC) starting the week that holds `iso`'s day, as 'YYYY-MM-DD'. */
+export function weekOf(iso: string): string {
+  const ms = startOfDay(dayOf(iso));
+  const sinceMonday = (new Date(ms).getUTCDay() + 6) % 7;
+  return dayKey(ms - sinceMonday * DAY_MS);
+}
 
 /**
  * Filters that keep only one organisation's repositories, on top of the
@@ -109,6 +177,27 @@ export function segmentMatches(key: string, f: { campus?: string; year?: string 
   return true;
 }
 
+/** Last N day keys ending at `nowMs`'s UTC day, oldest first. Pure. */
+export function lastDays(n: number, nowMs = Date.now()): string[] {
+  const today = startOfDay(dayKey(nowMs));
+  return Array.from({ length: n }, (_, i) => dayKey(today - (n - 1 - i) * DAY_MS));
+}
+
+/** Last N Monday keys ending at the week holding `nowMs`, oldest first. Pure. */
+export function lastWeeks(n: number, nowMs = Date.now()): string[] {
+  const monday = startOfDay(weekOf(dayKey(nowMs)));
+  return Array.from({ length: n }, (_, i) => dayKey(monday - (n - 1 - i) * 7 * DAY_MS));
+}
+
+/** Empty tables and keep-sets for the finer grains, as of `nowMs`. */
+export function finerGrains(nowMs = Date.now()): FinerGrains {
+  return {
+    days: {}, keepDays: new Set(lastDays(DAYS_KEPT, nowMs)),
+    weeks: {}, keepWeeks: new Set(lastWeeks(WEEKS_KEPT, nowMs)),
+    hours: {}, keepHours: new Set(lastHours(HOURS_KEPT, nowMs)),
+  };
+}
+
 /** Last N month keys ending at `nowMs`'s month, oldest first. Pure. */
 export function lastMonths(n: number, nowMs = Date.now()): string[] {
   const d = new Date(nowMs);
@@ -129,27 +218,46 @@ export function lastMonths(n: number, nowMs = Date.now()): string[] {
 const repoOf = (url: string | undefined) => (url ?? '').replace('https://api.github.com/repos/', '');
 
 /**
- * Folds one student's cached PRs and issues into `months`. Pure apart from
- * mutating `months`; exported for tests and the rebuild.
+ * Folds one student's cached PRs and issues into `months` and, when `finer`
+ * is given, its days and weeks too. Pure apart from mutating the tables;
+ * exported for tests and the rebuild.
  */
 export function foldStudent(
-  months: CommunityTimeline['months'],
+  months: Table,
   student: Pick<Student, 'github' | 'campus' | 'year'>,
   profile: Pick<ProfileCacheEntry, 'prs' | 'issues'>,
   filters: TimelineFilters,
   keepMonths: Set<string>,
+  finer?: FinerGrains,
 ): void {
   const seg = segmentKey(student);
-  const bump = (month: string, field: keyof Counts, by = 1) => {
-    if (!keepMonths.has(month)) return;
-    const row = (months[month] ??= {});
+  const grains: Array<{ table: Table; keep: Set<string>; keyOf: (iso: string) => string }> = [
+    { table: months, keep: keepMonths, keyOf: monthOf },
+    ...(finer
+      ? [
+          { table: finer.days, keep: finer.keepDays, keyOf: dayOf },
+          { table: finer.weeks, keep: finer.keepWeeks, keyOf: weekOf },
+          { table: finer.hours, keep: finer.keepHours, keyOf: hourOf },
+        ]
+      : []),
+  ];
+  const bumpKey = (g: (typeof grains)[number], key: string, field: keyof Counts, by: number) => {
+    if (!g.keep.has(key)) return;
+    const row = (g.table[key] ??= {});
     const c = (row[seg] ??= EMPTY_COUNTS());
     c[field] = (c[field] ?? 0) + by;
   };
-  const mergedMonths = new Set<string>();
-  const activeMonths = new Set<string>();
-  const touch = (month: string) => {
-    if (keepMonths.has(month)) activeMonths.add(month);
+  const bump = (iso: string, field: keyof Counts, by = 1) => {
+    for (const g of grains) bumpKey(g, g.keyOf(iso), field, by);
+  };
+  // Distinct-student counts: a student counts once per bucket of each grain.
+  const mergedIn = grains.map(() => new Set<string>());
+  const activeIn = grains.map(() => new Set<string>());
+  const mark = (sets: Set<string>[], iso: string) => {
+    grains.forEach((g, i) => {
+      const key = g.keyOf(iso);
+      if (g.keep.has(key)) sets[i].add(key);
+    });
   };
   for (const pr of profile.prs ?? []) {
     const repo = repoOf(pr.repository_url);
@@ -157,33 +265,34 @@ export function foldStudent(
     if (filters.flaggedPRIds?.has(`${repo}#${pr.number}`)) continue;
     if (filters.excludesPR?.(repo, mergedAt)) continue;
     if (pr.created_at) {
-      bump(monthOf(pr.created_at), 'opened');
-      bump(monthOf(pr.created_at), mergedAt ? 'openedMerged' : pr.state === 'closed' ? 'openedClosed' : 'openedStillOpen');
-      touch(monthOf(pr.created_at));
+      bump(pr.created_at, 'opened');
+      bump(pr.created_at, mergedAt ? 'openedMerged' : pr.state === 'closed' ? 'openedClosed' : 'openedStillOpen');
+      mark(activeIn, pr.created_at);
     }
     if (mergedAt) {
-      const m = monthOf(mergedAt);
-      bump(m, 'merged');
-      if (filters.multiplierFor) bump(m, 'impactSum', filters.multiplierFor(repo));
+      bump(mergedAt, 'merged');
+      if (filters.multiplierFor) bump(mergedAt, 'impactSum', filters.multiplierFor(repo));
       const effort = pr.contribution?.value;
       if (typeof effort === 'number' && Number.isFinite(effort)) {
-        bump(m, 'effortSum', effort);
-        bump(m, 'effortMeasured');
+        bump(mergedAt, 'effortSum', effort);
+        bump(mergedAt, 'effortMeasured');
       }
-      if (keepMonths.has(m)) mergedMonths.add(m);
-      touch(m);
+      mark(mergedIn, mergedAt);
+      mark(activeIn, mergedAt);
     } else if (pr.state === 'closed' && pr.closed_at) {
-      bump(monthOf(pr.closed_at), 'closed');
-      touch(monthOf(pr.closed_at));
+      bump(pr.closed_at, 'closed');
+      mark(activeIn, pr.closed_at);
     }
   }
   for (const is of profile.issues ?? []) {
     if (!is.created_at) continue;
-    bump(monthOf(is.created_at), 'issues');
-    touch(monthOf(is.created_at));
+    bump(is.created_at, 'issues');
+    mark(activeIn, is.created_at);
   }
-  for (const m of mergedMonths) bump(m, 'contributors');
-  for (const m of activeMonths) bump(m, 'active');
+  grains.forEach((g, i) => {
+    for (const key of mergedIn[i]) bumpKey(g, key, 'contributors', 1);
+    for (const key of activeIn[i]) bumpKey(g, key, 'active', 1);
+  });
 }
 
 export async function buildCommunityTimeline(
@@ -193,7 +302,8 @@ export async function buildCommunityTimeline(
   nowMs = Date.now(),
 ): Promise<CommunityTimeline> {
   const keep = new Set(lastMonths(MONTHS_KEPT, nowMs));
-  const months: CommunityTimeline['months'] = {};
+  const months: Table = {};
+  const finer = finerGrains(nowMs);
   let counted = 0;
   const BATCH = 50;
   for (let i = 0; i < students.length; i += BATCH) {
@@ -213,10 +323,10 @@ export async function buildCommunityTimeline(
     profiles.forEach((p, j) => {
       if (!p) return;
       counted++;
-      foldStudent(months, batch[j], p, typeof filtersFor === 'function' ? filtersFor(batch[j]) : filtersFor, keep);
+      foldStudent(months, batch[j], p, typeof filtersFor === 'function' ? filtersFor(batch[j]) : filtersFor, keep, finer);
     });
   }
-  return { builtAt: new Date(nowMs).toISOString(), months, studentsCounted: counted };
+  return { builtAt: new Date(nowMs).toISOString(), months, days: finer.days, weeks: finer.weeks, hours: finer.hours, studentsCounted: counted };
 }
 
 export async function readCommunityTimeline(): Promise<CommunityTimeline | null> {
@@ -234,16 +344,18 @@ export function timelineIsStale(t: CommunityTimeline | null, nowMs = Date.now(),
   return !Number.isFinite(at) || nowMs - at > maxAgeMs;
 }
 
-/** One month's counts summed over the segments a campus/year filter keeps.
+/** One bucket's counts summed over the segments a campus/year filter keeps.
  *  Fields that records built before them lack read as 0. Pure. */
-export function sumMonth(t: CommunityTimeline | null, month: string, filters: { campus?: string; year?: string } = {}): Required<Counts> {
+function sumBucket(table: Table | undefined, key: string, filters: { campus?: string; year?: string }): Required<Counts> {
   const acc = EMPTY_COUNTS();
-  for (const [seg, c] of Object.entries(t?.months[month] ?? {})) {
+  for (const [seg, c] of Object.entries(table?.[key] ?? {})) {
     if (!segmentMatches(seg, filters)) continue;
     for (const k of Object.keys(acc) as Array<keyof Counts>) acc[k] += c[k] ?? 0;
   }
   return acc;
 }
+
+export const sumMonth = (t: CommunityTimeline | null, month: string, filters: { campus?: string; year?: string } = {}): Required<Counts> => sumBucket(t?.months, month, filters);
 
 function bucket(month: string, partial: boolean, acc: Required<Counts>): MonthBucket {
   const avg = averagesOf([acc]);
@@ -299,15 +411,114 @@ export function seriesForYear(
   return out;
 }
 
+// ─── A period filter's window ─────────────────────────────────────────────────
+
+export interface Window { min: number; max: number }
+
+/**
+ * The window the leaderboard's period filter selects, as UTC milliseconds,
+ * the same one its rows are filtered by (applyDateWindow in lib/leaderboard.ts
+ * and getSummaryFromCache in lib/github.ts, parsing buildDateQuery): "24
+ * hours" is the rolling day to now; the other presets run from midnight UTC
+ * of the date N days ago; a custom range from the start of `from` to the end
+ * of `to`. Null when there is no filter, so, like the table, the chart shows
+ * everything. Pure.
+ */
+export function periodWindow(period: string | undefined, from?: string, to?: string, nowMs = Date.now()): Window | null {
+  if (period === '1day') return { min: nowMs - DAY_MS, max: nowMs };
+  const DAYS: Record<string, number> = { week: 7, month: 30, '2months': 60, '3months': 90, '6months': 180, year: 365 };
+  if (period && period in DAYS) return { min: startOfDay(dayKey(nowMs - DAYS[period] * DAY_MS)), max: nowMs };
+  if (period === 'custom' && from) {
+    const min = startOfDay(from);
+    if (!Number.isFinite(min)) return null;
+    const end = to ? startOfDay(to) + DAY_MS - 1 : NaN;
+    return { min, max: Number.isFinite(end) ? Math.min(end, nowMs) : nowMs };
+  }
+  return null;
+}
+
+export type Grain = 'hour' | 'day' | 'week' | 'month';
+export interface RangeSeries { unit: Grain; series: MonthBucket[] }
+
+/** The grain a span is drawn at: hours up to a day and a half, a point per
+ *  day up to two months, weeks up to seven months, months beyond. */
+export const grainFor = (spanDays: number): Grain => (spanDays <= 1.5 ? 'hour' : spanDays <= 62 ? 'day' : spanDays <= 215 ? 'week' : 'month');
+
+const SHORT: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'UTC' };
+const LONG: Intl.DateTimeFormatOptions = { ...SHORT, year: 'numeric' };
+const fmtDay = (key: string, o: Intl.DateTimeFormatOptions) => new Date(startOfDay(key)).toLocaleDateString('en-US', o);
+const fmtHour = (key: string) => new Date(startOfHourKey(key)).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: IST }).toLowerCase();
+const fmtHourDay = (key: string) => new Date(startOfHourKey(key)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: IST });
+
+/**
+ * The series for a window: every day, week or month it touches, zero-filled
+ * and labelled, filtered by campus/year. A record built before days and
+ * weeks were kept is drawn by month whatever the span. Pure.
+ */
+export function seriesForRange(t: CommunityTimeline | null, range: Window, filters: { campus?: string; year?: string } = {}, nowMs = Date.now()): RangeSeries {
+  const max = Math.min(range.max, nowMs);
+  const min = Math.min(range.min, max);
+  let unit = grainFor((max - min) / DAY_MS);
+  if (unit === 'hour' && !t?.hours) unit = 'day';
+  if ((unit === 'day' && !t?.days) || (unit === 'week' && !t?.weeks)) unit = 'month';
+
+  const keys: string[] = [];
+  if (unit === 'hour') {
+    for (let ms = startOfHourKey(hourOf(new Date(min).toISOString())); ms <= max && keys.length < HOURS_KEPT; ms += HOUR_MS) keys.push(hourKey(ms));
+  } else if (unit === 'day') {
+    for (let ms = startOfDay(dayKey(min)); ms <= max && keys.length < DAYS_KEPT; ms += DAY_MS) keys.push(dayKey(ms));
+  } else if (unit === 'week') {
+    for (let ms = startOfDay(weekOf(dayKey(min))); ms <= max && keys.length < WEEKS_KEPT; ms += 7 * DAY_MS) keys.push(dayKey(ms));
+  } else {
+    const last = monthOf(new Date(max).toISOString());
+    const d = new Date(min);
+    for (let y = d.getUTCFullYear(), m = d.getUTCMonth(); keys.length < MONTHS_KEPT; m === 11 ? ((m = 0), y++) : m++) {
+      const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+      keys.push(key);
+      if (key >= last) break;
+    }
+  }
+
+  const table = unit === 'hour' ? t?.hours : unit === 'day' ? t?.days : unit === 'week' ? t?.weeks : t?.months;
+  const endOf = (key: string) =>
+    unit === 'hour' ? startOfHourKey(key) + HOUR_MS
+    : unit === 'day' ? startOfDay(key) + DAY_MS
+    : unit === 'week' ? startOfDay(key) + 7 * DAY_MS
+    : Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)), 1);
+  const series = keys.map((key, i) => {
+    const b = bucket(key, endOf(key) > nowMs, sumBucket(table, key, filters));
+    if (unit === 'hour') {
+      // Clock times along the axis, in IST, with the date where a day starts.
+      const midnight = fmtHour(key) === '12 am';
+      b.label = i === 0 || midnight ? `${fmtHourDay(key)}, ${fmtHour(key)}` : fmtHour(key);
+      b.full = `${fmtHourDay(key)}, ${fmtHour(key)} IST`;
+    } else if (unit === 'day') {
+      // Day numbers along the axis, with the month named where it starts.
+      b.label = i === 0 || key.endsWith('-01') ? fmtDay(key, SHORT) : String(Number(key.slice(8, 10)));
+      b.full = fmtDay(key, LONG);
+    } else if (unit === 'week') {
+      b.label = fmtDay(key, SHORT);
+      b.full = `Week of ${fmtDay(key, LONG)}`;
+    }
+    return b;
+  });
+  return { unit, series };
+}
+
 /** Everything a chart with a range selector needs, computed once server-side. */
 export interface ChartRanges {
   recent: MonthBucket[];
   years: Array<{ year: number; series: MonthBucket[] }>;
+  /** The leaderboard's period filter, when one is on: the chart draws this
+   *  instead of offering the range chips, so it shows the same window as
+   *  the table beside it. */
+  period?: RangeSeries;
 }
 
-export function chartRanges(t: CommunityTimeline | null, filters: { campus?: string; year?: string } = {}, nowMs = Date.now()): ChartRanges {
+export function chartRanges(t: CommunityTimeline | null, filters: { campus?: string; year?: string } = {}, nowMs = Date.now(), window: Window | null = null): ChartRanges {
   return {
     recent: seriesFor(t, filters, 12, nowMs),
     years: yearsAvailable(t).map((year) => ({ year, series: seriesForYear(t, year, filters, nowMs) })),
+    ...(window ? { period: seriesForRange(t, window, filters, nowMs) } : {}),
   };
 }

@@ -21,6 +21,8 @@ import { getFlaggedPRIdSet } from '@/lib/flagged';
 import { PRsSection, IssuesSection } from './ContentSections';
 import { SocialsCard } from './SocialsCard';
 import { getSocials } from '@/lib/socials';
+import { readChoices } from '@/lib/org-choices';
+import { OrgChoicesCard } from './OrgChoicesCard';
 import { getBadges } from '@/lib/badges';
 import { getRecognitions, recognitionFor } from '@/lib/recognitions';
 import { KIND_LABEL } from '@/lib/recognition-types';
@@ -341,6 +343,8 @@ export default async function ContributorPage({
   // Contact links the student chose to share (lib/socials.ts). Public; the
   // owner edits them in place on this page.
   const socials = await getSocials(profile.login);
+  // The organisations this person chose on the organisations page (lib/org-choices.ts). Public, like the links.
+  const chosenOrgs = (await readChoices(profile.login)).choices?.orgs ?? [];
 
   return (
     <main className="min-h-screen bg-panel">
@@ -391,7 +395,7 @@ export default async function ContributorPage({
 
               {profile.bio && <p className="text-ink-mid text-sm mt-3 max-w-lg leading-relaxed">{profile.bio}</p>}
 
-              {/* Hall of Fame: programmes, conferences, and their own projects */}
+              {/* Wall of Fame: programmes, conferences, and their own projects */}
               {recognition && recognition.items.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-1.5 justify-center sm:justify-start">
                   {recognition.items.map((item) => {
@@ -469,6 +473,7 @@ export default async function ContributorPage({
               </div>
 
               <SocialsCard username={profile.login} initial={socials} />
+              <OrgChoicesCard orgs={chosenOrgs} />
 
               {/* Actions: Share + Refresh */}
               <div className="mt-5 flex flex-wrap items-center gap-3 justify-center sm:justify-start">

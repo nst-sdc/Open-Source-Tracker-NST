@@ -1,16 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { GsocOrg, OrgCard, UmbrellaDetail, UmbrellaParent } from '@/lib/org-explorer-types';
 import { GSOC_FIRST_YEAR, GSOC_LAST_YEAR, LFX_FIRST_YEAR, LFX_LAST_YEAR, PROGRAM_FILTERS, gsocOfficialOrgUrl, goodFirstIssuesUrl, umbrellaMembers } from '@/lib/org-explorer-types';
 import { GsocProjects } from './GsocProjects';
 import { OrgLogo, YearsLine } from './OrgCardView';
 import { languageColor, LANGUAGE_MIN_SHARE, type OrgLanguageProfile } from '@/lib/org-languages-shared';
+import type { MyOrgs } from './useMyOrgs';
+import { rankSlotRows, recentConsistency, slotStats, slotStatus, unaccounted, type OrgSlotsDetail, type SlotRow, type SlotTone } from '@/lib/gsoc-slots';
 
 /** The side panel for one organisation: what it is, its GSoC history,
  *  what it builds with, who from NST is already there, and where to start. */
-export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, onPick, onOpen }: {
+export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, onPick, onOpen, mine }: {
   card: OrgCard;
   meta?: GsocOrg;
   years: ReadonlyArray<number>;
@@ -21,23 +23,39 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
   onPick: (kind: 'tech' | 'topic' | 'category' | 'lang', value: string) => void;
   /** Open another organisation's sheet by login, when the explorer has a card for it. */
   onOpen?: (login: string) => boolean;
+  /** The signed-in person's chosen organisations, to add this one to or remove it from. */
+  mine?: MyOrgs;
 }) {
   // The organisation's current GSoC ideas list, once the projects section has read it from the official site.
   const [ideasList, setIdeasList] = useState<string | null>(null);
   // For an umbrella: its sub-organisations, fetched when the sheet opens (undefined while loading, null when missing).
   const [umbrella, setUmbrella] = useState<UmbrellaDetail | null | undefined>(undefined);
   useEffect(() => {
-    if (!c.umbrella || !c.gsocSlug) return;
+    const slug = c.umbrella?.slug ?? c.gsocSlug;
+    if (!c.umbrella || !slug) return;
     let alive = true;
-    fetch(`/api/gsoc-umbrellas?slug=${encodeURIComponent(c.gsocSlug)}`)
+    fetch(`/api/gsoc-umbrellas?slug=${encodeURIComponent(slug)}`)
       .then(async (r) => { if (alive) setUmbrella(r.ok ? ((await r.json()) as UmbrellaDetail) : null); })
       .catch(() => { if (alive) setUmbrella(null); });
     return () => { alive = false; };
   }, [c.umbrella, c.gsocSlug]);
+  // Slots per year by sub-organisation and repository, for organisations in the latest GSoC (null when there is none).
+  const [slotDetail, setSlotDetail] = useState<OrgSlotsDetail | null>(null);
+  // A login can have several GSoC records (Apache: one for 2016–21, one for 2022–26); the newest slug is the one with the slot history.
+  const slotSlugs = [...Object.entries(c.gsocSlugByYear ?? {}).sort((a, b) => Number(b[0]) - Number(a[0])).map(([, slug]) => slug), c.gsocSlug].filter((x): x is string => !!x);
+  const slotSlugKey = [...new Set(slotSlugs)].join(',');
+  useEffect(() => {
+    if (!slotSlugKey) return;
+    let alive = true;
+    fetch(`/api/gsoc-slots?slug=${encodeURIComponent(slotSlugKey)}`)
+      .then(async (r) => { if (alive) setSlotDetail(r.ok ? ((await r.json()) as OrgSlotsDetail) : null); })
+      .catch(() => { if (alive) setSlotDetail(null); });
+    return () => { alive = false; };
+  }, [slotSlugKey]);
   // No profile yet: ask the server to measure this organisation now.
   const [measuring, setMeasuring] = useState<'idle' | 'busy' | 'none' | 'failed'>('idle');
   useEffect(() => {
-    if (profile || c.site || c.umbrella) return;
+    if (profile || c.site || c.umbrella || c.mixedStack) return;
     let alive = true;
     queueMicrotask(() => { if (alive) setMeasuring('busy'); });
     fetch(`/api/org-languages?login=${encodeURIComponent(c.login)}`)
@@ -49,7 +67,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
       .catch(() => { if (alive) setMeasuring('failed'); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per organisation
-  }, [c.login, c.site, c.umbrella]);
+  }, [c.login, c.site, c.umbrella, c.mixedStack]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onKey);
@@ -68,7 +86,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={c.name}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-ink/40 backdrop-blur-[2px] cursor-default" />
-      <aside className="absolute right-0 top-0 h-full w-full sm:w-[520px] bg-ground border-l border-line shadow-2xl overflow-y-auto">
+      <aside className="absolute right-0 top-0 h-full w-full sm:w-[600px] bg-ground border-l border-line shadow-2xl overflow-y-auto">
         <div className="sticky top-0 bg-ground/95 backdrop-blur border-b border-line px-5 py-4 flex items-start gap-3 z-10">
           <OrgLogo card={c} meta={meta} size="w-14 h-14" />
           <div className="min-w-0 flex-1">
@@ -101,7 +119,12 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
             )}
           </div>
 
+          {mine && <ChoiceBar login={c.login} name={c.name} mine={mine} />}
+
           {c.description && <p className="text-ink-mid text-sm leading-relaxed">{c.description}</p>}
+
+          {/* Slots year by year, by sub-organisation or repository */}
+          {slotDetail && <SlotsSection name={c.name} detail={slotDetail} />}
 
           {/* Umbrella: where the slots actually go */}
           {c.umbrella && <UmbrellaSection card={c} detail={umbrella} onOpen={onOpen} />}
@@ -143,17 +166,17 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
           {c.lfx && <LfxHistorySection lfx={c.lfx} onPick={onPick} />}
 
           {/* Languages, as GitHub measures them */}
-          {c.umbrella && !c.site && (
+          {(c.umbrella || c.mixedStack) && !c.site && (
             <section>
               <h3 className="text-ink font-[650] text-sm mb-1">Languages in the code</h3>
-              <p className="text-xs text-ink-soft">Each member project has its own stack, so there is no single profile for an umbrella. Open a member project above to see its languages.</p>
+              <p className="text-xs text-ink-soft">Not shown: the projects are spread over sub-organisations, each with its own stack, so one profile for the whole organisation would describe none of them.{slotDetail?.subs ? ' Open a sub-organisation or a repository in the GSoC slots table to see the languages in its code.' : ''}</p>
             </section>
           )}
-          {!c.site && !c.umbrella && (
+          {!c.site && !c.umbrella && !c.mixedStack && (
             <section>
               <div className="flex items-baseline justify-between gap-2 mb-2">
                 <h3 className="text-ink font-[650] text-sm">Languages in the code</h3>
-                {profile && <span className="text-[11px] text-ink-faint tabular-nums">GitHub, {profile.repos < profile.totalRepos ? `${profile.repos} most-starred of ${profile.totalRepos}` : `all ${profile.repos}`} repositories</span>}
+                {profile?.repo && <span className="text-[11px] text-ink-faint">GitHub, {profile.repo}{profile.basis === 'gsoc' ? ', where its GSoC projects run' : ', its main repository'}</span>}
               </div>
               {profile ? (
                 <>
@@ -163,8 +186,8 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
                     ))}
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-1.5 mt-2">
-                    {profile.languages.filter(([, p]) => p >= LANGUAGE_MIN_SHARE).map(([name, pct, repos]) => (
-                      <button key={name} type="button" onClick={() => onPick('lang', name)} title={`${repos} of the sampled repositories use ${name}. Show organisations whose code has ${name}.`} className="inline-flex items-center gap-1.5 text-[11.5px] hover:underline underline-offset-2 cursor-pointer">
+                    {profile.languages.filter(([, p]) => p >= LANGUAGE_MIN_SHARE).map(([name, pct]) => (
+                      <button key={name} type="button" onClick={() => onPick('lang', name)} title={`Show organisations whose code has ${name}.`} className="inline-flex items-center gap-1.5 text-[11.5px] hover:underline underline-offset-2 cursor-pointer">
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: languageColor(name) }} aria-hidden="true" />
                         <span className="text-ink-mid">{name}</span>
                         <span className="text-ink-faint tabular-nums">{pct}%</span>
@@ -175,7 +198,7 @@ export function OrgSheet({ card: c, meta, years, profile, onMeasured, onClose, o
               ) : measuring === 'busy' || measuring === 'idle' ? (
                 <p className="text-xs text-ink-faint">Reading the repositories on GitHub…</p>
               ) : measuring === 'none' ? (
-                <p className="text-xs text-ink-faint">GitHub lists no public code for this organisation.</p>
+                <p className="text-xs text-ink-soft">Not shown: no single repository clearly holds this organisation&apos;s code, so one language profile would describe none of its projects.{slotDetail?.repos.length ? ' Open a repository in the GSoC slots table to see the languages in its code.' : ''}</p>
               ) : (
                 <p className="text-xs text-ink-faint">GitHub did not answer just now; the background refresh will fill this in.</p>
               )}
@@ -236,6 +259,222 @@ function Facet({ title, items, onPick, tone }: { title: string; items: ReadonlyA
         ))}
       </div>
     </section>
+  );
+}
+
+const TONE: Record<SlotTone, string> = {
+  steady: 'text-success-600 border-success-600/30',
+  new: 'text-warning-600 border-warning-600/30',
+  dropped: 'text-error-600 border-error-600/30',
+  gone: 'text-ink-faint border-line',
+};
+
+/**
+ * Accepted projects per year, 2020 onwards, split by sub-organisation (for an
+ * umbrella) or by repository. Ordered by how steadily a row has had slots,
+ * recent years counting more (recentConsistency), then by average slots a year.
+ */
+function SlotsSection({ name, detail }: { name: string; detail: OrgSlotsDetail }) {
+  const cal = detail.calendar;
+  const [mode, setMode] = useState<'subs' | 'repos'>('subs');
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const shown = detail.subs && mode === 'subs' ? 'subs' : 'repos';
+  const source: ReadonlyArray<SlotRow> = shown === 'subs' ? detail.subs!.rows : detail.repos;
+  const rows = rankSlotRows(source, cal);
+  const org = slotStats(detail.years, cal);
+  const rest = shown === 'subs' ? detail.subs!.unplaced : unaccounted(detail.years, detail.repos);
+  const restTotal = rest.reduce((a, n) => a + n, 0);
+  const LIMIT = 12;
+  const visible = all ? rows : rows.slice(0, LIMIT);
+  const hidden = rows.slice(visible.length);
+  const missed = cal.filter((_, i) => !detail.years[i]);
+  const cell = (n: number, i: number) => (
+    <td key={cal[i]} className={`text-right tabular-nums px-1 ${detail.years[i] ? (n ? 'text-ink' : 'text-ink-faint/60') : 'text-ink-faint/60'}`} title={detail.years[i] ? `${cal[i]}: ${n} slot${n === 1 ? '' : 's'}` : `${name} was not in GSoC in ${cal[i]}`}>
+      {detail.years[i] ? n : '–'}
+    </td>
+  );
+  return (
+    <section>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-ink font-[650] text-sm">GSoC slots, {cal[0]}–{cal[cal.length - 1]}</h3>
+        {detail.subs && (
+          <div className="inline-flex rounded-lg border border-line overflow-hidden text-[11px] font-[600]" role="group" aria-label="Split the slots by">
+            {(['subs', 'repos'] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={shown === m} onClick={() => { setMode(m); setAll(false); }}
+                className={`px-2.5 py-1 cursor-pointer transition-colors ${shown === m ? 'bg-brand-500 text-white' : 'bg-ground text-ink-mid hover:text-ink'}`}>
+                {m === 'subs' ? 'Sub-orgs' : 'Repositories'}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-ink-soft mt-1 leading-relaxed tabular-nums">
+        {org.total} accepted projects in the {org.active} year{org.active === 1 ? '' : 's'} it took part, {org.avg.toFixed(1)} a year{missed.length > 0 ? ` (not in GSoC in ${missed.join(', ')})` : ''}. The average counts only years with at least one slot, so a year sat out does not pull it down.
+      </p>
+      {rows.length === 0 ? (
+        <p className="text-[11px] text-ink-faint mt-2">None of its projects could be tied to a repository: the work was linked from blogs, gists or outside GitHub.</p>
+      ) : (
+        <div className="overflow-x-auto mt-2">
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="text-[10px] uppercase tracking-wide text-ink-faint border-b border-line">
+                <th className="text-left font-[600] py-1.5 pr-2">{shown === 'subs' ? 'Sub-org' : 'Repository'}</th>
+                {cal.map((y) => <th key={y} className="text-right font-[600] px-1 tabular-nums">{String(y).slice(2)}</th>)}
+                <th className="text-right font-[600] pl-2" title="Years with at least one slot">Yrs</th>
+                <th className="text-right font-[600] pl-2" title="Total slots ÷ years with at least one slot">Avg</th>
+                <th className="text-right font-[600] pl-2" title="How steadily it has had slots, recent years counting more: the oldest year weighs 1, the latest the most. 100 means slots in every year.">Steady</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((r) => {
+                const st = slotStatus(r.years, cal);
+                const isOpen = open === `${shown}:${r.name}`;
+                const langs = (r.languages ?? []).filter(([, p]) => p >= LANGUAGE_MIN_SHARE);
+                return (
+                  <Fragment key={r.name}>
+                    <tr className={`align-top ${isOpen ? '' : 'border-b border-line/60'}`}>
+                      <td className="py-1.5 pr-2 min-w-[150px]">
+                        <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : `${shown}:${r.name}`)} title="Show the languages in its code" className="font-[600] text-ink-mid hover:text-brand-600 text-left cursor-pointer break-all">
+                          <span className="inline-block w-3 text-ink-faint" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>{r.name}
+                        </button>
+                        {shown === 'repos' && (
+                          <a href={`https://github.com/${r.name}`} target="_blank" rel="noopener noreferrer" aria-label={`${r.name} on GitHub`} title="Open on GitHub" className="ml-1 text-ink-faint hover:text-brand-600">↗</a>
+                        )}
+                        <span className={`ml-1.5 inline-block text-[9.5px] font-[600] px-1.5 rounded-full border whitespace-nowrap ${TONE[st.tone]}`}>{st.label}</span>
+                      </td>
+                      {r.years.map(cell)}
+                      <td className="text-right tabular-nums pl-2 text-ink-soft" title={`${r.stats.total} slot${r.stats.total === 1 ? '' : 's'} in ${r.stats.active} year${r.stats.active === 1 ? '' : 's'}`}>{r.stats.active}</td>
+                      <td className="text-right tabular-nums pl-2 text-ink-soft">{r.stats.avg.toFixed(1)}</td>
+                      <td className="text-right tabular-nums pl-2 text-ink font-[650]" title={`Years with slots, weighted ${cal.map((y, i) => `${y}×${i + 1}`).join(', ')}, as a share of all the weights`}>{r.consistency}</td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="border-b border-line/60">
+                        <td colSpan={cal.length + 4} className="pb-2.5 pl-3 pr-1">
+                          {r.repo && langs.length > 0 ? (
+                            <>
+                              <div className="flex h-2 rounded-full overflow-hidden bg-panel-2" role="img" aria-label={langs.map(([n, p]) => `${n} ${p}%`).join(', ')}>
+                                {langs.map(([n, p]) => <div key={n} title={`${n} ${p}%`} style={{ width: `${p}%`, backgroundColor: languageColor(n) }} />)}
+                              </div>
+                              <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
+                                {langs.map(([n, p]) => (
+                                  <span key={n} className="inline-flex items-center gap-1.5 text-[11px] text-ink-mid">
+                                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: languageColor(n) }} aria-hidden="true" />
+                                    {n} <span className="tabular-nums text-ink-faint">{p}%</span>
+                                  </span>
+                                ))}
+                              </div>
+                              <p className="text-[10.5px] text-ink-faint mt-1">
+                                GitHub, <a href={`https://github.com/${r.repo}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-600 hover:underline underline-offset-2">{r.repo}</a>{shown === 'subs' ? ', the repository its GSoC projects ran in' : ', this repository only'}.
+                              </p>
+                            </>
+                          ) : (
+                            <p className="text-[11px] text-ink-faint">{shown === 'subs' ? 'Languages not shown: its projects do not point to one repository, so any profile would be a guess.' : 'Languages not shown: GitHub has no language data for this repository (it has moved, gone, or holds no code).'}</p>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+              {/* Every project is in some row, so each year's column adds up to the organisation's line below. */}
+              {hidden.length > 0 && (
+                <tr className="border-b border-line/60 text-ink-faint">
+                  <td className="py-1.5 pr-2">{hidden.length} more {shown === 'subs' ? 'sub-organisations' : 'repositories'}</td>
+                  {cal.map((_, i) => cell(hidden.reduce((n, r) => n + (r.years[i] ?? 0), 0), i))}
+                  <td /><td /><td />
+                </tr>
+              )}
+              {restTotal > 0 && (
+                <tr className="border-b border-line/60 text-ink-faint">
+                  <td className="py-1.5 pr-2">{shown === 'subs' ? 'Not placed' : 'No repository identified'}</td>
+                  {rest.map(cell)}
+                  <td /><td /><td />
+                </tr>
+              )}
+              <tr className="font-[650] border-t border-line-strong">
+                <td className="py-1.5 pr-2 text-ink">{name}</td>
+                {detail.years.map(cell)}
+                <td className="text-right tabular-nums pl-2">{org.active}</td>
+                <td className="text-right tabular-nums pl-2">{org.avg.toFixed(1)}</td>
+                <td className="text-right tabular-nums pl-2">{recentConsistency(detail.years)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.length > LIMIT && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 text-xs font-[600] text-brand-600 hover:underline underline-offset-2 cursor-pointer">
+          {all ? 'Show fewer' : `Show all ${rows.length} ${shown === 'subs' ? 'sub-orgs' : 'repositories'}`}
+        </button>
+      )}
+      <p className="text-[11px] text-ink-faint mt-2 leading-relaxed">
+        {shown === 'subs'
+          ? `GSoC does not record sub-organisations: each project was placed by reading its title, abstract and code link${detail.subs!.uncertain ? `, and ${detail.subs!.uncertain} placement${detail.subs!.uncertain === 1 ? ' is' : 's are'} uncertain` : ''}${restTotal ? `; ${restTotal} could not be placed` : ''}. Steadiest in recent years first: each year with a slot counts its weight (${cal[0]} weighs 1, ${cal[cal.length - 1]} weighs ${cal.length}), shown as a share of all the weights; equal ones go to the higher average.`
+          : `A project counts for the repository its contributor sent most pull requests to during GSoC${restTotal ? `; ${restTotal} of ${org.total} projects could not be tied to one` : ''}. Steadiest in recent years first: each year with a slot counts its weight (${cal[0]} weighs 1, ${cal[cal.length - 1]} weighs ${cal.length}), shown as a share of all the weights; equal ones go to the higher average.`}
+        {' '}More slots means more room, not better odds: nobody publishes how many people applied.
+      </p>
+    </section>
+  );
+}
+
+/** Remembers, across the trip to GitHub and back, which organisation a signed-out visitor wanted to add. */
+export const PENDING_CHOICE_KEY = 'org-choice-after-sign-in';
+
+/**
+ * Add this organisation to "My organisations", or take it out; at most five.
+ * Browsing never needs an account: the button is there for everyone, and a
+ * visitor who is not signed in is asked to sign in only when they press it.
+ */
+function ChoiceBar({ login, name, mine }: { login: string; name: string; mine: MyOrgs }) {
+  const [asking, setAsking] = useState(false);
+  if (mine.signedIn === null) return null;
+  const chosen = mine.has(login), full = mine.orgs.length >= mine.max, saving = mine.busy === login;
+  const signIn = () => {
+    // The sign-in returns to this page without its query, so the choice is kept here and finished on return.
+    try { window.sessionStorage.setItem(PENDING_CHOICE_KEY, login); } catch { /* private mode: they add it again after signing in */ }
+    window.location.href = `/api/auth/github?next=${encodeURIComponent('/organizations')}`;
+  };
+  if (!mine.signedIn) {
+    return (
+      <div className="rounded-xl border border-line bg-panel px-3.5 py-3">
+        {!asking ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button type="button" onClick={() => setAsking(true)} className="text-xs font-[650] px-3 py-1.5 rounded-lg border bg-brand-500 text-white border-brand-500 hover:bg-brand-600 transition-colors cursor-pointer">Add to my organisations</button>
+            <span className="text-xs text-ink-soft">Choose up to {mine.max} to focus on.</span>
+          </div>
+        ) : (
+          <div role="dialog" aria-label="Sign in to add this organisation">
+            <p className="text-sm text-ink font-[600]">Sign in to add {name} to your organisations?</p>
+            <p className="text-xs text-ink-soft mt-1">Your list is kept with your GitHub account, so we need to know who you are. You can keep exploring without signing in.</p>
+            <div className="flex flex-wrap items-center gap-2 mt-2.5">
+              <button type="button" onClick={signIn} className="text-xs font-[650] px-3 py-1.5 rounded-lg border bg-brand-500 text-white border-brand-500 hover:bg-brand-600 transition-colors cursor-pointer">Sign in with GitHub</button>
+              <button type="button" onClick={() => setAsking(false)} className="text-xs font-[600] px-3 py-1.5 rounded-lg border border-line-strong bg-ground text-ink-mid hover:text-ink transition-colors cursor-pointer">Not now</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (!mine.onRoster) {
+    return (
+      <div className="rounded-xl border border-line bg-panel px-3.5 py-3">
+        <p className="text-sm text-ink font-[600]">Choosing organisations is for students on the tracker.</p>
+        <p className="text-xs text-ink-soft mt-1">You are signed in, but your GitHub account is not on the tracker yet. <Link href="/join" className="font-[600] text-brand-600 hover:underline underline-offset-2">Join the tracker</Link> and you can add up to {mine.max}. Exploring stays open to everyone.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-xl border border-line bg-panel px-3.5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <button type="button" disabled={saving || (!chosen && full)} onClick={() => (chosen ? mine.remove(login) : mine.add(login))}
+        className={`text-xs font-[650] px-3 py-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${chosen ? 'bg-ground text-ink-mid border-line-strong hover:text-error-600' : 'bg-brand-500 text-white border-brand-500 hover:bg-brand-600'}`}>
+        {saving ? 'Saving…' : chosen ? 'Remove from my organisations' : 'Add to my organisations'}
+      </button>
+      <span className="text-xs text-ink-soft tabular-nums">
+        {chosen ? `In your list · ${mine.orgs.length} of ${mine.max} chosen` : full ? `You have chosen ${mine.max} of ${mine.max}. Remove one to add this.` : `${mine.orgs.length} of ${mine.max} chosen`}
+      </span>
+      {mine.error && <span role="alert" className="basis-full text-xs text-error-600">{mine.error}</span>}
+    </div>
   );
 }
 
@@ -380,7 +619,7 @@ function LfxHistorySection({ lfx, onPick }: { lfx: NonNullable<OrgCard['lfx']>; 
           const n = lfx.projectsByYear[String(y)] ?? 0;
           const terms = lfx.termsByYear[String(y)] ?? [];
           return (
-            <div key={y} className="flex flex-col items-center justify-end h-full" title={n ? `${y}: ${n} project${n === 1 ? '' : 's'}${terms.length ? `, term${terms.length === 1 ? '' : 's'} ${terms.join(', ')}` : ''}` : `${y}: no LFX projects`}>
+            <div key={y} className="flex flex-col items-center justify-end h-full" title={n ? `${y}: ${n} slot${n === 1 ? '' : 's'}${terms.length ? `, term${terms.length === 1 ? '' : 's'} ${terms.join(', ')}` : ''}` : `${y}: no LFX slots`}>
               <div className={`w-full rounded-sm ${n ? 'bg-violet-500' : 'bg-panel-2'}`} style={{ height: `${n ? Math.max(14, Math.round((n / max) * 100)) : 6}%` }} />
             </div>
           );
@@ -389,7 +628,7 @@ function LfxHistorySection({ lfx, onPick }: { lfx: NonNullable<OrgCard['lfx']>; 
       <div className="grid grid-cols-8 gap-1 mt-1">
         {LFX_YEARS.map((y) => <div key={y} className="text-center text-[9px] text-ink-faint tabular-nums">{String(y).slice(2)}</div>)}
       </div>
-      <p className="text-xs text-ink-soft mt-2 tabular-nums">{lfx.projects} mentorship project{lfx.projects === 1 ? '' : 's'} over {lfx.years.length} year{lfx.years.length === 1 ? '' : 's'}; up to three terms a year. History covers 2019–2023.</p>
+      <p className="text-xs text-ink-soft mt-2 tabular-nums">{lfx.projects} slot{lfx.projects === 1 ? '' : 's'} over {lfx.years.length} year{lfx.years.length === 1 ? '' : 's'}; up to three terms a year. A slot is one selected mentee, counted from the LFX Mentorship mentee directory, 2019 onwards.{lfx.unpaid ? ` ${lfx.unpaid} of them were in unpaid programmes.` : ''}</p>
       {lfx.skills.length > 0 && (
         <div className="mt-3">
           <div className="text-[11px] text-ink-soft mb-1.5">Skills the projects asked for</div>
@@ -406,6 +645,7 @@ function LfxHistorySection({ lfx, onPick }: { lfx: NonNullable<OrgCard['lfx']>; 
             <li key={`${p.year}-${p.term}-${p.name}`} className="text-xs flex items-baseline gap-2 min-w-0">
               <span className="text-ink-faint tabular-nums whitespace-nowrap">{p.year} T{p.term}</span>
               <a href={p.repo} target="_blank" rel="noopener noreferrer" className="text-ink-mid hover:text-brand-600 hover:underline underline-offset-2 truncate" title={p.name}>{p.name}</a>
+              {p.mentees ? <span className="text-ink-faint tabular-nums whitespace-nowrap">{p.mentees} slot{p.mentees === 1 ? '' : 's'}</span> : null}
             </li>
           ))}
         </ul>

@@ -101,6 +101,39 @@ function toViewer(data: unknown): Viewer | null {
   };
 }
 
+/** The account id GitHub names in a primary-rate-limit refusal:
+ *  "API rate limit exceeded for user ID 583231. ..." */
+export function rateLimitedUserId(body: unknown): number | null {
+  if (!body || typeof body !== 'object') return null;
+  const message = (body as { message?: unknown }).message;
+  if (typeof message !== 'string') return null;
+  const m = /\buser ID (\d{1,12})\b/i.exec(message);
+  return m ? Number(m[1]) : null;
+}
+
+/** Reads a profile by immutable id with the system token. Null when there is
+ *  no system token, the system token is itself out of quota, or the answer
+ *  does not describe that very id. */
+async function lookupViewerById(id: number): Promise<Viewer | null> {
+  const systemToken = process.env.GITHUB_TOKEN;
+  if (!systemToken) return null;
+  try {
+    const res = await fetch(`https://api.github.com/user/${id}`, {
+      headers: {
+        Accept: 'application/vnd.github.v3+json',
+        Authorization: `Bearer ${systemToken}`,
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    const viewer = toViewer(await res.json().catch(() => null));
+    return viewer && viewer.id === id ? viewer : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The raw session token, for server-to-server GitHub calls made *on behalf
  * of the caller*. Deliberately a separate function from getViewer(): the
@@ -204,6 +237,22 @@ export async function getViewer(request?: Request): Promise<SessionResult> {
   if (res.status === 401) {
     await kvSet<CachedSession>(key, { v: 1, invalid: true }, INVALID_CACHE_TTL_SECONDS).catch(() => {});
     return { status: 'invalid' };
+  }
+  if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {
+    // The student's own hourly quota is spent — but GitHub only charges a
+    // per-user quota *after* it has authenticated the token, and the refusal
+    // names the account id. The token is therefore valid, and the profile
+    // can be read with the system token instead, which has its own quota.
+    // Without this, a student whose quota is drained (by the shared refresh
+    // pool, or by their own tooling) could not sign in at all.
+    const id = rateLimitedUserId(await res.json().catch(() => null));
+    const viewer = id === null ? null : await lookupViewerById(id);
+    if (viewer) {
+      await kvSet<CachedSession>(key, { v: 1, viewer }, VIEWER_CACHE_TTL_SECONDS).catch(() => {});
+      return { status: 'authenticated', viewer };
+    }
+    console.warn('[session] GitHub /user rate-limited and the by-id lookup could not confirm the viewer');
+    return { status: 'unavailable' };
   }
   if (!res.ok) {
     console.warn(`[session] GitHub /user returned ${res.status}; treating as unavailable`);

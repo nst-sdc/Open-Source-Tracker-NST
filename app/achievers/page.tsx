@@ -7,7 +7,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 export const revalidate = 3600;
-export const metadata = { title: 'Hall of Fame — Opensource Tracker NST' };
+export const metadata = { title: 'Wall of Fame — Opensource Tracker NST' };
 
 function InitialsAvatar({ name, size = 56 }: { name: string; size?: number }) {
   const initials = name
@@ -50,7 +50,7 @@ function AchieverCard({
   const bio = entry.headline ?? profile?.bio;
 
   const inner = (
-    <div className="group relative bg-ground border border-line rounded-2xl p-6 hover:bg-panel hover:border-gold-100 transition-all duration-300 hover:shadow-card-hover hover:-translate-y-1 h-full">
+    <div className="relative bg-ground border border-line rounded-2xl p-6 group-hover:bg-panel group-hover:border-gold-100 transition-all duration-300 group-hover:shadow-card-hover group-hover:-translate-y-1 h-full">
       <div className="flex items-start gap-4 mb-4">
         {profile ? (
           <Image
@@ -92,20 +92,35 @@ function AchieverCard({
         </div>
       </div>
 
-      {/* Program badges */}
+      {/* Program badges. One with a URL is a link straight to the project
+          page (the GSoC project, the LFX mentee page); it sits above the
+          card's stretched link so the click goes to the project. */}
       <div className="flex flex-wrap gap-1.5">
         {entry.programs.map((prog, i) => {
           const meta = getProgramMeta(prog.name, prog.kind);
-          return (
-            <span
-              key={i}
-              className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border max-w-full ${meta.bg} ${meta.color} ${meta.border}`}
-              title={prog.org}
-            >
+          const cls = `inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border max-w-full ${meta.bg} ${meta.color} ${meta.border}`;
+          const body = (
+            <>
               <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${meta.dot}`} />
               <span className="flex-shrink-0">{prog.name}</span>
               {prog.year && <span className="opacity-60 flex-shrink-0">{prog.year}</span>}
               {prog.org && <span className="opacity-50 truncate">· {prog.org}</span>}
+            </>
+          );
+          return prog.url ? (
+            <a
+              key={i}
+              href={prog.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`relative z-10 hover:underline underline-offset-2 ${cls}`}
+              title={`${prog.org ? prog.org + ' — ' : ''}open the project page`}
+            >
+              {body}
+            </a>
+          ) : (
+            <span key={i} className={cls} title={prog.org}>
+              {body}
             </span>
           );
         })}
@@ -127,12 +142,20 @@ function AchieverCard({
     </div>
   );
 
-  return profile ? (
-    <Link href={`/achievers/${entry.github}`} className="block h-full">
+  // A stretched link covers the card so anywhere on it opens the student's
+  // page, while the badge links above stay clickable on their own. An <a>
+  // inside an <a> is not valid HTML, which is why the card is not one.
+  return (
+    <div className="group relative h-full">
       {inner}
-    </Link>
-  ) : (
-    <div className="h-full">{inner}</div>
+      {profile && (
+        <Link
+          href={`/achievers/${entry.github}`}
+          className="absolute inset-0 rounded-2xl"
+          aria-label={`View ${displayName}'s achievements`}
+        />
+      )}
+    </div>
   );
 }
 
@@ -167,7 +190,7 @@ export default async function AchieversPage() {
 
   // Each kind gets its own section; a card in a section lists only that
   // kind's badges, so one person can appear under programs and maintainers.
-  const withOnly = (keep: (p: { kind?: string }) => boolean) =>
+  const withOnly = (keep: (p: { name: string; kind?: string }) => boolean) =>
     achievers
       .map((a) => ({ ...a, entry: { ...a.entry, programs: a.entry.programs.filter(keep) } }))
       .filter((a) => a.entry.programs.length > 0);
@@ -175,6 +198,21 @@ export default async function AchieversPage() {
   const programAchievers = withOnly((p) => !isConf(p) && !isMaintainer(p));
   const conferenceAchievers = withOnly(isConf);
   const maintainerAchievers = withOnly(isMaintainer);
+
+  // Programs are split so a reader can find "the GSoC people" at a glance:
+  // GSoC first, then LFX, then everything else together.
+  const isNamed = (name: string) => (p: { name: string; kind?: string }) =>
+    !isConf(p) && !isMaintainer(p) && p.name.trim().toLowerCase() === name.toLowerCase();
+  const gsocAchievers = withOnly(isNamed('GSoC'));
+  const lfxAchievers = withOnly(isNamed('LFX'));
+  const otherProgramAchievers = withOnly(
+    (p: { name: string; kind?: string }) => !isConf(p) && !isMaintainer(p) && !isNamed('GSoC')(p) && !isNamed('LFX')(p)
+  );
+  const programSections = [
+    { key: 'gsoc', kicker: 'Google Summer of Code', title: 'GSoC', blurb: 'Students selected for Google Summer of Code, with the organisation they worked with.', kickerClass: 'text-blue-600 border-blue-200 bg-blue-500/5', list: gsocAchievers },
+    { key: 'lfx', kicker: 'Linux Foundation', title: 'LFX Mentorship', blurb: 'Students selected for an LFX Mentorship term, with the project.', kickerClass: 'text-violet-600 border-violet-200 bg-violet-500/5', list: lfxAchievers },
+    { key: 'other', kicker: 'Other programs', title: 'More Programs', blurb: 'Outreachy, Summer of Bitcoin, MLH and the rest.', kickerClass: 'text-brand-600 border-brand-100 bg-brand-0', list: otherProgramAchievers },
+  ].filter((sec) => sec.list.length > 0);
 
   const programCount = programAchievers.reduce((n, a) => n + a.entry.programs.length, 0);
   const programSet = new Set(programAchievers.flatMap((a) => a.entry.programs.map((p) => p.name)));
@@ -204,7 +242,7 @@ export default async function AchieversPage() {
             Students who cracked top open source programs
           </div>
           <h1 className="text-5xl md:text-6xl font-[650] text-ink mb-4 tracking-tight">
-            Hall of{' '}
+            Wall of{' '}
             <span className="text-gold-600">
               Fame
             </span>
@@ -238,7 +276,7 @@ export default async function AchieversPage() {
           <div className="text-center py-20">
             <h2 className="text-2xl font-[650] text-ink mb-2">Coming Soon</h2>
             <p className="text-ink-soft text-sm max-w-xs mx-auto">
-              Our Hall of Fame is being built. NST students who crack GSoC, LFX, Outreachy and more will be celebrated here.
+              Our Wall of Fame is being built. NST students who crack GSoC, LFX, Outreachy and more will be celebrated here.
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link href="/programs" className="text-xs px-4 py-2 rounded-xl bg-gold-0 border border-gold-100 text-gold-600/70 hover:text-gold-600 transition-all">
@@ -247,9 +285,24 @@ export default async function AchieversPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {programAchievers.map(({ entry, profile, student }) => (
-              <AchieverCard key={entry.github} entry={entry} profile={profile} student={student} />
+          <div className="space-y-16">
+            {programSections.map((sec) => (
+              <section key={sec.key} id={sec.key} aria-labelledby={`${sec.key}-heading`}>
+                <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
+                  <div className={`inline-block text-[10px] uppercase font-mono tracking-widest border px-2.5 py-1 rounded ${sec.kickerClass}`}>
+                    {sec.kicker}
+                  </div>
+                  <h2 id={`${sec.key}-heading`} className="text-3xl md:text-4xl font-[650] text-ink tracking-tight">
+                    {sec.title}
+                  </h2>
+                  <p className="text-ink-soft text-sm">{sec.blurb}</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {sec.list.map(({ entry, profile, student }) => (
+                    <AchieverCard key={entry.github} entry={entry} profile={profile} student={student} />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )}
