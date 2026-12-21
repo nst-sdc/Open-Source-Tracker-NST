@@ -200,7 +200,8 @@ const SOB_BY_LOGIN: ReadonlyMap<string, ProgramHistory> = new Map(SOB.orgs.map((
 
 /** LFX Mentorship history (the LFX Mentorship site's programme list; scripts/build-lfx-orgs.py) by lower-case login. */
 export const LFX_ORGS: ReadonlyArray<LfxHistory & { login: string }> = lfxOrgsJson as unknown as Array<LfxHistory & { login: string }>;
-const LFX_BY_LOGIN: ReadonlyMap<string, LfxHistory> = new Map(LFX_ORGS.map(({ login, ...h }) => [login.toLowerCase(), h]));
+// Website cards (projects outside GitHub) are keyed apart, so a GitHub account of the same name never picks them up.
+const LFX_BY_LOGIN: ReadonlyMap<string, LfxHistory> = new Map(LFX_ORGS.filter((o) => !o.site).map(({ login, ...h }) => [login.toLowerCase(), h]));
 import type { OrgCacheMap } from './org-cache';
 import type { RepoCacheMap } from './repo-cache';
 
@@ -260,7 +261,7 @@ export function programMembership(vouched: ReadonlyArray<string> = []): Map<stri
   // GSoC: every organisation of the official lists, with the years it was on them.
   for (const o of GSOC_ORGS) if (o.github) for (const y of o.years) add(o.github, 'gsoc', 'GSoC', y);
   // LFX: every organisation the LFX Mentorship site lists a programme for.
-  for (const o of LFX_ORGS) add(o.login, 'lfx', 'LFX');
+  for (const o of LFX_ORGS) if (!o.site) add(o.login, 'lfx', 'LFX');
   // Summer of Bitcoin: every organisation with a funded project on its past-year pages, besides the current list.
   for (const o of SOB.orgs) add(o.login, 'sob', 'Summer of Bitcoin');
   for (const login of vouched) add(login, 'vouched', 'NST vouched');
@@ -396,6 +397,27 @@ export function buildOrgExplorer(input: {
       gsocOrgsByYear: Object.fromEntries(o.years.map((y) => [String(y), 1])),
       site: true,
       ...(umbrellaOf(o) ? { umbrella: umbrellaOf(o) } : orgSlots(o.slug)?.subs ? { mixedStack: true } : {}),
+    });
+  }
+
+  // LFX projects kept outside GitHub (Linux kernel, ONAP, ...): listed all the same, pointing at their website.
+  for (const { login, ...o } of LFX_ORGS) {
+    if (!o.site) continue;
+    const key = `lfx:${login.toLowerCase()}`;
+    if (cards.has(key)) continue;
+    cards.set(key, {
+      login,
+      name: o.site.name,
+      avatarUrl: o.logo ?? '',
+      url: o.site.url,
+      contributors: 0,
+      mergedPRs: 0,
+      top: [],
+      people: [],
+      programs: ['lfx'],
+      tags: ['LFX'],
+      lfx: o,
+      site: true,
     });
   }
 

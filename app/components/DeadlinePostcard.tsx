@@ -24,6 +24,17 @@ const DOT: Record<DeadlineStatus, string> = { soon: 'bg-red-500 live-dot', open:
 export function DeadlinePostcard() {
   // The clock starts after mount so the server and first client render agree.
   const [now, setNow] = useState<number | null>(null);
+  // The list in code renders first; the admin-edited list replaces it once fetched.
+  const [chips, setChips] = useState<ReadonlyArray<Deadline>>(DEADLINES);
+
+  useEffect(() => {
+    let live = true;
+    fetch('/api/deadlines')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { chips?: Deadline[] } | null) => { if (live && Array.isArray(j?.chips)) setChips(j.chips); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -32,10 +43,10 @@ export function DeadlinePostcard() {
     return () => window.clearInterval(id);
   }, []);
 
-  const items = upcoming(DEADLINES, now ?? Date.parse('2026-11-24T00:00:00Z'));
+  const items = upcoming(chips, now ?? Date.parse('2026-11-24T00:00:00Z'));
 
   return (
-    <aside className="fixed top-32 right-0 z-40 flex flex-col items-end gap-2 select-none" aria-label="Upcoming programme dates">
+    <aside className="pointer-events-none fixed top-32 right-0 z-40 flex flex-col items-end gap-2 select-none" aria-label="Upcoming programme dates">
       {items.map(({ deadline, next }, i) => (
         <PostcardChip key={deadline.id} deadline={deadline} next={next} now={now} index={i} />
       ))}
@@ -51,9 +62,9 @@ function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next
   const alsoSoon = urgent && urgent !== next ? urgent : null;
 
   return (
-    <div className="group relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
+    <div className="group pointer-events-none relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
       {/* Unfolds to the left of this card under the pointer or keyboard focus; below it on narrow screens. */}
-      <div className="pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 transition duration-200 delay-200 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
+      <div className="pointer-events-auto invisible group-hover:visible group-focus-within:visible transition-[opacity,transform,visibility] opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 duration-200 delay-300 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
         {/* The padding above is part of the hover area, so the pointer can cross from the card to the popup without closing it. */}
         <div className="max-h-[calc(100vh-9rem)] overflow-y-auto bg-ground border border-line rounded-2xl shadow-2xl p-4">
           <ProgrammeStory deadline={deadline} now={now} status={status} />
@@ -62,7 +73,7 @@ function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next
 
       {/* The postcard itself: a stamp with the countdown, the programme and its next date. */}
       <Link href={deadline.more ?? deadline.url} aria-label={`${deadline.program}: ${next.label} ${formatDate(next.at)}. Open the programme page.`}
-        className="relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-hover:translate-x-0 group-focus-within:translate-x-0 hover:border-line-strong hover:shadow-2xl transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        className="pointer-events-auto relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-hover:translate-x-0 group-focus-within:translate-x-0 hover:border-line-strong hover:shadow-2xl transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
         <span className={`shrink-0 flex flex-col items-center justify-center w-[5.25rem] rounded-lg border border-dashed px-1 py-2 text-center ${STAMP[status]}`} aria-hidden="true">
           <span className="text-[15px] leading-none font-[750] tabular-nums whitespace-nowrap">{remaining(next)}</span>
           <span className="text-[10px] leading-none mt-1.5 uppercase tracking-wider opacity-80 truncate max-w-full">{deadline.stamp ?? 'left'}</span>
@@ -87,8 +98,8 @@ function BookingChip({ now, index }: { now: number | null; index: number }) {
   const tone = w?.live ? 'border-success-600/50 bg-success-600/10 text-success-600' : 'border-brand-500/50 bg-brand-500/8 text-brand-600';
 
   return (
-    <div className="group relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
-      <div className="pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 transition duration-200 delay-200 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
+    <div className="group pointer-events-none relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
+      <div className="pointer-events-auto invisible group-hover:visible group-focus-within:visible transition-[opacity,transform,visibility] opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 duration-200 delay-300 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
         <div className="bg-ground border border-line rounded-2xl shadow-2xl p-4 space-y-3">
           <h2 className="text-ink font-[700] text-[15px] leading-tight">Book a 1:1 with Sai</h2>
           <p className="text-xs text-ink-mid leading-relaxed">
@@ -103,7 +114,7 @@ function BookingChip({ now, index }: { now: number | null; index: number }) {
       </div>
 
       <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" aria-label="Book a 30-minute 1:1 with Sai, weekdays 3 to 6 PM IST. Opens Google Calendar."
-        className="relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-hover:translate-x-0 group-focus-within:translate-x-0 hover:border-line-strong hover:shadow-2xl transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        className="pointer-events-auto relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-hover:translate-x-0 group-focus-within:translate-x-0 hover:border-line-strong hover:shadow-2xl transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
         <span className={`shrink-0 flex flex-col items-center justify-center w-[5.25rem] rounded-lg border border-dashed px-1 py-2 text-center ${tone}`} aria-hidden="true">
           <span className="text-[15px] leading-none font-[750] whitespace-nowrap">1:1</span>
           <span className="text-[10px] leading-none mt-1.5 uppercase tracking-wider opacity-80 truncate max-w-full">{when}</span>

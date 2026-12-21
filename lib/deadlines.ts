@@ -96,16 +96,21 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     milestones: [
       { label: 'applications opened', at: '2026-12-04', window: 'open' },
       { label: 'applications close', at: '2026-12-17', window: 'close' },
-      { label: 'term starts', at: '2027-01-01' },
-      { label: 'term ends', at: '2027-04-30' },
+      { label: 'application review', at: '2027-01-07', info: true, note: '18 Dec to 7 Jan' },
+      { label: 'accept and decline emails', at: '2027-01-08' },
+      { label: 'onboarding on LFX', at: '2027-01-18', info: true, note: '8 to 18 Jan' },
+      { label: 'mentorship starts', at: '2027-01-18' },
+      { label: 'first evaluation due', at: '2027-02-26', info: true },
+      { label: 'mentorship ends', at: '2027-04-09' },
+      { label: 'final evaluation due', at: '2027-04-16', info: true },
     ],
-    about: 'Open now on LFX: the Open Source Security Foundation’s winter mentorships. Each pairs a mentee with an OpenSSF maintainer on a supply-chain or security project for four months.',
+    about: 'The Open Source Security Foundation’s winter–spring mentorships on LFX. Each pairs a mentee with an OpenSSF maintainer on a supply-chain or security project for 12 weeks, with final presentations to the community in late April.',
     facts: [
       '9 mentorships are open: BEAR, Darnit, gittuf, Minder, Zarf, Gemara, Privateer, BOMHort and OSS-CRS.',
       'Apply to each mentorship you want on its LFX page; each asks for a cover letter, and some set a task.',
       'Python, Go and supply-chain security (SBOMs, provenance, policy) are the common skills.',
     ],
-    source: 'Dates from the LFX Mentorship listings, checked 13 December 2026.',
+    source: 'OpenSSF’s announcement, Winter–Spring 2027 timeline (updated 10 December 2026). The LFX listings still show an older 1 Jan to 30 Apr term.',
     url: 'https://mentorship.lfx.linuxfoundation.org/',
     more: '/organizations?program=lfx',
   },
@@ -204,14 +209,102 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     milestones: [
       { label: 'December 2026 interns announced', at: '2026-11-30' },
       { label: 'December 2026 internship starts', at: '2026-12-07' },
-      { label: 'May 2027 applications expected to open', at: '2027-02-06', estimated: true },
-      { label: 'May 2027 applications expected to close', at: '2027-02-13', estimated: true },
+      { label: 'May 2027 applications expected to open', at: '2027-02-06', estimated: true, window: 'open' },
+      { label: 'May 2027 applications expected to close', at: '2027-02-13', estimated: true, window: 'close' },
     ],
     about: 'Paid, remote three-month internships in open source for people underrepresented in tech, with two rounds a year and a contribution period before selection.',
     facts: ['The December 2026 round is closed; it runs 7 December 2026 to 8 March 2027.', 'In 2026 the May-round initial application window was 6 to 13 February, one week only.', 'Stipend US$7,000 for the internship.'],
     source: 'December round dates published by Outreachy; May 2027 window estimated from 2026.',
     url: 'https://www.outreachy.org/apply/',
     more: '/organizations?program=outreachy',
+  },
+  {
+    id: 'esoc-2027',
+    program: 'European Summer of Code 2027',
+    short: 'ESoC',
+    kind: 'expected',
+    hidden: true,
+    milestones: [
+      { label: 'information event expected', at: '2027-01-30', estimated: true, info: true },
+      { label: 'batch 1 applications expected to open', at: '2027-02-18T18:00:00Z', estimated: true, window: 'open' },
+      { label: 'batch 1 applications expected to close', at: '2027-03-19T18:00:00Z', estimated: true, window: 'close' },
+      { label: 'batch 2 applications expected to open', at: '2027-04-01T18:00:00Z', estimated: true, window: 'open' },
+      { label: 'batch 1 projects expected to start', at: '2027-04-15', estimated: true },
+      { label: 'batch 2 applications expected to close', at: '2027-04-30T18:00:00Z', estimated: true, window: 'close' },
+      { label: 'batch 2 projects expected to start', at: '2027-05-25', estimated: true },
+    ],
+    about: 'Funds stipends for people new to open source to work on open source and applied AI projects across Europe, run by hubs in France (probabl), Germany (German Center for Open Source AI) and Italy (Fondazione Bruno Kessler).',
+    facts: [
+      'In 2026 there were two batches: applications 18 February to 19 March and 1 to 30 April (18:00 UTC), with projects starting 15 April and 25 May.',
+      'Register on the ESoC form and also complete each project’s own steps (some ask for a pull request) by the deadline.',
+      'No limit on how many projects you apply to; ESoC suggests focusing on three at most. Results within six weeks of the deadline.',
+    ],
+    source: 'ESoC’s 2026 timeline (esoc.dev and its GitHub applicant guide); 2027 dates are not announced, so these are estimates.',
+    url: 'https://esoc.dev',
+    more: '/organizations?program=esoc',
+  },
+  {
+    id: 'sob-2027',
+    program: 'Summer of Bitcoin 2027',
+    short: 'SoB',
+    kind: 'expected',
+    hidden: true,
+    milestones: [
+      { label: 'applications expected to open', at: '2027-02-01', estimated: true, window: 'open' },
+      { label: 'applications expected to close', at: '2027-02-15', estimated: true, window: 'close' },
+      { label: 'project proposals expected due', at: '2027-04-20', estimated: true },
+      { label: 'internship expected to start', at: '2027-06-01', estimated: true },
+      { label: 'internship expected to end', at: '2027-08-31', estimated: true },
+    ],
+    about: 'A paid summer internship that brings university students into Bitcoin and Lightning open source: Bitcoin Core, LDK, rust-bitcoin and related tools, plus a design track.',
+    facts: [
+      'In 2026 applications ran 1 to 15 February and project proposals were due 20 April.',
+      'Selected students first go through a bootcamp and a proposal stage before the 12-week internship.',
+      'Stipend paid in bitcoin, set by location.',
+    ],
+    source: 'Summer of Bitcoin’s 2026 timeline; 2027 dates are not announced, so these are estimates.',
+    url: 'https://www.summerofbitcoin.org',
+  },
+  {
+    id: 'lfdt-2027',
+    program: 'LF Decentralized Trust Mentorship 2027',
+    short: 'LFDT',
+    kind: 'expected',
+    hidden: true,
+    milestones: [
+      { label: 'mentee applications expected to open', at: '2027-03-31', estimated: true, window: 'open' },
+      { label: 'mentee applications expected to close', at: '2027-05-08', estimated: true, window: 'close' },
+      { label: 'mentorship expected to start', at: '2027-06-15', estimated: true },
+      { label: 'mentorship expected to end', at: '2027-11-30', estimated: true },
+    ],
+    about: 'The former Hyperledger mentorship: part-time projects on Besu, Fabric, Indy, Web3j and the other LF Decentralized Trust codebases, applied for through LFX.',
+    facts: [
+      'In 2026 mentee applications ran 31 March to 8 May; the work ran 15 June to 30 November at about 12–15 hours a week.',
+      'Apply on LFX Mentorship to up to three projects.',
+      'You must not have done another Linux Foundation mentorship (such as a CNCF or RISC-V one) before.',
+    ],
+    source: 'LF Decentralized Trust’s 2026 cycle; 2027 dates are not announced, so these are estimates.',
+    url: 'https://lf-decentralized-trust-mentorships.github.io/mentorship-program/main/',
+  },
+  {
+    id: 'ospp-2027',
+    program: 'Open Source Promotion Plan 2027',
+    short: 'OSPP',
+    kind: 'expected',
+    hidden: true,
+    milestones: [
+      { label: 'student registration expected to open', at: '2027-04-29', estimated: true, window: 'open' },
+      { label: 'project applications expected to close', at: '2027-06-16', estimated: true, window: 'close' },
+      { label: 'coding expected to start', at: '2027-07-01', estimated: true },
+      { label: 'coding expected to end', at: '2027-09-30', estimated: true },
+    ],
+    about: 'A summer programme run by the Institute of Software, Chinese Academy of Sciences: students worldwide take on funded projects from open source communities in China and beyond.',
+    facts: [
+      'In 2026 registration ran 29 April to 4 June, with project applications until 16 June; coding ran 1 July to 30 September.',
+      'Open to students worldwide aged 18 or over; projects are listed in English and Chinese.',
+    ],
+    source: 'OSPP’s 2026 timeline; 2027 dates are not announced, so these are estimates.',
+    url: 'https://summer-ospp.ac.cn',
   },
 ];
 
@@ -306,4 +399,78 @@ export function upcoming(list: ReadonlyArray<Deadline>, now: number): Array<{ de
     .map((deadline) => ({ deadline, next: nextMilestone(deadline, now) }))
     .filter((x): x is { deadline: Deadline; next: Milestone } => x.next !== null)
     .sort((a, b) => milestoneTime(a.next.at) - milestoneTime(b.next.at));
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/;
+const ID = /^[a-z0-9][a-z0-9-]{1,62}$/;
+const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null);
+const optStr = (v: unknown, max: number): string | undefined | false => {
+  if (v === undefined || v === null || v === '') return undefined;
+  return typeof v === 'string' && v.trim().length <= max ? (v.trim() || undefined) : false;
+};
+const isLink = (v: string) => v.startsWith('/') || /^https:\/\/[^\s]+$/.test(v);
+
+/** A chip from the admin editor, checked before it is stored: every field the
+ *  postcard reads is present and sane, dates are real UTC dates, links are
+ *  https or same-site. Anything unknown is dropped. */
+export function validateDeadline(input: unknown): { ok: true; deadline: Deadline } | { ok: false; error: string } {
+  if (!input || typeof input !== 'object') return { ok: false, error: 'Expected a chip.' };
+  const o = input as Record<string, unknown>;
+  const id = typeof o.id === 'string' ? o.id.trim() : '';
+  if (!ID.test(id)) return { ok: false, error: 'The id must be 2–63 lowercase letters, digits or dashes, e.g. lfx-openssf-winter-2027.' };
+  const program = str(o.program, 120);
+  if (!program) return { ok: false, error: 'Give the programme name (up to 120 characters).' };
+  const short = str(o.short, 24);
+  if (!short) return { ok: false, error: 'Give the chip title (up to 24 characters), e.g. LFX.' };
+  const stamp = optStr(o.stamp, 16);
+  if (stamp === false) return { ok: false, error: 'The stamp is at most 16 characters.' };
+  if (o.kind !== 'published' && o.kind !== 'expected') return { ok: false, error: 'Kind must be published or expected.' };
+  const about = str(o.about, 1000);
+  if (!about) return { ok: false, error: 'Write the description shown on hover.' };
+  const source = str(o.source, 400);
+  if (!source) return { ok: false, error: 'Say where the dates come from.' };
+  const url = str(o.url, 500);
+  if (!url || !/^https:\/\//.test(url)) return { ok: false, error: 'The official link must start with https://.' };
+  const more = optStr(o.more, 300);
+  if (more === false || (more && !isLink(more))) return { ok: false, error: 'The tracker link must start with / or https://.' };
+  const facts = Array.isArray(o.facts) ? o.facts.map((f) => (typeof f === 'string' ? f.trim() : '')).filter(Boolean) : [];
+  if (facts.length > 12 || facts.some((f) => f.length > 400)) return { ok: false, error: 'At most 12 facts, each up to 400 characters.' };
+  if (!Array.isArray(o.milestones) || o.milestones.length === 0) return { ok: false, error: 'Add at least one date.' };
+  if (o.milestones.length > 30) return { ok: false, error: 'At most 30 dates per chip.' };
+
+  const milestones: Milestone[] = [];
+  for (const [i, raw] of o.milestones.entries()) {
+    const m = (raw ?? {}) as Record<string, unknown>;
+    const n = `Date ${i + 1}`;
+    const label = str(m.label, 80);
+    if (!label) return { ok: false, error: `${n}: give it a label, e.g. "applications close".` };
+    const at = typeof m.at === 'string' ? m.at.trim() : '';
+    if (!(ISO_DATE.test(at) || ISO_DATE_TIME.test(at)) || Number.isNaN(Date.parse(ISO_DATE.test(at) ? `${at}T00:00:00Z` : at))) {
+      return { ok: false, error: `${n} (${label}): use YYYY-MM-DD, or YYYY-MM-DDTHH:MMZ for a time in UTC.` };
+    }
+    if (ISO_DATE.test(at) && new Date(`${at}T00:00:00Z`).toISOString().slice(0, 10) !== at) return { ok: false, error: `${n} (${label}): ${at} is not a real date.` };
+    const note = optStr(m.note, 120);
+    if (note === false) return { ok: false, error: `${n}: the note is at most 120 characters.` };
+    const link = optStr(m.url, 500);
+    if (link === false || (link && !isLink(link))) return { ok: false, error: `${n}: the link must start with https:// or /.` };
+    if (m.window !== undefined && m.window !== null && m.window !== '' && m.window !== 'open' && m.window !== 'close') return { ok: false, error: `${n}: window must be open, close or empty.` };
+    milestones.push({
+      label, at,
+      ...(m.estimated === true ? { estimated: true } : {}),
+      ...(link ? { url: link } : {}),
+      ...(note ? { note } : {}),
+      ...(m.info === true ? { info: true } : {}),
+      ...(m.window === 'open' || m.window === 'close' ? { window: m.window } : {}),
+    });
+  }
+  milestones.sort((a, b) => milestoneTime(a.at) - milestoneTime(b.at));
+
+  return {
+    ok: true,
+    deadline: {
+      id, program, short, ...(stamp ? { stamp } : {}), kind: o.kind, milestones, about, facts, source, url,
+      ...(more ? { more } : {}), ...(o.hidden === true ? { hidden: true } : {}),
+    },
+  };
 }

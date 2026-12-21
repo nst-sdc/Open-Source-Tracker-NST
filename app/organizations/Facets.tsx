@@ -7,6 +7,8 @@ import { LANGUAGE_QUICK_PICKS, languageColor } from '@/lib/org-languages-shared'
 
 /** The filter column: one language picker, GSoC years, categories, frameworks
  *  and topics, each with how many organisations it keeps. */
+const TERM_MONTHS: Record<number, string> = { 1: 'Mar–May', 2: 'Jun–Aug', 3: 'Sep–Nov' };
+
 export function FacetPanel({ facets, filters, loading, measured, program, onToggle, onClear }: {
   facets: Facets;
   filters: ExplorerFilters;
@@ -14,7 +16,7 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
   /** Organisations with a GitHub language profile so far. */
   measured: number;
   program: ProgramKey | 'all';
-  onToggle: (kind: 'years' | 'categories' | 'techs' | 'topics' | 'langs', value: string | number) => void;
+  onToggle: (kind: 'years' | 'terms' | 'categories' | 'techs' | 'topics' | 'langs', value: string | number) => void;
   onClear: () => void;
 }) {
   const active = filters.years.length + filters.categories.length + filters.techs.length + filters.topics.length + filters.langs.length;
@@ -48,9 +50,26 @@ export function FacetPanel({ facets, filters, loading, measured, program, onTogg
       </section>
       )}
 
-      {program === 'gsoc' && <CheckList title="Category" items={facets.categories} selected={filters.categories} onToggle={(v) => onToggle('categories', v)} initial={14} />}
+      {program === 'lfx' && facets.terms.length > 0 && (
+      <section>
+        <h3 className="text-[11px] uppercase tracking-wider text-ink-soft font-[650] mb-2">LFX term</h3>
+        <div className="grid grid-cols-3 gap-1.5">
+          {facets.terms.map((t) => {
+            const on = filters.terms.includes(t.value);
+            return (
+              <button key={t.value} type="button" onClick={() => onToggle('terms', t.value)} aria-pressed={on} title={`${t.count} organisations have had a slot in Term ${t.value} (${TERM_MONTHS[t.value]}); combine with a year to see one term`}
+                className={`py-1.5 rounded-lg border transition-colors cursor-pointer flex flex-col items-center leading-tight ${on ? 'bg-brand-500 text-white border-brand-500' : 'bg-ground text-ink-mid border-line hover:border-line-strong hover:text-ink'}`}>
+                <span className="text-xs font-[650]">Term {t.value}</span>
+                <span className={`text-[10px] ${on ? 'text-white/80' : 'text-ink-faint'}`}>{TERM_MONTHS[t.value]}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-ink-faint mt-1.5">Organisations change from term to term; pick one to see who took mentees then.</p>
+      </section>
+      )}
+
       <CheckList title={program === 'lfx' ? 'Skills the LFX projects asked for' : 'Frameworks and tools'} items={tools} selected={filters.techs} onToggle={(v) => onToggle('techs', v)} initial={12} searchable loading={loading} />
-      {program === 'gsoc' && <CheckList title="Topic" items={facets.topics} selected={filters.topics} onToggle={(v) => onToggle('topics', v)} initial={12} searchable loading={loading} />}
     </div>
   );
 }
@@ -106,12 +125,11 @@ function CheckList({ title, items, selected, onToggle, initial, searchable, load
   searchable?: boolean;
   loading?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();
   // Selected values stay visible even when the counts no longer list them.
   const pool = query ? items.filter((i) => i.value.toLowerCase().includes(query)) : items;
-  const shown = open || query ? pool : pool.slice(0, initial);
+  const shown = query ? pool : pool.slice(0, initial);
   const hidden = pool.length - shown.length;
   const missing = selected.filter((s) => !shown.some((i) => i.value === s)).map((value) => ({ value, count: 0 }));
   if (items.length === 0 && selected.length === 0) {
@@ -137,11 +155,8 @@ function CheckList({ title, items, selected, onToggle, initial, searchable, load
           );
         })}
       </ul>
-      {hidden > 0 && !query && (
-        <button type="button" onClick={() => setOpen(true)} className="text-xs text-brand-600 hover:underline underline-offset-2 mt-1 px-1.5 cursor-pointer">Show {hidden} more</button>
-      )}
-      {open && !query && pool.length > initial && (
-        <button type="button" onClick={() => setOpen(false)} className="text-xs text-ink-soft hover:underline underline-offset-2 mt-1 px-1.5 cursor-pointer">Show less</button>
+      {hidden > 0 && !query && searchable && (
+        <p className="text-[11px] text-ink-faint mt-1 px-1.5">The {initial} most common. Type above to find any other.</p>
       )}
     </section>
   );
