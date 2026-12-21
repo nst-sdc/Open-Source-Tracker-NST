@@ -14,6 +14,7 @@ import { nextNavSession, type NavSession } from '@/lib/nav-session';
 const LINKS = [
   { href: '/contributors', label: 'Contributors' },
   { href: '/repo-activity', label: 'Repo Activity'},
+  { href: '/board',        label: 'Issue Board'  },
   { href: '/programs',     label: 'Programs'     },
   { href: '/organizations', label: 'Orgs'        },
   { href: '/achievers',    label: 'Wall of Fame' },
