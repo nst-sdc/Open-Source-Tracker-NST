@@ -7,7 +7,7 @@ import { getStudentsKV } from '@/lib/kv-students';
 import { readCommunityTimeline, seriesFor } from '@/lib/community-timeline';
 import { CommunityChart } from './components/CommunityChart';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300; // ISR: rebuild every 5 min; KV data refreshes every 15 min
 
 function CrownIcon({ className }: { className?: string }) {
   return (
@@ -53,9 +53,9 @@ function RankChip({ rank }: { rank: number }) {
 }
 
 export default async function Home() {
-  const events = await getEventsKV();
-  const achievers = await getAchieversKV();
-  const [cache, weeklyCache, students, timeline] = await Promise.all([
+  const [events, achievers, cache, weeklyCache, students, timeline] = await Promise.all([
+    getEventsKV(),
+    getAchieversKV(),
     readSummaryCache(),
     readSummaryCache("week"),
     getStudentsKV(),
@@ -451,7 +451,7 @@ export default async function Home() {
       <div className="border-t border-line mt-4">
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-7 flex flex-wrap items-center justify-between gap-3">
           <p className="text-[12.5px] text-ink-soft">
-            Opensource Tracker · Newton School of Technology · refreshes every 15 minutes
+            Opensource Tracker · Newton School of Technology · data refreshes every 15 minutes
           </p>
           <div className="flex items-center gap-5 text-[13px] font-[500]">
             <a href="https://github.com/nst-sdc/Open-Source-Tracker-NST" target="_blank" rel="noopener noreferrer" className="text-ink-soft hover:text-ink transition-colors">GitHub</a>

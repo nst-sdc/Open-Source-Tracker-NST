@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { getDonts } from '@/lib/kv-closed-prs';
 
-// The maintainers' quotes come from the store and change when an admin curates them.
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export const metadata = {
   title: 'Get Started — Opensource Tracker NST',
