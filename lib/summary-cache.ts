@@ -9,6 +9,17 @@ export interface SummaryCache {
   summaries: StudentSummary[];
 }
 
+/** Lightweight aggregate stored alongside the full caches.
+ *  The homepage reads only this key instead of the 3.3MB summary_cache:all
+ *  and the 3.3MB summary_cache:week — avoiding 6-10 s cold-start latency. */
+export interface HomepageStats {
+  cachedAt: string;
+  totalPRs: number;
+  totalMerged: number;
+  activeContributors: number;
+  topWeekly: StudentSummary[]; // top 5 by scoreMergedPRs from the week cache
+}
+
 function getCacheKey(period = 'all'): string {
   return `summary_cache:${period || 'all'}`;
 }
@@ -98,6 +109,50 @@ export async function writeSummaryCache(
   // array belongs to the caller and the refresh routes keep mutating theirs.
   // The next read re-fetches once and caches a parsed copy nobody else holds.
   memory.delete(getCacheKey(period));
+
+  // Keep the homepage aggregate fresh. Fire-and-forget: a failed update here
+  // just means the next homepage visit uses the previous stats for a minute.
+  if (period === 'all' || period === 'week') {
+    updateHomepageStats(summaries, period).catch(() => {});
+  }
+}
+
+async function updateHomepageStats(summaries: StudentSummary[], period: string): Promise<void> {
+  const companion = period === 'all'
+    ? await readSummaryCache('week')
+    : await readSummaryCache('all');
+  if (!companion) return;
+  const [allS, weekS] = period === 'all' ? [summaries, companion.summaries] : [companion.summaries, summaries];
+  await writeHomepageStats(allS, weekS);
+}
+
+const HOMEPAGE_KEY = 'homepage_stats';
+const homepageMemory = { value: null as HomepageStats | null, expiresAt: 0 };
+
+export async function readHomepageStats(): Promise<HomepageStats | null> {
+  if (homepageMemory.value && Date.now() < homepageMemory.expiresAt) {
+    return homepageMemory.value;
+  }
+  const value = await kvGet<HomepageStats>(HOMEPAGE_KEY);
+  if (value) homepageMemory.value = value, homepageMemory.expiresAt = Date.now() + MEMORY_TTL_MS;
+  return value;
+}
+
+/** Called by writeSummaryCache whenever 'all' or 'week' is updated. */
+export async function writeHomepageStats(
+  allSummaries: StudentSummary[],
+  weekSummaries: StudentSummary[],
+): Promise<void> {
+  const stats: HomepageStats = {
+    cachedAt: new Date().toISOString(),
+    totalPRs: allSummaries.reduce((s, c) => s + c.totalPRs, 0),
+    totalMerged: allSummaries.reduce((s, c) => s + c.mergedPRs, 0),
+    activeContributors: allSummaries.filter((s) => s.totalPRs > 0 || (s.issuesCount ?? 0) > 0).length,
+    topWeekly: weekSummaries.slice(0, 5),
+  };
+  await kvSet(HOMEPAGE_KEY, stats);
+  homepageMemory.value = stats;
+  homepageMemory.expiresAt = Date.now() + MEMORY_TTL_MS;
 }
 
 /** Returns true if the cache is younger than the cooldown window */

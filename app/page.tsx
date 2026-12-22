@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getAchieversKV } from '@/lib/kv-achievers';
 import { getEventsKV } from '@/lib/kv-events';
 import { UpcomingEvents } from './components/UpcomingEvents';
-import { readSummaryCache } from '@/lib/summary-cache';
+import { readHomepageStats } from '@/lib/summary-cache';
 import { getStudentsKV } from '@/lib/kv-students';
 import { readCommunityTimeline, seriesFor } from '@/lib/community-timeline';
 import { CommunityChart } from './components/CommunityChart';
@@ -53,11 +53,10 @@ function RankChip({ rank }: { rank: number }) {
 }
 
 export default async function Home() {
-  const [events, achievers, cache, weeklyCache, students, timeline] = await Promise.all([
+  const [events, achievers, stats, students, timeline] = await Promise.all([
     getEventsKV(),
     getAchieversKV(),
-    readSummaryCache(),
-    readSummaryCache("week"),
+    readHomepageStats(),
     getStudentsKV(),
     readCommunityTimeline(),
   ]);
@@ -67,16 +66,12 @@ export default async function Home() {
   const gsocCount = achievers.filter((a) => a.programs.some((p) => p.name === 'GSoC')).length;
   const totalSelections = achievers.reduce((n, a) => n + a.programs.length, 0);
 
-  // Stats from summary cache
-  // Roster size, not summary count: the roster is the one source of truth
-  // for who is tracked, and it does not shrink when a profile fetch fails.
+  // Stats from the compact homepage aggregate (<5KB vs 3.3MB per full cache)
   const totalStudents = students.length;
-  const activeContributorsCount = cache?.summaries.filter((s) => s.totalPRs > 0 || (s.issuesCount ?? 0) > 0).length ?? 0;
-  const totalMerged = cache?.summaries.reduce((s, c) => s + c.mergedPRs, 0) ?? 0;
-  const totalPRs = cache?.summaries.reduce((s, c) => s + c.totalPRs, 0) ?? 0;
-
-  // Top contributors in this week(top 5 from cache for the leaderboard preview card)
-  const topContributors = weeklyCache?.summaries.slice(0, 5) ?? [];
+  const activeContributorsCount = stats?.activeContributors ?? 0;
+  const totalMerged = stats?.totalMerged ?? 0;
+  const totalPRs = stats?.totalPRs ?? 0;
+  const topContributors = stats?.topWeekly ?? [];
   return (
     <main className="min-h-screen bg-ground">
       {/* Announcement banner */}

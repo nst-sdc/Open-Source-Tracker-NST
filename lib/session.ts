@@ -90,8 +90,10 @@ export function lastKnownKey(token: string): string {
 
 /** Records a fresh identity: briefly as the trusted cache, and for the cookie's lifetime as the fallback. */
 async function rememberViewer(token: string, viewer: Viewer): Promise<void> {
-  await kvSet<CachedSession>(viewerCacheKey(token), { v: 1, viewer }, VIEWER_CACHE_TTL_SECONDS).catch(() => {});
-  await kvSet<CachedSession>(lastKnownKey(token), { v: 1, viewer }, LAST_KNOWN_TTL_SECONDS).catch(() => {});
+  await Promise.all([
+    kvSet<CachedSession>(viewerCacheKey(token), { v: 1, viewer }, VIEWER_CACHE_TTL_SECONDS).catch(() => {}),
+    kvSet<CachedSession>(lastKnownKey(token), { v: 1, viewer }, LAST_KNOWN_TTL_SECONDS).catch(() => {}),
+  ]);
 }
 
 /**
