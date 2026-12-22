@@ -50,21 +50,25 @@ export interface Deadline {
 
 export const DEADLINES: ReadonlyArray<Deadline> = [
   {
-    id: 'mlh-spring-2027',
-    program: 'MLH Fellowship, Spring 2027',
-    short: 'MLH Fellowship',
-    kind: 'published',
-    hidden: true,
+    id: 'lkmp-spring-2027',
+    program: 'Linux Kernel Mentorship Program, Spring 2027',
+    short: 'LKMP',
+    kind: 'expected',
     milestones: [
-      { label: 'applications close', at: '2027-01-04' },
-      { label: 'batch starts', at: '2027-01-25' },
-      { label: 'batch ends', at: '2027-04-16' },
+      { label: 'applications open', at: '2027-01-15', note: '~mid-Jan, estimated from 2026' },
+      { label: 'applications close', at: '2027-02-15', note: '~mid-Feb, estimated' },
+      { label: 'mentorship begins', at: '2027-03-01', note: '~1 Mar, estimated' },
+      { label: 'mentorship ends', at: '2027-05-31', note: '~end May, estimated' },
     ],
-    about: 'A 12-week remote programme where fellows work in small pods on open source projects with a mentor, part time, alongside studies.',
-    facts: ['Runs 25 January to 16 April 2027.', 'Monday, Wednesday and Friday, about 20 hours a week.', 'Only the Software Engineering track is listed for Spring 2027.'],
-    source: 'Dates quoted from MLH’s application form by a third-party site. Confirm on fellowship.mlh.io before planning around them.',
-    url: 'https://fellowship.mlh.io/',
-    more: '/programs',
+    about: "The Linux Foundation's Linux Kernel Mentorship Program places mentees with kernel developers to work on subsystems: networking, storage, security, drivers and more.",
+    facts: [
+      'Three cohorts a year: Spring, Summer, Fall.',
+      'Stipend US$3,000 -- $6,600, tiered by country.',
+      'Applications go through LFX Mentorship.',
+    ],
+    source: 'Estimated from the 2026 Spring cohort on LFX. Exact dates are published on mentorship.linuxfoundation.org.',
+    url: 'https://mentorship.linuxfoundation.org/',
+    more: '/programs#lkmp',
   },
   {
     id: 'nst-workshop-2026',
@@ -104,13 +108,13 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       { label: 'mentorship ends', at: '2027-04-09' },
       { label: 'final evaluation due', at: '2027-04-16', info: true },
     ],
-    about: 'The Open Source Security Foundation’s winter–spring mentorships on LFX. Each pairs a mentee with an OpenSSF maintainer on a supply-chain or security project for 12 weeks, with final presentations to the community in late April.',
+    about: "The Open Source Security Foundation's winter--spring mentorships on LFX. Each pairs a mentee with an OpenSSF maintainer on a supply-chain or security project for 12 weeks, with final presentations to the community in late April.",
     facts: [
       '9 mentorships are open: BEAR, Darnit, gittuf, Minder, Zarf, Gemara, Privateer, BOMHort and OSS-CRS.',
       'Apply to each mentorship you want on its LFX page; each asks for a cover letter, and some set a task.',
       'Python, Go and supply-chain security (SBOMs, provenance, policy) are the common skills.',
     ],
-    source: 'OpenSSF’s announcement, Winter–Spring 2027 timeline (updated 10 December 2026). The LFX listings still show an older 1 Jan to 30 Apr term.',
+    source: "OpenSSF's announcement, Winter--Spring 2027 timeline (updated 10 December 2026). The LFX listings still show an older 1 Jan to 30 Apr term.",
     url: 'https://mentorship.lfx.linuxfoundation.org/',
     more: '/organizations?program=lfx',
   },
@@ -130,13 +134,13 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       { label: 'decline emails sent', at: '2027-03-16', info: true },
       { label: 'spring term ends', at: '2027-05-31' },
     ],
-    about: 'RISC-V International’s mentorships on LFX: compilers, simulators, Linux and Android ports, and spec tooling for the open RISC-V instruction set.',
+    about: "RISC-V International's mentorships on LFX: compilers, simulators, Linux and Android ports, and spec tooling for the open RISC-V instruction set.",
     facts: [
       'The selected Spring 2027 mentorships go up on LFX on 7 January; apply from 8 January to 7 February (anywhere on Earth).',
       'The first selected mentee on each project gets a stipend from the sponsor; extra mentees may join for experience without one.',
       'Questions go to #risc-v-mentorship-questions on the RISC-V Slack.',
     ],
-    source: 'RISC-V International’s mentorship page, Spring 2027 timeline (updated 4 December 2026).',
+    source: "RISC-V International's mentorship page, Spring 2027 timeline (updated 4 December 2026).",
     url: 'https://riscv.org/community/mentorship/',
     more: '/organizations?program=lfx',
   },
@@ -163,7 +167,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       'Apply on LFX between 3 and 16 February with a cover letter; mentors may also set a task or interview you.',
       'Mentee info sessions run on 28 January in several time zones; selections are sent 3 to 5 March.',
     ],
-    source: 'CNCF’s published Term 1 2027 timeline (cncf/mentoring, status: planning).',
+    source: "CNCF's published Term 1 2027 timeline (cncf/mentoring, status: planning).",
     url: 'https://github.com/cncf/mentoring/tree/main/programs/lfx-mentorship/2027/01-Mar-May',
     more: '/organizations?program=lfx',
   },
@@ -188,7 +192,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       { label: 'midterm evaluations close', at: '2027-07-09T18:00:00Z' },
       { label: 'final work due', at: '2027-08-23T18:00:00Z' },
     ],
-    about: 'Google’s paid programme pairing new contributors with open source organisations for a summer project (8 to 22 weeks, most are 12). The best-known entry point into open source.',
+    about: "Google's paid programme pairing new contributors with open source organisations for a summer project (8 to 22 weeks, most are 12). The best-known entry point into open source.",
     facts: [
       'Google runs four online contributor info sessions with the same content; attend any one (links in the dates above).',
       'Between 18 February and 14 March, talk to the accepted organisations and contribute before you write a proposal.',
@@ -196,7 +200,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       'Google expects about 20 new organisations; every organisation must have an AI tool usage policy.',
       'Use the 2026 organisation list on this tracker to shortlist now; most organisations return each year.',
     ],
-    source: 'Google’s official GSoC 2027 timeline and announcement (9 December 2026); info sessions as announced by the GSoC team.',
+    source: "Google's official GSoC 2027 timeline and announcement (9 December 2026); info sessions as announced by the GSoC team.",
     url: 'https://developers.google.com/open-source/gsoc/timeline',
     more: '/organizations?program=gsoc',
   },
@@ -236,10 +240,10 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     about: 'Funds stipends for people new to open source to work on open source and applied AI projects across Europe, run by hubs in France (probabl), Germany (German Center for Open Source AI) and Italy (Fondazione Bruno Kessler).',
     facts: [
       'In 2026 there were two batches: applications 18 February to 19 March and 1 to 30 April (18:00 UTC), with projects starting 15 April and 25 May.',
-      'Register on the ESoC form and also complete each project’s own steps (some ask for a pull request) by the deadline.',
+      "Register on the ESoC form and also complete each project's own steps (some ask for a pull request) by the deadline.",
       'No limit on how many projects you apply to; ESoC suggests focusing on three at most. Results within six weeks of the deadline.',
     ],
-    source: 'ESoC’s 2026 timeline (esoc.dev and its GitHub applicant guide); 2027 dates are not announced, so these are estimates.',
+    source: "ESoC's 2026 timeline (esoc.dev and its GitHub applicant guide); 2027 dates are not announced, so these are estimates.",
     url: 'https://esoc.dev',
     more: '/organizations?program=esoc',
   },
@@ -262,7 +266,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       'Selected students first go through a bootcamp and a proposal stage before the 12-week internship.',
       'Stipend paid in bitcoin, set by location.',
     ],
-    source: 'Summer of Bitcoin’s 2026 timeline; 2027 dates are not announced, so these are estimates.',
+    source: "Summer of Bitcoin's 2026 timeline; 2027 dates are not announced, so these are estimates.",
     url: 'https://www.summerofbitcoin.org',
   },
   {
@@ -279,11 +283,11 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
     ],
     about: 'The former Hyperledger mentorship: part-time projects on Besu, Fabric, Indy, Web3j and the other LF Decentralized Trust codebases, applied for through LFX.',
     facts: [
-      'In 2026 mentee applications ran 31 March to 8 May; the work ran 15 June to 30 November at about 12–15 hours a week.',
+      'In 2026 mentee applications ran 31 March to 8 May; the work ran 15 June to 30 November at about 12--15 hours a week.',
       'Apply on LFX Mentorship to up to three projects.',
       'You must not have done another Linux Foundation mentorship (such as a CNCF or RISC-V one) before.',
     ],
-    source: 'LF Decentralized Trust’s 2026 cycle; 2027 dates are not announced, so these are estimates.',
+    source: "LF Decentralized Trust's 2026 cycle; 2027 dates are not announced, so these are estimates.",
     url: 'https://lf-decentralized-trust-mentorships.github.io/mentorship-program/main/',
   },
   {
@@ -303,7 +307,7 @@ export const DEADLINES: ReadonlyArray<Deadline> = [
       'In 2026 registration ran 29 April to 4 June, with project applications until 16 June; coding ran 1 July to 30 September.',
       'Open to students worldwide aged 18 or over; projects are listed in English and Chinese.',
     ],
-    source: 'OSPP’s 2026 timeline; 2027 dates are not announced, so these are estimates.',
+    source: "OSPP's 2026 timeline; 2027 dates are not announced, so these are estimates.",
     url: 'https://summer-ospp.ac.cn',
   },
 ];
@@ -418,7 +422,7 @@ export function validateDeadline(input: unknown): { ok: true; deadline: Deadline
   if (!input || typeof input !== 'object') return { ok: false, error: 'Expected a chip.' };
   const o = input as Record<string, unknown>;
   const id = typeof o.id === 'string' ? o.id.trim() : '';
-  if (!ID.test(id)) return { ok: false, error: 'The id must be 2–63 lowercase letters, digits or dashes, e.g. lfx-openssf-winter-2027.' };
+  if (!ID.test(id)) return { ok: false, error: 'The id must be 2--63 lowercase letters, digits or dashes, e.g. lfx-openssf-winter-2027.' };
   const program = str(o.program, 120);
   if (!program) return { ok: false, error: 'Give the programme name (up to 120 characters).' };
   const short = str(o.short, 24);
