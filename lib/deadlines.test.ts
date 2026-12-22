@@ -10,22 +10,22 @@ describe('programme deadlines', () => {
   });
 
   it('picks the next milestone and formats the countdown', () => {
-    const mlh = DEADLINES.find((d) => d.id === 'mlh-spring-2027')!;
-    expect(nextMilestone(mlh, now)?.label).toBe('applications close');
+    const lkmp = DEADLINES.find((d) => d.id === 'lkmp-spring-2027')!;
+    expect(nextMilestone(lkmp, now)?.label).toBe('applications open');
     const c = countdown(milestoneTime('2027-01-04'), now);
     expect(c.days).toBe(41);
     expect(formatCountdown(c)).toBe('41d 13h');
     expect(formatCountdown(countdown(now + 2 * 3_600_000 + 5 * 60_000, now))).toBe('2h 05m');
     expect(formatCountdown(countdown(now + 30_000, now))).toBe('1m');
     expect(formatCountdown(countdown(now - 1, now))).toBe('now');
-    expect(nextMilestone(mlh, Date.parse('2028-01-01T00:00:00Z'))).toBeNull();
+    expect(nextMilestone(lkmp, Date.parse('2028-01-01T00:00:00Z'))).toBeNull();
   });
 
   it('orders upcoming deadlines by their next milestone and drops finished ones', () => {
     const ids = (at: string) => upcoming(DEADLINES, Date.parse(at)).map((x) => x.deadline.id);
-    // 13 Dec: OpenSSF closes 17 Dec, CNCF proposals 6 Jan, RISC-V 7 Jan (the NST workshop card is hidden),
-    // and GSoC counts down to the accepted organisations on 18 Feb (info sessions don't drive the counter).
-    expect(ids('2026-12-13T10:00:00Z')).toEqual(['lfx-openssf-winter-2027', 'lfx-cncf-2027-term1', 'lfx-riscv-spring-2027', 'gsoc-2027']);
+    // 13 Dec: OpenSSF closes 17 Dec, CNCF proposals 6 Jan, RISC-V 7 Jan, LKMP opens 15 Jan
+    // (the NST workshop card is hidden), and GSoC counts down to accepted organisations on 18 Feb.
+    expect(ids('2026-12-13T10:00:00Z')).toEqual(['lfx-openssf-winter-2027', 'lfx-cncf-2027-term1', 'lfx-riscv-spring-2027', 'lkmp-spring-2027', 'gsoc-2027']);
     expect(upcoming(DEADLINES, Date.parse('2026-12-13T10:00:00Z'))[0].next.label).toBe('applications close');
     expect(ids('2027-01-05T00:00:00Z')).not.toContain('nst-workshop-2026');
     expect(upcoming(DEADLINES, Date.parse('2030-01-01T00:00:00Z'))).toEqual([]);
