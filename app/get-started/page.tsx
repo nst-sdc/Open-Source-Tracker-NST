@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getDonts } from '@/lib/kv-closed-prs';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Get Started — Opensource Tracker NST',

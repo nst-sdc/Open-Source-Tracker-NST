@@ -8,7 +8,10 @@ import { programRecordLabel } from '@/lib/program-record';
 import { NextUp, ProgramCompact, TrackTimeline } from './ProgramLive';
 
 export const metadata = { title: 'Paid Open Source Programs — Opensource Tracker NST' };
-export const revalidate = 300;
+// Rendered on every request: the dates come from the chips edited under
+// Admin → Chips and the NST counts from the Wall of Fame, and a prerender
+// would show the build-time seed for a while after each deploy.
+export const dynamic = 'force-dynamic';
 
 /**
  * The 2027 editions, with what each one does for a student who cannot pay

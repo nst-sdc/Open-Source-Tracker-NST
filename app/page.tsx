@@ -5,7 +5,9 @@ import { UpcomingEvents } from './components/UpcomingEvents';
 import { readHomepageStats } from '@/lib/summary-cache';
 import { CommunityChart } from './components/CommunityChart';
 
-export const revalidate = 300; // ISR: rebuild every 5 min; KV data refreshes every 15 min
+// Rendered on every request. Store reads are uncacheable (lib/kv.ts), so a
+// cached page cannot be rebuilt after revalidatePath('/') and answers 500.
+export const dynamic = 'force-dynamic';
 
 function CrownIcon({ className }: { className?: string }) {
   return (
