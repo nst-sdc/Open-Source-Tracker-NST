@@ -3,8 +3,6 @@ import { getAchieversKV } from '@/lib/kv-achievers';
 import { getEventsKV } from '@/lib/kv-events';
 import { UpcomingEvents } from './components/UpcomingEvents';
 import { readHomepageStats } from '@/lib/summary-cache';
-import { getStudentsKV } from '@/lib/kv-students';
-import { readCommunityTimeline, seriesFor } from '@/lib/community-timeline';
 import { CommunityChart } from './components/CommunityChart';
 
 export const revalidate = 300; // ISR: rebuild every 5 min; KV data refreshes every 15 min
@@ -53,12 +51,10 @@ function RankChip({ rank }: { rank: number }) {
 }
 
 export default async function Home() {
-  const [events, achievers, stats, students, timeline] = await Promise.all([
+  const [events, achievers, stats] = await Promise.all([
     getEventsKV(),
     getAchieversKV(),
     readHomepageStats(),
-    getStudentsKV(),
-    readCommunityTimeline(),
   ]);
 
   // Stats from achievers
@@ -66,12 +62,13 @@ export default async function Home() {
   const gsocCount = achievers.filter((a) => a.programs.some((p) => p.name === 'GSoC')).length;
   const totalSelections = achievers.reduce((n, a) => n + a.programs.length, 0);
 
-  // Stats from the compact homepage aggregate (<5KB vs 3.3MB per full cache)
-  const totalStudents = students.length;
+  // All heavy data served from the compact homepage_stats key (<15KB total KV download)
+  const totalStudents = stats?.totalStudents ?? 0;
   const activeContributorsCount = stats?.activeContributors ?? 0;
   const totalMerged = stats?.totalMerged ?? 0;
   const totalPRs = stats?.totalPRs ?? 0;
   const topContributors = stats?.topWeekly ?? [];
+  const communitySeries = stats?.communitySeries ?? null;
   return (
     <main className="min-h-screen bg-ground">
       {/* Announcement banner */}
@@ -223,9 +220,9 @@ export default async function Home() {
       )}
 
       {/* Momentum: merged PRs per month for the whole community */}
-      {timeline && (
+      {communitySeries && communitySeries.length > 0 && (
         <div className="max-w-6xl mx-auto px-4 md:px-6 pt-4">
-          <CommunityChart series={seriesFor(timeline, {}, 12)} compact />
+          <CommunityChart series={communitySeries} compact />
         </div>
       )}
 

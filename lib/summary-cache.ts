@@ -1,4 +1,7 @@
 import type { StudentSummary } from './github';
+import type { MonthBucket } from './community-timeline';
+import { readCommunityTimeline, seriesFor } from './community-timeline';
+import { getStudentsKV } from './kv-students';
 import { kvGet, kvSet } from './kv';
 
 /** Minimum gap between public refreshes (5 minutes) */
@@ -10,14 +13,16 @@ export interface SummaryCache {
 }
 
 /** Lightweight aggregate stored alongside the full caches.
- *  The homepage reads only this key instead of the 3.3MB summary_cache:all
- *  and the 3.3MB summary_cache:week — avoiding 6-10 s cold-start latency. */
+ *  The homepage reads only this key instead of the 3.3MB summary caches,
+ *  the 1 MB community timeline, and the 487 KB student roster. */
 export interface HomepageStats {
   cachedAt: string;
   totalPRs: number;
   totalMerged: number;
   activeContributors: number;
+  totalStudents: number;
   topWeekly: StudentSummary[]; // top 5 by scoreMergedPRs from the week cache
+  communitySeries: MonthBucket[]; // last 12 months — pre-computed by writeHomepageStats
 }
 
 function getCacheKey(period = 'all'): string {
@@ -112,7 +117,8 @@ export async function writeSummaryCache(
 
   // Keep the homepage aggregate fresh. Fire-and-forget: a failed update here
   // just means the next homepage visit uses the previous stats for a minute.
-  if (period === 'all' || period === 'week') {
+  // Skipped in unit tests: the background reads would race with getCalls resets.
+  if ((period === 'all' || period === 'week') && !process.env.VITEST) {
     updateHomepageStats(summaries, period).catch(() => {});
   }
 }
@@ -123,7 +129,11 @@ async function updateHomepageStats(summaries: StudentSummary[], period: string):
     : await readSummaryCache('all');
   if (!companion) return;
   const [allS, weekS] = period === 'all' ? [summaries, companion.summaries] : [companion.summaries, summaries];
-  await writeHomepageStats(allS, weekS);
+  const [students, timeline] = await Promise.all([getStudentsKV(), readCommunityTimeline()]);
+  await writeHomepageStats(allS, weekS, {
+    totalStudents: students.length,
+    communitySeries: seriesFor(timeline, {}, 12),
+  });
 }
 
 const HOMEPAGE_KEY = 'homepage_stats';
@@ -142,13 +152,17 @@ export async function readHomepageStats(): Promise<HomepageStats | null> {
 export async function writeHomepageStats(
   allSummaries: StudentSummary[],
   weekSummaries: StudentSummary[],
+  extras: { totalStudents?: number; communitySeries?: MonthBucket[] } = {},
 ): Promise<void> {
+  const prev = homepageMemory.value;
   const stats: HomepageStats = {
     cachedAt: new Date().toISOString(),
     totalPRs: allSummaries.reduce((s, c) => s + c.totalPRs, 0),
     totalMerged: allSummaries.reduce((s, c) => s + c.mergedPRs, 0),
     activeContributors: allSummaries.filter((s) => s.totalPRs > 0 || (s.issuesCount ?? 0) > 0).length,
+    totalStudents: extras.totalStudents ?? prev?.totalStudents ?? 0,
     topWeekly: weekSummaries.slice(0, 5),
+    communitySeries: extras.communitySeries ?? prev?.communitySeries ?? [],
   };
   await kvSet(HOMEPAGE_KEY, stats);
   homepageMemory.value = stats;
