@@ -94,8 +94,8 @@ describe('placement', () => {
     const judge = gsoc.steps.find((s) => s.id === 'judge')!;
     expect(stepState(judge, ev, NO_TICKS).done).toBe(false);
     const ticks = { ...NO_TICKS, orgChecks: { sympy: ['builds', 'stack', 'active'] } };
-    expect(stepState(judge, ev, ticks)).toMatchObject({ done: false, answered: 3, total: 4 });
-    expect(stepState(judge, ev, { ...NO_TICKS, orgChecks: { sympy: ['builds', 'stack', 'active', 'history'] } }).done).toBe(true);
+    expect(stepState(judge, ev, ticks)).toMatchObject({ done: false, answered: 3, total: 5 });
+    expect(stepState(judge, ev, { ...NO_TICKS, orgChecks: { sympy: ['builds', 'stack', 'active', 'history', 'ideas'] } }).done).toBe(true);
   });
 
   it('places a contributor at the level their pull requests show, and asks them to cross-check what they skipped', () => {
@@ -104,7 +104,7 @@ describe('placement', () => {
     expect(p.detected?.id).toBe('review-loop');
     expect(p.current?.id).toBe('review-loop');
     // setup is complete from evidence; everything between it and the merge is still unanswered.
-    expect(p.crossCheck).toEqual(['dojo', 'find-orgs', 'judge', 'get-inside', 'run-it', 'read-code', 'triage', 'first-pr']);
+    expect(p.crossCheck).toEqual(['dojo', 'find-orgs', 'judge', 'get-inside', 'run-it', 'read-code', 'fit-role', 'triage', 'first-pr']);
   });
 
   it('moves someone with three merges to bigger work', () => {

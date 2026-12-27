@@ -2,7 +2,7 @@
  * lib/roadmap.ts
  *
  * The step-by-step path for each mentorship programme, from finding an
- * organisation to starting as a mentee. The first twelve steps are the same for
+ * organisation to starting as a mentee. The first fifteen steps are the same for
  * every programme (they are how you become a contributor at all); the rest
  * follow each programme's own process. Steps that happen on a fixed date name
  * the milestones in lib/deadlines.ts, so the roadmap and the postcards always
@@ -47,8 +47,12 @@ export interface RoadmapStep {
   summary: string;
   /** What to actually do, in order. */
   actions: string[];
+  /** Habits that work at this step. */
+  dos?: string[];
   /** Common mistakes for this step. */
   avoid?: string[];
+  /** Kinds of work that count as a contribution (shown as a list). */
+  counts?: string[];
   /** What this stage is really like: waits, rejections, how long it takes. */
   reality?: string[];
   /** One line: how you know this stop is cleared. */
@@ -91,6 +95,8 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'setup',
       phase: 'explore',
       title: 'Pack your basics',
+      dos: ['Use one GitHub account for everything, under your real name.', 'Run git status before every commit and read what it lists.'],
+      avoid: ['Working on main instead of a new branch.', 'git add . without looking: it commits editor files, build output and secrets by mistake.'],
       summary: 'Every programme assumes you can use Git and GitHub without help. An hour here saves days later.',
       actions: [
         'Make a GitHub account with your real name and a photo, so maintainers recognise you across projects.',
@@ -116,6 +122,7 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'dojo',
       phase: 'explore',
       title: 'Train in the Open Source Dojo',
+      dos: ['Read the merged sample for a quest before starting it, then do your own version.', 'Read the bot\'s comment fully before pushing again.'],
       summary: 'Six practice pull requests to NST\'s own practice repository, from adding your name to fixing a bug planted just for you. A bot checks each one and merges it when it is right, so you make your first mistakes where they cost nobody anything.',
       actions: [
         'Quest 1: fork the dojo and add your name. This is the whole fork → branch → commit → push → pull request loop.',
@@ -140,6 +147,12 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
         { label: 'The quest loop, step by step', href: 'https://github.com/nst-sdc/open-source-dojo#5-the-quest-loop' },
         { label: 'Fixing common Git mistakes', href: 'https://github.com/nst-sdc/open-source-dojo#12-fixing-common-mistakes' },
         { label: 'Dojo contributing guide', href: 'https://github.com/nst-sdc/open-source-dojo/blob/main/CONTRIBUTING.md' },
+        { label: 'Quest 1 sample: add your name', href: 'https://github.com/nst-sdc/open-source-dojo/pull/6' },
+        { label: 'Quest 2 sample: a glossary entry', href: 'https://github.com/nst-sdc/open-source-dojo/pull/8' },
+        { label: 'Quest 3 sample: an avatar', href: 'https://github.com/nst-sdc/open-source-dojo/pull/9' },
+        { label: 'Quest 4 sample: tests for existing code', href: 'https://github.com/nst-sdc/open-source-dojo/pull/10' },
+        { label: 'Quest 5 sample: a function with its test', href: 'https://github.com/nst-sdc/open-source-dojo/pull/11' },
+        { label: 'Quest 6 sample: a bug fix that closes its issue', href: 'https://github.com/nst-sdc/open-source-dojo/pull/16' },
         { label: 'Signing off commits (DCO)', href: 'https://developercertificate.org/' },
       ],
       when: { text: 'Your first week' },
@@ -148,6 +161,7 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'find-orgs',
       phase: 'explore',
       title: 'Find organisations',
+      dos: ['Choose by what you would enjoy using and working on for six months.', 'Ask an NST student who worked there what it is really like.'],
       summary: `Hundreds of organisations take part. Start from ${orgsLabel} on the tracker and narrow it to three.`,
       actions: [
         'Start with tools you already use: you understand their users, and you will notice what is broken.',
@@ -169,6 +183,8 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'judge',
       phase: 'explore',
       title: 'Judge each organisation',
+      dos: ['Write one line per organisation: what it builds, its stack, and why you kept or dropped it.', 'Check that pull requests from outsiders were merged in the last three months.'],
+      avoid: ['Judging by stars. Stars show popularity, not whether newcomers get reviewed.', 'Keeping an organisation whose last outside pull request was merged a year ago.'],
       summary: 'A good fit is active, uses a stack you know or want to learn, and has maintainers who reply.',
       actions: [
         'Read what it builds: the website, the README and the one or two repositories that matter.',
@@ -190,6 +206,7 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'get-inside',
       phase: 'join',
       title: 'Join the community',
+      dos: ['Ask in the public channel, so the answer helps the next person too.', 'Thank people who help, and report back what worked.'],
       summary: 'Maintainers pick people they have already seen being useful. Your first job is to be seen, the right way.',
       actions: [
         'Read the contributing guide and code of conduct, including CLA or DCO sign-off rules.',
@@ -219,6 +236,7 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'run-it',
       phase: 'join',
       title: 'Become a user',
+      dos: ['Keep your notes as you go: exact command, exact error, your system and version.', 'Try the latest release and the main branch; bugs are often already fixed on one of them.'],
       summary: 'Before you change a project, use it. Users notice what is broken; that is where first contributions come from.',
       actions: [
         'Follow the setup guide exactly, on a clean machine or environment, and run the tests.',
@@ -235,6 +253,8 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'read-code',
       phase: 'join',
       title: 'Map the codebase',
+      dos: ['Start from one feature you used and follow only that thread.', 'Ask about the exact place you got stuck, with the file and line.'],
+      avoid: ['Trying to understand everything before touching anything.', '"Can someone explain the codebase?" Nobody can answer that; ask about the one thing you traced.'],
       summary: 'Nobody reads a large codebase end to end. Learn its shape, then follow one thread through it.',
       actions: [
         'Sketch the layout: where the entry point, the core modules, the tests and the docs live.',
@@ -249,9 +269,53 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
 
     // ── Contribute ───────────────────────────────────────────────────────────
     {
+      id: 'fit-role',
+      phase: 'contribute',
+      title: 'Take the role the project needs',
+      summary: 'Every project is short of something different. Find where its queue is stuck and work there, instead of adding to the pile.',
+      actions: [
+        'Scan the main repository on Repo Activity and note three things: pull requests waiting for review, open issues, and how many people review and merge.',
+        'Many pull requests waiting and few maintainers: act like a maintainer. Check out open pull requests, test them, review them, confirm bug reports and point out duplicates. Do not add to the queue yet.',
+        'Maintainers who review quickly but few outside contributors: be a contributor. Pick open issues and send small pull requests.',
+        'Issues arriving faster than anyone answers them: be a user. Reproduce reports, say which versions are affected, test proposed fixes and report back, and fix the docs that caused the questions.',
+        'Look again every month. The gap moves, and you should move with it.',
+      ],
+      counts: [
+        'Reproducing a bug and narrowing it down to the smallest example.',
+        'Reviewing and testing someone else\'s pull request.',
+        'Tests for code that has none.',
+        'Docs, tutorials, examples and translations.',
+        'Bug fixes and features.',
+        'Benchmarks and performance measurements.',
+        'Security problems, reported privately the way the project\'s security policy says.',
+        'Build, packaging and CI fixes.',
+        'Design work, accessibility checks and user feedback.',
+        'Answering questions in chat, forums and issues.',
+      ],
+      dos: [
+        'Say what you tested and how in every review: your system, the steps, what happened.',
+        'Ask the maintainers "what would help most right now?" once you have done some homework.',
+      ],
+      avoid: [
+        'Sending more pull requests to a project where forty are already waiting for review.',
+        'Counting only code as contribution. Selection is about who made the project better.',
+        'Acting as a gatekeeper: you can test and recommend, but only maintainers approve, close and merge.',
+        'Trivial pull requests to raise your count: one-word typo fixes, whitespace, or a rename nobody asked for.',
+      ],
+      reality: [
+        'You cannot approve or merge yet, but "I ran this on Ubuntu 24.04, the fix works, one edge case still fails" does most of a maintainer\'s review for them.',
+        'Maintainers remember who made their week lighter far longer than who opened the most pull requests.',
+      ],
+      doneWhen: 'You can say which of the three your organisation is short of, and your last week of work there matches it.',
+      tools: [{ label: 'Repo Activity', href: '/repo-activity' }],
+      links: [{ label: 'Open Source Guide: what it means to contribute', href: 'https://opensource.guide/how-to-contribute/#what-it-means-to-contribute' }],
+      when: { text: 'Before your first pull request, then every month' },
+    },
+    {
       id: 'triage',
       phase: 'contribute',
       title: 'Triage issues',
+      dos: ['Search for duplicates before filing, and link the ones you find.', 'State the version, system and exact steps every time.'],
       summary: 'Issues are where you learn the codebase and where maintainers first learn your name.',
       actions: [
         'Read open issues, and recently closed ones to see how fixes are done.',
@@ -272,6 +336,7 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'first-pr',
       phase: 'contribute',
       title: 'Your first pull request',
+      dos: ['Make one change per pull request, and read your own diff before asking anyone else to.', 'Run the project\'s tests and lint locally before pushing.'],
       summary: 'Small and correct beats big and impressive. The goal is to learn the process, not to show off.',
       actions: [
         'Read a few recently merged pull requests to see what gets accepted, and a few closed unmerged ones to see why others were turned down.',
@@ -298,6 +363,7 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'review-loop',
       phase: 'contribute',
       title: 'Survive code review',
+      dos: ['Push fixes to the same branch and say what changed in a short comment.', 'Ask when a comment is unclear, instead of guessing.'],
       summary: 'Review is where you actually learn. Almost no first pull request is merged unchanged.',
       actions: [
         'Fix failing CI checks yourself: read the logs, run the same check locally.',
@@ -324,6 +390,8 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'level-up',
       phase: 'contribute',
       title: 'Take on bigger work',
+      dos: ['Agree the approach in the issue before writing code.', 'Add a test that fails without your change and passes with it.'],
+      avoid: ['Claiming several issues at once and finishing none.', 'One huge pull request that nobody has time to review.', 'Building a feature nobody agreed to.'],
       summary: 'After a few small merges, move to changes that need real understanding: bugs across files, features with tests.',
       actions: [
         'Pick bugs that need you to understand more than one file, and add a test that fails before your fix.',
@@ -341,6 +409,8 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'help-beyond-prs',
       phase: 'regular',
       title: 'Help others',
+      dos: ['Check out the pull request and run it before commenting on it.', 'Say what you tested and on which system.'],
+      avoid: ['"LGTM" on a pull request you have not run. It helps nobody and maintainers notice.', 'Answering with a guess. Say when you are not sure.'],
       summary: 'Mentors pick people who make the project better and their own work lighter. Pull requests are only one way.',
       actions: [
         'Review other people\'s pull requests: check them out, test them, and comment on what worked and what did not.',
@@ -357,6 +427,8 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'calls',
       phase: 'regular',
       title: 'Show up at community calls',
+      dos: ['Add your item to the agenda beforehand if the project keeps one.', 'Do what you said you would before the next call.'],
+      avoid: ['Using the call to push for a review of your own pull request.', 'Promising work in front of everyone and then going silent.'],
       summary: 'Open meetings are the fastest way for mentors to put a face to your name.',
       actions: [
         'Find the schedule: the community page, the contributing guide, or a pinned message in chat.',
@@ -373,6 +445,8 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       id: 'own-area',
       phase: 'regular',
       title: 'Own an area',
+      dos: ['Propose changes as an issue first; maintainers decide.', 'Help anyone who touches your area, including people competing for the same slot.'],
+      avoid: ['Acting as if the area is yours to rule. You propose, maintainers decide.', 'Spreading across every module to look busy.'],
       summary: 'Regulars become the go-to person for some part of the project. That is what a mentor wants to see before saying yes.',
       actions: [
         'Pick an area you have touched several times: a module, the docs, the tests, a platform.',
@@ -393,6 +467,8 @@ const BEYOND: RoadmapStep = {
   id: 'beyond',
   phase: 'beyond',
   title: 'Stay, review, maintain, mentor',
+  dos: ['Review newcomers\' first pull requests the way you wished yours had been reviewed.'],
+  avoid: ['Leaving the day the stipend ends. It is remembered, and it closes the door to maintainer roles.'],
   summary: 'The programme is a few months; the community is for years. The people who stay become reviewers, maintainers and the next mentors.',
   actions: [
     'Keep contributing after the programme ends, even a few hours a week.',
@@ -434,6 +510,8 @@ const GSOC: Roadmap = {
       id: 'info-session',
       phase: 'apply',
       title: 'Attend a contributor info session',
+      dos: ['Read the official FAQ first, so your questions are the ones it does not answer.'],
+      avoid: ['Asking what the session or the FAQ already covers.'],
       summary: 'Google walks you through the programme and the application. All sessions cover the same content; one is enough.',
       actions: ['Pick the session that suits your time zone and note your questions in advance.'],
       when: { deadline: 'gsoc-2027', labels: ['contributor info session'] },
@@ -443,6 +521,8 @@ const GSOC: Roadmap = {
       id: 'ideas',
       phase: 'apply',
       title: 'Read the ideas lists',
+      dos: ['Compare this year\'s ideas with the organisation\'s past projects: what is new, what came back, what is gone.', 'Pick an idea in the part of the code you have already worked on.'],
+      avoid: ['Picking an idea because it looks easy or short.', 'Asking mentors "which project should I take?" before reading the list.'],
       summary: 'Once Google announces the accepted organisations, each one publishes the projects it wants help with.',
       actions: [
         'Check your three organisations are on the accepted list. If one is missing, move your effort to the others.',
@@ -456,6 +536,7 @@ const GSOC: Roadmap = {
       id: 'mentors',
       phase: 'apply',
       title: 'Talk to the mentors about your idea',
+      dos: ['Bring a draft and specific questions, in the channel the organisation names for it.'],
       summary: 'The best proposals are shaped with the mentors before they are submitted.',
       actions: [
         'Research the idea first: read the related code and issues.',
@@ -473,6 +554,7 @@ const GSOC: Roadmap = {
       id: 'proposal',
       phase: 'apply',
       title: 'Write your proposal',
+      dos: ['Link your merged pull requests; they are the strongest part of the proposal.'],
       summary: 'This is the single most important document. Mentors look for a realistic plan from someone who already contributes.',
       actions: [
         'Use the organisation\'s template if it has one.',
@@ -497,6 +579,8 @@ const GSOC: Roadmap = {
       id: 'submit',
       phase: 'apply',
       title: 'Submit on the GSoC site',
+      dos: ['Submit a full draft early, then replace it with improved versions before the deadline.'],
+      avoid: ['Leaving it to the last hour. The deadline is fixed and late proposals are not accepted.'],
       summary: 'Applications go through summerofcode.withgoogle.com only, as a final PDF.',
       actions: [
         'Register, upload your final proposal and check the preview.',
@@ -509,6 +593,8 @@ const GSOC: Roadmap = {
       id: 'keep-going',
       phase: 'apply',
       title: 'Keep contributing while they decide',
+      dos: ['Keep the same weekly pace you had before submitting.'],
+      avoid: ['Going silent after you submit.', 'Asking mentors whether you are selected. They cannot say before the announcement.'],
       summary: 'Mentors are still watching. People who disappear after submitting lose ground.',
       actions: ['Keep fixing issues and reviewing in your organisation until results come out.'],
       when: { deadline: 'gsoc-2027', labels: ['accepted contributors announced'] },
@@ -517,6 +603,8 @@ const GSOC: Roadmap = {
       id: 'bonding',
       phase: 'mentee',
       title: 'Community bonding',
+      dos: ['Agree with your mentors how and when you will report, and set up your environment fully.'],
+      avoid: ['Treating it as a holiday and appearing on the first coding day.'],
       summary: 'Selected: about three weeks to meet your mentors, settle the plan and get ready, before coding starts.',
       actions: [
         'Agree the plan, the weekly call time and how you will report progress with your mentors.',
@@ -531,6 +619,8 @@ const GSOC: Roadmap = {
       id: 'coding',
       phase: 'mentee',
       title: 'Code, report and pass the midterm',
+      dos: ['Say you are stuck within a day, with what you tried.', 'Open small pull requests every week.'],
+      avoid: ['Going quiet when stuck or behind.', 'Saving everything for one large pull request at the end.'],
       summary: 'Weekly work in the open, with a midterm evaluation by your mentor.',
       actions: [
         'Push work in small pull requests, not one huge one at the end.',
@@ -545,6 +635,8 @@ const GSOC: Roadmap = {
       id: 'final',
       phase: 'mentee',
       title: 'Finish and write it up',
+      dos: ['List what was merged, what is still open, and what is left for the next person.'],
+      avoid: ['Leaving unmerged work with no note on its state.'],
       summary: 'Wrap up, merge what you can, and publish a final report of what you built.',
       actions: [
         'Get your remaining work merged or clearly documented for whoever continues it.',
@@ -579,6 +671,8 @@ function lfxApplySteps(o: {
       id: 'projects',
       phase: 'apply',
       title: 'Find this term\'s mentorships',
+      dos: ['Read the prerequisites of each project before deciding; they differ a lot.'],
+      avoid: ['Choosing by the project name without reading the description and required skills.'],
       summary: 'Each term has its own list of projects, each with named mentors, a description and prerequisites.',
       actions: [
         'Open the term\'s listings on LFX and read every project in your organisations.',
@@ -592,6 +686,8 @@ function lfxApplySteps(o: {
           id: 'info-session',
           phase: 'apply' as const,
           title: 'Attend the mentee info session',
+          dos: ['Note what mentors say they look for, and check your application against it.'],
+          avoid: ['Asking what the session or the programme FAQ already covers.'],
           summary: 'The foundation explains the term, the selection and what mentors look for.',
           actions: ['Join live if you can, or watch the recording, and bring your questions.'],
           when: { deadline: o.deadline, labels: o.info },
@@ -601,6 +697,8 @@ function lfxApplySteps(o: {
       id: 'shortlist',
       phase: 'apply',
       title: 'Pick up to three projects and talk to mentors',
+      dos: ['Ask your questions on the project\'s issue or public channel.'],
+      avoid: ['Applying to three unrelated projects just to fill the limit.', 'Messaging mentors privately when the project asks for questions in public.'],
       summary: 'Three open applications is the LFX limit. Fewer, stronger applications beat three rushed ones.',
       actions: [
         'Choose projects where you already have contributions, or can make some quickly.',
@@ -612,6 +710,8 @@ function lfxApplySteps(o: {
       id: 'apply',
       phase: 'apply',
       title: 'Apply on LFX',
+      dos: ['Write each cover letter for that one project, with links to your work in it.'],
+      avoid: ['The same cover letter pasted into every application.', 'Applying on the last day.'],
       summary: 'Each application needs your profile, a resume and a cover letter for that project.',
       actions: [
         'Fill in your LFX profile completely.',
@@ -624,6 +724,8 @@ function lfxApplySteps(o: {
       id: 'selection',
       phase: 'apply',
       title: 'Selection',
+      dos: ['Reply quickly to any interview or task request.'],
+      avoid: ['Asking mentors repeatedly for a decision.'],
       summary: 'Mentors review applications and may set an interview or a task.',
       actions: ['Keep contributing and keep an eye on your email and the LFX portal.'],
       when: { deadline: o.deadline, labels: o.results },
@@ -632,6 +734,8 @@ function lfxApplySteps(o: {
       id: 'mentee',
       phase: 'mentee',
       title: 'Start as an LFX mentee',
+      dos: ['Tell your mentors early when something slips.'],
+      avoid: ['Disappearing for a week without a word.'],
       summary: 'A paid term working with your mentors, with evaluations along the way.',
       actions: [
         'Agree goals and a weekly call with your mentors in the first week.',
@@ -726,6 +830,8 @@ const OUTREACHY: Roadmap = {
       id: 'initial-application',
       phase: 'apply',
       title: 'Send the initial application',
+      dos: ['Give real, specific examples from your own life.'],
+      avoid: ['Copying essays, or letting an AI write them.'],
       summary: 'Eligibility questions and short essays. Only approved applicants can see the projects and contribute.',
       actions: [
         'Write the five to seven essays (about 200 words each) in a document first; the form cannot be saved.',
@@ -739,6 +845,8 @@ const OUTREACHY: Roadmap = {
       id: 'contribution-period',
       phase: 'apply',
       title: 'Contribute during the contribution period',
+      dos: ['Record each contribution on the Outreachy site the day you make it.'],
+      avoid: ['Chasing the number of contributions over their quality.', 'Spreading across many projects; one or two is the advice.'],
       summary: 'Once approved, pick one or two projects and contribute for about a month, with mentors watching.',
       actions: [
         'Start small, then take on harder tasks. Most people take 5 to 10 days to land their first contribution.',
@@ -752,6 +860,7 @@ const OUTREACHY: Roadmap = {
       id: 'final-application',
       phase: 'apply',
       title: 'Submit the final application',
+      dos: ['Have your mentor read the timeline before you submit it.'],
       summary: 'A project plan and timeline for the internship, alongside your recorded contributions.',
       actions: [
         'Write a week-by-week plan with your mentor\'s input, with milestones where you share work at least every two weeks.',
@@ -764,6 +873,8 @@ const OUTREACHY: Roadmap = {
       id: 'mentee',
       phase: 'mentee',
       title: 'Start as an Outreachy intern',
+      dos: ['Write your blog posts on time; they are part of the internship.'],
+      avoid: ['Staying stuck in silence for days.'],
       summary: 'Three months of paid, mentored work, with regular check-ins and blog posts.',
       actions: [
         'Set up weekly calls with your mentor and blog about your progress as Outreachy asks.',

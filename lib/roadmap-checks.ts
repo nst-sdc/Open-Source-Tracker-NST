@@ -79,6 +79,7 @@ export const ORG_CHECKS: ReadonlyArray<OrgCheck> = [
   { id: 'stack', step: 'judge', question: 'Does its tech stack match what you know, or want to learn?', hint: '"Top languages" on its GitHub page, and the stack on its card.', link: { label: 'Its card', href: '/organizations?q={org}' } },
   { id: 'active', step: 'judge', question: 'Is it active: pull requests merged every month and maintainers replying?', hint: 'Scan its main repository on Repo Activity.', link: { label: 'Repo Activity', href: '/repo-activity' } },
   { id: 'history', step: 'judge', question: 'Have you seen how many slots it had in past years?', hint: 'Steady numbers mean it comes back; hover its card.', link: { label: 'Its card', href: '/organizations?q={org}' } },
+  { id: 'ideas', step: 'judge', question: 'Have you read its past projects and its ideas list, and are you still sure projects like these will come again?', hint: 'Past projects show the kind of work it funds; an idea that was already built will not return.', link: { label: 'Its card', href: '/organizations?q={org}' } },
   // Join the community
   { id: 'guide', step: 'get-inside', question: 'Have you read its contributing guide and code of conduct?', hint: 'Some projects close pull requests that ignore them (CLA, DCO sign-off, no docs-only changes).', link: { label: 'CONTRIBUTING files', href: `${SEARCH}path%3ACONTRIBUTING&type=code` } },
   { id: 'channel', step: 'get-inside', question: 'Have you joined its chat channel or mailing list?', hint: 'Slack, Discord, Zulip, Matrix or a list; usually linked from the README or website.' },
@@ -94,6 +95,8 @@ export const ORG_CHECKS: ReadonlyArray<OrgCheck> = [
   { id: 'trace', step: 'read-code', question: 'Have you traced one feature from the user\'s action to the code that does it?', hint: 'A debugger or a few print statements is enough.' },
   { id: 'tests-ci', step: 'read-code', question: 'Do you know how its CI runs, and how to run one test on its own?', hint: 'Look at the workflow files under .github/workflows and the test docs.' },
   // Triage issues
+  { id: 'gap', step: 'fit-role', question: 'Do you know what it is short of right now: reviewers, contributors, or people testing and reproducing issues?', hint: 'Compare pull requests waiting, open issues and the number of maintainers.', link: { label: 'Repo Activity', href: '/repo-activity' } },
+  { id: 'role', step: 'fit-role', question: 'Does your last week of work there fill that gap?', hint: 'Reviews and tests where pull requests wait; pull requests where contributors are few; reproductions where issues pile up.' },
   { id: 'reproduce', step: 'triage', question: 'Have you reproduced a reported bug and commented with what you saw?', link: { label: 'Open bugs', href: `${SEARCH}is%3Aissue+is%3Aopen+label%3Abug&type=issues` } },
   { id: 'intended', step: 'triage', question: 'Have you asked "is this intended, or a bug?" about something odd?', hint: 'In the channel or on an issue. The answer teaches you the design.' },
   { id: 'issue', step: 'triage', question: 'Have you filed or commented on an issue?', hint: 'Reproducing a bug and adding what you found counts.', link: { label: 'Good first issues', href: `${SEARCH}is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22&type=issues` }, auto: 'issue' },

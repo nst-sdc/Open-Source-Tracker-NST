@@ -17,7 +17,7 @@ type Me = { signedIn: boolean; onRoster: boolean; github?: string; avatarUrl?: s
 
 const STEP_ICON: Record<string, string> = {
   setup: '🎒', dojo: '🥋', 'find-orgs': '🧭', judge: '🔍', 'get-inside': '💬', 'run-it': '🧪', 'read-code': '🗺️',
-  triage: '🐛', 'first-pr': '🚀', 'review-loop': '🔁', 'level-up': '🧗', 'help-beyond-prs': '🤝', calls: '📞', 'own-area': '🏰',
+  'fit-role': '🎭', triage: '🐛', 'first-pr': '🚀', 'review-loop': '🔁', 'level-up': '🧗', 'help-beyond-prs': '🤝', calls: '📞', 'own-area': '🏰',
   bonding: '🤝', coding: '⌨️', final: '🏁', beyond: '🌱',
   'info-session': '🎤', ideas: '💡', projects: '💡', mentors: '🧑‍🏫', proposal: '📝', 'initial-application': '📝',
   'contribution-period': '⚙️', 'final-application': '📮', apply: '📮', submit: '📮', selection: '📣', 'keep-going': '🔥', mentee: '🏆',
@@ -833,10 +833,26 @@ function StopPanel(props: {
           <ul className="list-disc pl-5 text-sm text-ink-mid space-y-1">{s.reality.map((a) => <li key={a}>{a}</li>)}</ul>
         </div>
       )}
-      {s.avoid && (
-        <div>
-          <div className="text-xs font-[700] text-red-600 uppercase tracking-wider mb-1.5">☠️ Traps</div>
-          <ul className="list-disc pl-5 text-sm text-ink-mid space-y-1">{s.avoid.map((a) => <li key={a}>{a}</li>)}</ul>
+      {s.counts && (
+        <div className="rounded-xl border border-line bg-panel-2 px-3 py-2">
+          <div className="text-xs font-[700] text-ink-soft uppercase tracking-wider mb-1">🧩 All of these count as contributions</div>
+          <ul className="list-disc pl-5 text-sm text-ink-mid space-y-1 sm:columns-2 sm:gap-x-8">{s.counts.map((a) => <li key={a} className="break-inside-avoid">{a}</li>)}</ul>
+        </div>
+      )}
+      {(s.dos || s.avoid) && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {s.dos && (
+            <div className="rounded-xl border border-success-600/25 bg-success-600/5 px-3 py-2">
+              <div className="text-xs font-[700] text-success-600 uppercase tracking-wider mb-1">✅ Do</div>
+              <ul className="list-disc pl-5 text-sm text-ink-mid space-y-1">{s.dos.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
+          )}
+          {s.avoid && (
+            <div className="rounded-xl border border-red-600/25 bg-red-600/5 px-3 py-2">
+              <div className="text-xs font-[700] text-red-600 uppercase tracking-wider mb-1">🚫 Don&rsquo;t</div>
+              <ul className="list-disc pl-5 text-sm text-ink-mid space-y-1">{s.avoid.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
+          )}
         </div>
       )}
       {(s.tools || s.links) && (
