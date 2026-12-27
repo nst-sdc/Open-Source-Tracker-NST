@@ -38,6 +38,7 @@ const RETURN_ALLOWLIST = new Set([
   'organizations',
   'programs',
   'repo-activity',
+  'roadmap',
 ]);
 
 /**

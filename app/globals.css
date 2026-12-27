@@ -296,6 +296,41 @@ html.lenis, html.lenis body {
   @media (prefers-reduced-motion: reduce) { animation: none; }
 }
 
+/* Roadmap quest map: the current node glows, the player marker bobs, the path
+   ahead marches, the step drawer slides in. Honors reduced motion. */
+@keyframes quest-glow {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-500) 55%, transparent); }
+  70% { box-shadow: 0 0 0 18px color-mix(in srgb, var(--color-brand-500) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-500) 0%, transparent); }
+}
+@keyframes quest-bob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -6px); }
+}
+@keyframes quest-march {
+  to { stroke-dashoffset: -28; }
+}
+@keyframes quest-drawer {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@utility quest-glow {
+  animation: quest-glow 2s ease-out infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+@utility quest-bob {
+  animation: quest-bob 2.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; transform: translate(-50%, 0); }
+}
+@utility quest-march {
+  animation: quest-march 1.2s linear infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+@utility quest-drawer {
+  animation: quest-drawer 0.22s ease-out;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
 /* ── Assistant widget motion (transform/opacity only; honors reduced motion) ── */
 
 /* Panel entrance from the launcher corner. Close is a plain unmount. */
