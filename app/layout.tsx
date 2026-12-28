@@ -5,6 +5,7 @@ import { DeadlinePostcard } from "./components/DeadlinePostcard";
 import AssistantWidget from "./components/AssistantWidget";
 import SmoothScroll from "./components/SmoothScroll";
 import UsageBeacon from "./components/UsageBeacon";
+import OnlineNow from "./components/OnlineNow";
 import "./globals.css";
 
 // grauity's own face (see Newton-School/grauity constantGlobalStyle.ts).
@@ -49,6 +50,7 @@ export default function RootLayout({
         <DeadlinePostcard />
         <AssistantWidget />
         <UsageBeacon />
+        <OnlineNow />
       </body>
     </html>
   );
