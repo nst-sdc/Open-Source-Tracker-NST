@@ -567,3 +567,8 @@ html.lenis, html.lenis body {
   inset: 0;
   transform: rotateY(180deg);
 }
+
+/* OnlineNow: each figure fades in when the pill swaps to it. */
+@keyframes online-now-swap { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.online-now-swap { animation: online-now-swap 0.35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .online-now-swap { animation: none; } }
