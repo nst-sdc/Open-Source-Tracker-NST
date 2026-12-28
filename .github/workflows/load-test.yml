@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run k6
         run: |
           docker run --rm -v "$PWD/loadtest:/t" -w /t \
@@ -43,7 +43,7 @@ jobs:
           echo '## Load test' >> "$GITHUB_STEP_SUMMARY"
           echo "Target: ${{ inputs.base_url }} · ${{ inputs.rate }} visits/min · ramp ${{ inputs.ramp }}, hold ${{ inputs.hold }}, down ${{ inputs.down }}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"; tail -n 60 k6.log >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: k6-summary
