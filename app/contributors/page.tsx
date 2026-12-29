@@ -9,6 +9,7 @@ import { isLocalAutoRefreshEnabled } from "@/lib/local-auto-refresh";
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
+import { EmptyEye } from '../components/EmptyEye';
 
 // Dynamic so router.refresh() re-renders with updated cache
 export const dynamic = "force-dynamic";
@@ -355,6 +356,7 @@ export default async function ContributorsPage({
             </div>
           ) : !isOrgSearch && !search && !year && !campus ? (
             <div className="bg-panel border border-line rounded-2xl p-8 text-center max-w-md mx-auto">
+              <EmptyEye />
               <p className="text-ink-soft text-sm">
                 No contributions found for this filter yet.
               </p>

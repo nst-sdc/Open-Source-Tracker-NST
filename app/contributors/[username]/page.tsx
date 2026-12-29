@@ -9,6 +9,8 @@ import {
 } from '@/lib/github';
 import Link from 'next/link';
 import Image from 'next/image';
+import { LogoMark } from '../../components/LogoMark';
+import { EmptyEye } from '../../components/EmptyEye';
 import { ShareButton } from '../ShareButton';
 import { RefreshButton } from '../RefreshButton';
 import { readProfileCache, writeProfileCache } from '@/lib/profile-cache';
@@ -212,18 +214,15 @@ export default async function ContributorPage({
     return (
       <main className="min-h-screen bg-panel flex items-center justify-center px-4">
         <div className="text-center max-w-md bg-ground border border-line rounded-2xl shadow-card p-8">
-          <div className="w-14 h-14 rounded-xl bg-brand-0 flex items-center justify-center mx-auto mb-5">
-            {syncFailed ? (
+          {syncFailed ? (
+            <div className="w-14 h-14 rounded-xl bg-brand-0 flex items-center justify-center mx-auto mb-5">
               <svg className="w-6 h-6 text-warning-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 17h.01" /><path strokeLinecap="round" strokeLinejoin="round" d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
               </svg>
-            ) : (
-              <svg className="w-6 h-6 text-brand-500 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-              </svg>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="mb-2"><EmptyEye searching /></div>
+          )}
           <h1 className="text-lg font-[650] text-ink mb-2">
             {syncFailed ? "Couldn't sync this profile" : 'Profile initializing'}
           </h1>
@@ -362,11 +361,15 @@ export default async function ContributorPage({
       </div>
 
       {/* Identity card */}
-      <div className="max-w-4xl mx-auto px-4 md:px-6 pt-4">
-        <div className="bg-ground border border-line rounded-2xl shadow-card p-6 md:p-7">
+      <div className="relative max-w-4xl mx-auto px-4 md:px-6 pt-4">
+        {/* The tracker's eye, peeking over the card and keeping watch on the profile picture. */}
+        <span className="logo-peek logo-peek-profile" aria-hidden="true">
+          <LogoMark far={320} watch="[data-eye-watch]" className="logo-mark-hero logo-peek-mark h-[72px] w-[72px]" label="" />
+        </span>
+        <div className="relative bg-ground border border-line rounded-2xl shadow-card p-6 md:p-7">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
             {/* Avatar */}
-            <Image src={profile.avatar_url} alt={profile.login} width={96} height={96} unoptimized
+            <Image src={profile.avatar_url} alt={profile.login} width={96} height={96} unoptimized data-eye-watch
               className="w-24 h-24 rounded-full border-[3px] border-line object-cover shrink-0" />
 
             <div className="flex-1 text-center sm:text-left min-w-0">

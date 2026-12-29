@@ -6,6 +6,8 @@ import { RepoActivityChart, type RepoMonth } from './RepoActivityChart';
 import { MaintainerHeatmap, type MaintainerActivity } from './MaintainerHeatmap';
 import { MaintainerPanel } from './MaintainerPanel';
 import { ContributorInRepo } from './ContributorInRepo';
+import { EmptyEye } from '../components/EmptyEye';
+import { SearchEye } from '../components/SearchEye';
 
 /** Marks a GitHub account that belongs to one of our students. */
 type SectionId = 'contributors' | 'maintainers';
@@ -305,6 +307,8 @@ export default function RepoActivityPage() {
 
         {/* Search Bar */}
         <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3 mb-10 max-w-2xl mx-auto">
+          <div className="relative isolate flex flex-1">
+          <SearchEye />
           <input
             type="text"
             required
@@ -314,6 +318,7 @@ export default function RepoActivityPage() {
             disabled={loading}
             className="flex-1 bg-ground border border-line hover:border-line-heavy rounded-2xl px-5 py-3.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100 focus:bg-ground transition-all"
           />
+          </div>
           <button
             type="submit"
             disabled={loading || !repoInput.trim()}
@@ -595,6 +600,7 @@ export default function RepoActivityPage() {
 
                 {sortedContributors.length === 0 && (
                   <div className="text-center py-16 bg-ground border border-line rounded-2xl text-ink-soft col-span-full">
+                    <EmptyEye />
                     <p className="text-sm font-[500]">No activity found for this category</p>
                     <p className="text-xs text-ink-faint mt-1">Try toggling to &quot;All Activity&quot; or scan another repository.</p>
                   </div>
@@ -672,12 +678,18 @@ export default function RepoActivityPage() {
           </div>
         )}
 
+        {/* While the first scan runs: the eye, searching. */}
+        {loading && !repoInfo && (
+          <div className="text-center py-20 text-ink-soft border border-line bg-ground rounded-2xl">
+            <EmptyEye searching />
+            <p className="text-base font-[550] text-ink-soft">Scanning the repository…</p>
+          </div>
+        )}
+
         {/* Scanning Empty State */}
         {!repoInfo && !loading && !error && (
           <div className="text-center py-20 text-ink-soft border border-line bg-ground rounded-2xl animate-in fade-in duration-300">
-            <svg className="w-12 h-12 mx-auto mb-4 opacity-30 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+            <EmptyEye />
             <p className="text-base font-[550] text-ink-soft mb-1">No repository scanned yet</p>
             <p className="text-sm leading-relaxed max-w-sm mx-auto">
               Paste a repository link above to view top contributors, recent PRs, and issues.
@@ -744,10 +756,7 @@ export default function RepoActivityPage() {
               )}
               {loadingUser && (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
-                  <svg className="w-8 h-8 text-brand-500 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
+                  <EmptyEye searching />
                   <p className="text-sm text-ink-soft font-[500]">Fetching contributor statistics...</p>
                 </div>
               )}

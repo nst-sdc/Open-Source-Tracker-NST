@@ -14,6 +14,8 @@ import { useMyOrgs } from './useMyOrgs';
 import { FacetPanel } from './Facets';
 import { ThemesView } from './ThemesView';
 import { THEME_KEYS, type ThemeKey } from '@/lib/org-themes';
+import { EmptyEye } from '../components/EmptyEye';
+import { SearchEye } from '../components/SearchEye';
 
 const PAGE = 48;
 const PROGRAM_KEYS: ReadonlySet<string> = new Set(PROGRAM_FILTERS.map((f) => f.key));
@@ -183,8 +185,11 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
 
       {/* Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <div className="relative isolate flex flex-1">
+        <SearchEye />
         <input type="search" value={filters.search} onChange={(e) => update({ search: e.target.value })} placeholder="Search by name, technology or topic (e.g. rust, bioinformatics)"
           className="flex-1 bg-ground border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-brand-100" />
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex items-center gap-2 text-sm text-ink-mid">
             <span className="text-ink-soft">Sort</span>
@@ -255,6 +260,7 @@ export function OrgExplorer({ data }: { data: OrgExplorerData }) {
           ) : (<>
           {visible.length === 0 ? (
             <div className="text-center py-16 bg-ground border border-line rounded-2xl text-ink-soft">
+              <EmptyEye />
               <p className="text-sm font-[500]">Nothing matches.</p>
               <p className="text-xs text-ink-faint mt-1">{filters.onlyOurs ? 'Untick "only where NST contributes" to see every organisation.' : facetCount > 0 ? 'Clear a filter or two.' : 'Try another programme or search.'}</p>
             </div>

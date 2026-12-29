@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
+import { SearchEye } from '../components/SearchEye';
 
 export interface FilterBarOrgContext {
   name: string;
@@ -375,7 +376,8 @@ export function FilterBar({
       <div className="bg-ground border border-line rounded-2xl shadow-card p-4 flex flex-col gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:flex-wrap">
           {/* Search input with Autocomplete */}
-          <div ref={searchContainerRef} className="relative flex-1 min-w-[200px]">
+          <div ref={searchContainerRef} className="relative isolate flex-1 min-w-[200px]">
+            <SearchEye />
             <svg
               className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft pointer-events-none"
               fill="none"

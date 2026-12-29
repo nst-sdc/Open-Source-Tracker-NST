@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { SearchEye } from '../components/SearchEye';
 
 interface IssueStep {
   step: string;
@@ -248,7 +249,8 @@ export function IssuesClient({ issues }: { issues: Issue[] }) {
       <label htmlFor="issues-search" className="sr-only">
         Search issues
       </label>
-      <div className="relative">
+      <div className="relative isolate">
+        <SearchEye />
         <svg
           className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft"
           fill="none"

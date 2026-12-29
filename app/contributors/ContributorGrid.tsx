@@ -9,6 +9,7 @@ import type { LeaderboardRow, LeaderboardQuery, RankMovement } from '@/lib/leade
 // avgScore is a repo multiplier average in [0.15, 3.0]; shown out of 10
 // like every other impact number (lib/display-scale). Display only.
 import { impactOutOf10, outOf10 } from '@/lib/display-scale';
+import { EmptyEye } from '../components/EmptyEye';
 
 interface GridProps {
   /** First page of ranked contributors; each row already carries its
@@ -361,11 +362,7 @@ export function ContributorGrid({
           ))
         ) : (
           <div className="flex flex-col items-center gap-2 py-14 px-6 text-center">
-            <span className="w-11 h-11 rounded-xl bg-panel text-ink-faint flex items-center justify-center">
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-              </svg>
-            </span>
+            <EmptyEye />
             <p className="text-ink text-sm font-[550]">
               {isOrgView
                 ? `No contributors with merged PRs in ${orgContext?.name || orgContext?.login} found`
