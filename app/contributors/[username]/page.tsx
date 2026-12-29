@@ -9,7 +9,6 @@ import {
 } from '@/lib/github';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogoMark } from '../../components/LogoMark';
 import { EmptyEye } from '../../components/EmptyEye';
 import { ShareButton } from '../ShareButton';
 import { RefreshButton } from '../RefreshButton';
@@ -362,14 +361,10 @@ export default async function ContributorPage({
 
       {/* Identity card */}
       <div className="relative max-w-4xl mx-auto px-4 md:px-6 pt-4">
-        {/* The tracker's eye, peeking over the card and keeping watch on the profile picture. */}
-        <span className="logo-peek logo-peek-profile" aria-hidden="true">
-          <LogoMark far={320} watch="[data-eye-watch]" className="logo-mark-hero logo-peek-mark h-[72px] w-[72px]" label="" />
-        </span>
         <div className="relative bg-ground border border-line rounded-2xl shadow-card p-6 md:p-7">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
             {/* Avatar */}
-            <Image src={profile.avatar_url} alt={profile.login} width={96} height={96} unoptimized data-eye-watch
+            <Image src={profile.avatar_url} alt={profile.login} width={96} height={96} unoptimized
               className="w-24 h-24 rounded-full border-[3px] border-line object-cover shrink-0" />
 
             <div className="flex-1 text-center sm:text-left min-w-0">

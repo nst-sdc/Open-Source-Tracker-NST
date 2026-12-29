@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { ThemeToggle } from './ThemeToggle';
+import { FollowToggle } from './FollowToggle';
 import { nextNavSession, type NavSession } from '@/lib/nav-session';
 import { LogoMark } from './LogoMark';
 
@@ -140,6 +141,7 @@ export function Nav() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <FollowToggle />
             <ThemeToggle />
 
             {/* Primary action */}

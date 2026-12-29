@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BOOKING_URL, nextBookingWindow } from '@/lib/booking';
 import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcoming, urgentMilestone, deadlineStatus, statusLabel, type DeadlineStatus, type Deadline, type Milestone } from '@/lib/deadlines';
-import { LogoMark } from './LogoMark';
 
 /** A column of small postcards tucked into the right edge of every page, a
  *  little below the navigation: one per programme, because each runs on its
@@ -67,7 +66,6 @@ function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next
       {/* Unfolds to the left of this card under the pointer or keyboard focus; below it on narrow screens. */}
       <div className="pointer-events-auto invisible group-hover:visible group-focus-within:visible transition-[opacity,transform,visibility] opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 duration-200 delay-300 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
         {/* The padding above is part of the hover area, so the pointer can cross from the card to the popup without closing it. */}
-        <span className="logo-peek logo-peek-card" aria-hidden="true"><LogoMark far={260} className="logo-mark-hero logo-peek-mark h-11 w-11" label="" /></span>
         <div data-eye-read className="relative max-h-[calc(100vh-9rem)] overflow-y-auto bg-ground border border-line rounded-2xl shadow-2xl p-4">
           <ProgrammeStory deadline={deadline} now={now} status={status} />
         </div>
@@ -102,7 +100,6 @@ function BookingChip({ now, index }: { now: number | null; index: number }) {
   return (
     <div className="group pointer-events-none relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
       <div className="pointer-events-auto invisible group-hover:visible group-focus-within:visible transition-[opacity,transform,visibility] opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 duration-200 delay-300 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
-        <span className="logo-peek logo-peek-card" aria-hidden="true"><LogoMark far={260} className="logo-mark-hero logo-peek-mark h-11 w-11" label="" /></span>
         <div data-eye-read className="relative bg-ground border border-line rounded-2xl shadow-2xl p-4 space-y-3">
           <h2 className="text-ink font-[700] text-[15px] leading-tight">Book a 1:1 with Sai</h2>
           <p className="text-xs text-ink-mid leading-relaxed">
