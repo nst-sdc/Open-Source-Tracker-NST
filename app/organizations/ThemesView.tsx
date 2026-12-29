@@ -4,6 +4,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ORG_THEMES, themesOf, type OrgTheme, type ThemeKey } from '@/lib/org-themes';
 import type { OrgCard } from '@/lib/org-explorer-types';
 import { metaOf, type GsocMap, type LangMap } from '@/lib/org-explorer-filter';
+import { EmptyEye } from '../components/EmptyEye';
 
 /** Line drawings, one per theme, drawn in currentColor on a 120×90 box. */
 const ART: Record<ThemeKey, ReactNode> = {
@@ -106,7 +107,7 @@ export function ThemesView({ shown, gsoc, theme, onTheme, renderCard }: Props) {
       </div>
 
       {sections.length === 0 && (
-        <div className="text-center py-16 bg-ground border border-line rounded-2xl text-ink-soft text-sm">Nothing matches. Clear a filter or pick another theme.</div>
+        <div className="text-center py-16 bg-ground border border-line rounded-2xl text-ink-soft text-sm"><EmptyEye />Nothing matches. Clear a filter or pick another theme.</div>
       )}
 
       {sections.map((t) => {

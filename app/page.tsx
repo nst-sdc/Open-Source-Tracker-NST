@@ -134,7 +134,8 @@ export default async function Home() {
 
         {/* Leaderboard preview card */}
         {topContributors.length > 0 && (
-          <div className="w-full lg:w-[380px] shrink-0 bg-ground border border-line rounded-2xl shadow-card px-5 pt-4 pb-2">
+          <div className="relative w-full lg:w-[380px] shrink-0">
+          <div className="relative bg-ground border border-line rounded-2xl shadow-card px-5 pt-4 pb-2">
             <div className="flex items-center justify-between pb-1.5">
               <h2 className="text-[15px] font-[650] text-ink"> {"This Week's Top Contributors"}</h2>
               <span className="inline-flex items-center gap-1.5 text-[10.5px] font-[650] tracking-[0.05em] text-success-600 bg-success-0 rounded-full px-2.5 py-1">
@@ -179,6 +180,7 @@ export default async function Home() {
                 <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
               </svg>
             </Link>
+          </div>
           </div>
         )}
       </div>
