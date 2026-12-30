@@ -10,7 +10,7 @@ export interface Program {
   url?: string;
   /** Absent means 'program'. 'maintainer': holds a maintainer / committer
    *  role in an open source project (name = the project, org = the role). */
-  kind?: 'program' | 'conference' | 'project' | 'maintainer';
+  kind?: 'program' | 'conference' | 'project' | 'maintainer' | 'ai-access';
 }
 
 export interface PersonEntry {
@@ -70,13 +70,28 @@ const PROGRAM_MAP: Record<string, ProgramMeta> = {
   'MLH':                { label: 'Major League Hacking',         color: 'text-rose-400',    bg: 'bg-rose-500/10',    border: 'border-rose-500/30',    dot: 'bg-rose-400'    },
   'Hacktoberfest':      { label: 'Hacktoberfest',                color: 'text-pink-400',    bg: 'bg-pink-500/10',    border: 'border-pink-500/30',    dot: 'bg-pink-400'    },
   'openSUSE.Asia Summit': { label: 'openSUSE.Asia Summit',       color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', dot: 'bg-emerald-400' },
+  'Claude for Open Source': { label: 'Claude for Open Source',    color: 'text-teal-500',    bg: 'bg-teal-500/10',    border: 'border-teal-500/30',    dot: 'bg-teal-400'    },
+  'Codex for Open Source':  { label: 'Codex for Open Source',     color: 'text-teal-500',    bg: 'bg-teal-500/10',    border: 'border-teal-500/30',    dot: 'bg-teal-400'    },
   'Maintainer':         { label: 'Open source maintainer',        color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/30',   dot: 'bg-amber-400'   },
+};
+
+/**
+ * What a free AI subscription given for open source work would cost to buy,
+ * shown so readers can see what the recognition is worth. List prices in US
+ * dollars: Claude's top plan is $200 a month; ChatGPT Pro starts at $100 a
+ * month and the programme does not say which tier, so that one is a floor.
+ */
+export const AI_ACCESS_WORTH: Record<string, { worth: string; what: string }> = {
+  'Claude for Open Source': { worth: '$1,200', what: 'Six months of Claude\u2019s top plan, which costs $200 a month.' },
+  'Codex for Open Source': { worth: '$600+', what: 'Six months of ChatGPT Pro, which costs from $100 a month, plus API credits.' },
 };
 
 /** Styling for a badge. A maintainer entry names the project, not a
  *  programme, so its kind picks the shared amber style and label. */
 export function getProgramMeta(name: string, kind?: Program['kind']): ProgramMeta {
   if (kind === 'maintainer') return PROGRAM_MAP['Maintainer'];
+  // An AI company not in the list above still gets the shared teal style.
+  if (kind === 'ai-access') return PROGRAM_MAP[name] ?? { ...PROGRAM_MAP['Claude for Open Source'], label: name };
   return (
     PROGRAM_MAP[name] ?? {
       label: name,
