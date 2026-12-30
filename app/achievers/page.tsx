@@ -1,4 +1,4 @@
-import { getProgramMeta, type PersonEntry } from '@/lib/data';
+import { AI_ACCESS_WORTH, getProgramMeta, type PersonEntry } from '@/lib/data';
 import { getAchieversKV } from '@/lib/kv-achievers';
 import { getStudentProfile, type GitHubUser } from '@/lib/github';
 import { readProfileCache } from '@/lib/profile-cache';
@@ -105,6 +105,9 @@ function AchieverCard({
               <span className="flex-shrink-0">{prog.name}</span>
               {prog.year && <span className="opacity-60 flex-shrink-0">{prog.year}</span>}
               {prog.org && <span className="opacity-50 truncate">· {prog.org}</span>}
+              {prog.kind === 'ai-access' && AI_ACCESS_WORTH[prog.name] && (
+                <span className="flex-shrink-0 font-[600]">· worth {AI_ACCESS_WORTH[prog.name].worth}</span>
+              )}
             </>
           );
           return prog.url ? (
@@ -187,6 +190,8 @@ export default async function AchieversPage() {
 
   const isConf = (p: { kind?: string }) => p.kind === 'conference';
   const isMaintainer = (p: { kind?: string }) => p.kind === 'maintainer';
+  const isAiAccess = (p: { kind?: string }) => p.kind === 'ai-access';
+  const isProgram = (p: { kind?: string }) => !isConf(p) && !isMaintainer(p) && !isAiAccess(p);
 
   // Each kind gets its own section; a card in a section lists only that
   // kind's badges, so one person can appear under programs and maintainers.
@@ -195,18 +200,19 @@ export default async function AchieversPage() {
       .map((a) => ({ ...a, entry: { ...a.entry, programs: a.entry.programs.filter(keep) } }))
       .filter((a) => a.entry.programs.length > 0);
 
-  const programAchievers = withOnly((p) => !isConf(p) && !isMaintainer(p));
+  const programAchievers = withOnly(isProgram);
+  const aiAccessAchievers = withOnly(isAiAccess);
   const conferenceAchievers = withOnly(isConf);
   const maintainerAchievers = withOnly(isMaintainer);
 
   // Programs are split so a reader can find "the GSoC people" at a glance:
   // GSoC first, then LFX, then everything else together.
   const isNamed = (name: string) => (p: { name: string; kind?: string }) =>
-    !isConf(p) && !isMaintainer(p) && p.name.trim().toLowerCase() === name.toLowerCase();
+    isProgram(p) && p.name.trim().toLowerCase() === name.toLowerCase();
   const gsocAchievers = withOnly(isNamed('GSoC'));
   const lfxAchievers = withOnly(isNamed('LFX'));
   const otherProgramAchievers = withOnly(
-    (p: { name: string; kind?: string }) => !isConf(p) && !isMaintainer(p) && !isNamed('GSoC')(p) && !isNamed('LFX')(p)
+    (p: { name: string; kind?: string }) => isProgram(p) && !isNamed('GSoC')(p) && !isNamed('LFX')(p)
   );
   const programSections = [
     { key: 'gsoc', kicker: 'Google Summer of Code', title: 'GSoC', blurb: 'Students selected for Google Summer of Code, with the organisation they worked with.', kickerClass: 'text-blue-600 border-blue-200 bg-blue-500/5', list: gsocAchievers },
@@ -306,6 +312,57 @@ export default async function AchieversPage() {
             ))}
           </div>
         )}
+      </div>
+
+      {/* Students given free access to a paid AI tool by its maker, for their
+          open source work. Not a selection into a programme, so it is counted
+          apart from the sections above. */}
+      <div id="ai-access" className="max-w-6xl mx-auto px-4 pb-20 border-t border-line pt-16">
+        <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
+          <div className="inline-block text-[10px] uppercase font-mono tracking-widest text-teal-700 border border-teal-200 bg-teal-500/5 px-2.5 py-1 rounded">
+            AI for Open Source
+          </div>
+          <h2 className="text-3xl md:text-4xl font-[650] text-ink tracking-tight">
+            Backed by AI Companies
+          </h2>
+          <p className="text-ink-soft text-sm">
+            Students whose open source work earned them free access to paid AI tools, given by the companies that make them.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto mb-10">
+          {Object.entries(AI_ACCESS_WORTH).map(([name, v]) => (
+            <div key={name} className="bg-ground border border-line rounded-2xl p-5">
+              <p className="text-ink-soft text-xs">{name}</p>
+              <p className="text-ink text-3xl font-[650] tracking-tight mt-1">
+                {v.worth} <span className="text-sm font-[500] text-ink-soft">per person</span>
+              </p>
+              <p className="text-ink-soft text-[13px] mt-1.5">{v.what}</p>
+            </div>
+          ))}
+        </div>
+
+        {aiAccessAchievers.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+            {aiAccessAchievers.map(({ entry, profile, student }) => (
+              <AchieverCard key={entry.github} entry={entry} profile={profile} student={student} />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-ground border border-line rounded-2xl p-8 text-center max-w-xl mx-auto mb-8">
+            <p className="text-ink font-[600] text-sm">No one recorded yet</p>
+            <p className="text-ink-soft text-[13px] mt-1.5">
+              Got accepted? Tell the open source team and you will be listed here.
+            </p>
+          </div>
+        )}
+
+        <p className="text-center text-sm text-ink-soft max-w-2xl mx-auto">
+          These are given to people who maintain or steadily contribute to real projects. Read the rules and apply on the official pages:{' '}
+          <a href="https://claude.com/contact-sales/claude-for-oss" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">Claude for Open Source</a>
+          {' '}and{' '}
+          <a href="https://developers.openai.com/codex/community/codex-for-oss" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">Codex for Open Source</a>.
+        </p>
       </div>
 
       {/* Students who spoke at or attended an open source conference. */}

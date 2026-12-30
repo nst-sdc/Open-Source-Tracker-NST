@@ -1921,19 +1921,24 @@ function EventsTab() {
 
 // ─── Achievers Tab ────────────────────────────────────────────────────────────
 
-interface AchieverEntry { github: string; name?: string; headline?: string; programs: Array<{ name: string; year?: number; org?: string; url?: string; kind?: 'program' | 'conference' | 'maintainer' }>; }
-type AchieverKind = 'program' | 'conference' | 'maintainer';
+interface AchieverEntry { github: string; name?: string; headline?: string; programs: Array<{ name: string; year?: number; org?: string; url?: string; kind?: 'program' | 'conference' | 'maintainer' | 'ai-access' }>; }
+type AchieverKind = 'program' | 'conference' | 'maintainer' | 'ai-access';
 const KIND_OPTIONS: Array<{ value: AchieverKind; label: string }> = [
   { value: 'program', label: 'Open source program' },
   { value: 'conference', label: 'Conference / event' },
   { value: 'maintainer', label: 'Project maintainer' },
+  { value: 'ai-access', label: 'AI access for open source' },
 ];
 /** Programs come from a fixed list; conferences and maintained projects are typed in. */
-const isFreeText = (kind: AchieverKind) => kind !== 'program';
-const NAME_PLACEHOLDER: Record<AchieverKind, string> = { program: '', conference: 'Conference name (e.g. openSUSE.Asia Summit) *', maintainer: 'Project (e.g. Kepler) *' };
-const ORG_PLACEHOLDER: Record<AchieverKind, string> = { program: 'Organization (optional)', conference: 'City, country (optional)', maintainer: 'Role (e.g. Technical Committee) (optional)' };
+const isFreeText = (kind: AchieverKind) => kind === 'conference' || kind === 'maintainer';
+const NAME_PLACEHOLDER: Record<AchieverKind, string> = { program: '', 'ai-access': '', conference: 'Conference name (e.g. openSUSE.Asia Summit) *', maintainer: 'Project (e.g. Kepler) *' };
+const ORG_PLACEHOLDER: Record<AchieverKind, string> = { program: 'Organization (optional)', 'ai-access': 'Project it was given for (optional)', conference: 'City, country (optional)', maintainer: 'Role (e.g. Technical Committee) (optional)' };
 
 const PROGRAM_OPTIONS = ['GSoC', 'LFX', 'Outreachy', 'Summer of Bitcoin', 'ESoC', 'MLH', 'Hacktoberfest'];
+/** Free access to a paid AI tool, given by its maker for open source work. */
+const AI_ACCESS_OPTIONS = ['Claude for Open Source', 'Codex for Open Source'];
+const namesFor = (kind: AchieverKind) => (kind === 'ai-access' ? AI_ACCESS_OPTIONS : PROGRAM_OPTIONS);
+const firstName = (kind: AchieverKind) => (isFreeText(kind) ? '' : namesFor(kind)[0]);
 
 /** Paste a JSON list of achievers (the shape of data/achievers.json) and add
  *  each through the same endpoint as the form: one entry at a time, merging
@@ -2148,7 +2153,7 @@ function AchieversTab() {
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
           <input value={form.name} onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Full name (optional)"
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink placeholder:text-ink-soft text-sm focus:outline-none focus:border-violet-100" />
-          <select value={form.kind} onChange={(e) => { const kind = e.target.value as AchieverKind; setForm(f => ({ ...f, kind, programName: isFreeText(kind) ? '' : 'GSoC', org: '' })); }}
+          <select value={form.kind} onChange={(e) => { const kind = e.target.value as AchieverKind; setForm(f => ({ ...f, kind, programName: firstName(kind), org: '' })); }}
             className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink-mid text-sm focus:outline-none focus:border-violet-100" aria-label="Kind">
             {KIND_OPTIONS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
           </select>
@@ -2158,7 +2163,7 @@ function AchieversTab() {
           ) : (
             <select value={form.programName} onChange={(e) => setForm(f => ({ ...f, programName: e.target.value }))}
               className="bg-ground border border-line rounded-xl px-3 py-2.5 text-ink-mid text-sm focus:outline-none focus:border-violet-100">
-              {PROGRAM_OPTIONS.map(p => <option key={p} value={p}>{p}</option>)}
+              {namesFor(form.kind).map(p => <option key={p} value={p}>{p}</option>)}
             </select>
           )}
           <input value={form.year} onChange={(e) => setForm(f => ({ ...f, year: e.target.value }))} placeholder="Year" type="number" min="2010" max="2035"
@@ -2222,7 +2227,7 @@ function AchieversTab() {
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <select value={newProgram.kind} onChange={(e) => { const kind = e.target.value as AchieverKind; setNewProgram(f => ({ ...f, kind, programName: isFreeText(kind) ? '' : 'GSoC' })); }} aria-label="Kind"
+                  <select value={newProgram.kind} onChange={(e) => { const kind = e.target.value as AchieverKind; setNewProgram(f => ({ ...f, kind, programName: firstName(kind) })); }} aria-label="Kind"
                     className="bg-ground border border-line rounded-lg px-2.5 py-2 text-ink-mid text-xs focus:outline-none focus:border-violet-100">
                     {KIND_OPTIONS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
                   </select>
@@ -2232,7 +2237,7 @@ function AchieversTab() {
                   ) : (
                   <select value={newProgram.programName} onChange={(e) => setNewProgram(f => ({ ...f, programName: e.target.value }))}
                     className="bg-ground border border-line rounded-lg px-2.5 py-2 text-ink-mid text-xs focus:outline-none focus:border-violet-100">
-                    {PROGRAM_OPTIONS.map(p => <option key={p} value={p}>{p}</option>)}
+                    {namesFor(newProgram.kind).map(p => <option key={p} value={p}>{p}</option>)}
                   </select>
                   )}
                   <input value={newProgram.year} onChange={(e) => setNewProgram(f => ({ ...f, year: e.target.value }))} placeholder="Year" type="number" min="2010" max="2035"
