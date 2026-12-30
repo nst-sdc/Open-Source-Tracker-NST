@@ -51,7 +51,7 @@ spec:
                     values: [nst-n3, nst-n4, nst-n6, nst-n7]
       containers:
         - name: opensource-tracker
-          image: docker.io/saiudayagiri/opensource-tracker:1e634d9
+          image: docker.io/saiudayagiri/opensource-tracker:0104278
           ports:
             - containerPort: 3000
           envFrom:
