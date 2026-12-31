@@ -123,13 +123,13 @@ function foundationSteps(program: string, orgsLabel: string): RoadmapStep[] {
       phase: 'explore',
       title: 'Train in the Open Source Dojo',
       dos: ['Read the merged sample for a quest before starting it, then do your own version.', 'Read the bot\'s comment fully before pushing again.'],
-      summary: 'Six practice pull requests to NST\'s own practice repository, from adding your name to fixing a bug planted just for you. A bot checks each one and merges it when it is right, so you make your first mistakes where they cost nobody anything.',
+      summary: 'Six practice pull requests to NST\'s own practice repository, from adding your name to reporting and fixing a bug. A bot checks each one and merges it when it is right, so you make your first mistakes where they cost nobody anything.',
       actions: [
         'Quest 1: fork the dojo and add your name. This is the whole fork → branch → commit → push → pull request loop.',
         'Quest 2: write a glossary entry and sign off your commits with git commit -s, as many real projects require.',
         'Quest 3: draw a small SVG avatar within the project\'s rules. Not every contribution is code.',
         'Quests 4 and 5: test existing code, then add a function with its own test. Lint, format and tests must all be green.',
-        'Quest 6: ask for a bug, and the bot plants one just for you. Fix it and close the issue with "Closes #N".',
+        'Quest 6: pick one of the broken practice functions, report its bug in an issue, then fix your own copy and close the issue with "Closes #N".',
         'When the bot says no, read its comment, fix it on the same branch and push again. That is code review in miniature.',
       ],
       avoid: [

@@ -66,7 +66,7 @@ export const PERSONAL_CHECKS: Readonly<Record<string, ReadonlyArray<PersonalChec
     { id: 'q3', question: 'Quest 3: has your avatar drawing been merged?', auto: 'dojo-3', proofOnly: true },
     { id: 'q4', question: 'Quest 4: have your tests for existing code been merged?', auto: 'dojo-4', proofOnly: true },
     { id: 'q5', question: 'Quest 5: has your function with its test been merged?', auto: 'dojo-5', proofOnly: true },
-    { id: 'q6', question: 'Quest 6: has the fix for your planted bug been merged?', auto: 'dojo-6', proofOnly: true },
+    { id: 'q6', question: 'Quest 6: has your bug fix been merged?', auto: 'dojo-6', proofOnly: true },
   ],
   'find-orgs': [
     { id: 'shortlist', question: 'Have you added your organisations (three is enough) to My organisations?', auto: 'chose-org', guide: true },
