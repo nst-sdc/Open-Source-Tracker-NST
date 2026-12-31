@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { BOOKING_URL, nextBookingWindow } from '@/lib/booking';
 import { DEADLINES, countdown, formatCountdown, formatDate, milestoneTime, upcoming, urgentMilestone, deadlineStatus, statusLabel, type DeadlineStatus, type Deadline, type Milestone } from '@/lib/deadlines';
 
 /** A column of small postcards tucked into the right edge of every page, a
  *  little below the navigation: one per programme, because each runs on its
  *  own dates. At rest only each card's stamp shows: the live countdown and the
- *  programme's name. Under the pointer (or keyboard focus) that card slides
- *  out and its own story unfolds beside it: what it is, every date, how sure
+ *  programme's name. When the pointer settles on it (or keyboard focus) that
+ *  card slides out and its own story unfolds beside it: what it is, every date, how sure
  *  they are. Clicking a card goes to that programme's page on this tracker.
  *  Published dates are solid; expected ones are marked "~". */
 /** Stamp colours for each status: red and blinking when a date is within a week, blinking green and red while open, grey closed, blue upcoming. */
@@ -44,27 +45,82 @@ export function DeadlinePostcard() {
   }, []);
 
   const items = upcoming(chips, now ?? Date.parse('2026-11-24T00:00:00Z'));
+  const hover = useHoverIntent();
 
   return (
-    <aside className="pointer-events-none fixed top-32 right-0 z-40 flex flex-col items-end gap-2 select-none" aria-label="Upcoming programme dates">
+    <aside className="postcard-rail pointer-events-none fixed top-32 right-0 z-40 flex flex-col items-end gap-2 select-none" aria-label="Upcoming programme dates">
       {items.map(({ deadline, next }, i) => (
-        <PostcardChip key={deadline.id} deadline={deadline} next={next} now={now} index={i} />
+        <PostcardChip key={deadline.id} deadline={deadline} next={next} now={now} index={i} hover={hover.props(deadline.id)} />
       ))}
-      <BookingChip now={now} index={items.length} />
+      <BookingChip now={now} index={items.length} hover={hover.props('booking')} />
     </aside>
   );
 }
 
-function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next: Milestone; now: number | null; index: number }) {
+/** How long the pointer rests on a card before its story opens, so sweeping across the rail opens nothing. */
+const OPEN_MS = 140;
+/** How long a story stays after the pointer leaves, so it can cross the gap into it. */
+const CLOSE_MS = 220;
+
+type HoverProps = { 'data-open'?: ''; onPointerEnter: () => void; onPointerLeave: () => void; onClick: (e: React.MouseEvent) => void };
+
+/**
+ * One card open at a time, with hover intent: a card opens after the pointer
+ * rests on it briefly, or at once when moving over from a card that is already
+ * open; leaving starts a short grace period, and entering another card cuts
+ * it, so the old story never lingers over the new one.
+ */
+function useHoverIntent() {
+  const path = usePathname();
+  // Remembered with the page it was opened on, so going to another page closes it.
+  const [state, setState] = useState<{ id: string; path: string } | null>(null);
+  const open = state && state.path === path ? state.id : null;
+  const openRef = useRef<string | null>(null);
+  const pathRef = useRef(path);
+  const timer = useRef(0);
+  useEffect(() => {
+    pathRef.current = path;
+    openRef.current = null;
+  }, [path]);
+  const set = useCallback((id: string | null) => {
+    openRef.current = id;
+    setState(id ? { id, path: pathRef.current } : null);
+  }, []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const props = (id: string): HoverProps => ({
+    ...(open === id ? { 'data-open': '' as const } : {}),
+    onPointerEnter: () => {
+      window.clearTimeout(timer.current);
+      if (openRef.current === id) return;
+      if (openRef.current) set(id);
+      else timer.current = window.setTimeout(() => set(id), OPEN_MS);
+    },
+    onPointerLeave: () => {
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => set(null), CLOSE_MS);
+    },
+    // A click on the card (it opens the programme page) puts it straight back in its slot.
+    onClick: (e) => {
+      if (!(e.target as Element).closest('.postcard-pop')) {
+        window.clearTimeout(timer.current);
+        set(null);
+        (document.activeElement as HTMLElement | null)?.blur?.();
+      }
+    },
+  });
+  return { props };
+}
+
+function PostcardChip({ deadline, next, now, index, hover }: { deadline: Deadline; next: Milestone; now: number | null; index: number; hover: HoverProps }) {
   const remaining = (m: Milestone) => (now ? `${m.estimated ? '~' : ''}${formatCountdown(countdown(milestoneTime(m.at), now))}` : '…');
   const urgent = now !== null ? urgentMilestone(deadline, now) : null;
   const status: DeadlineStatus = now !== null ? deadlineStatus(deadline, now) : 'upcoming';
   const alsoSoon = urgent && urgent !== next ? urgent : null;
 
   return (
-    <div className="group pointer-events-none relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
+    <div {...hover} className="group pointer-events-none relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
       {/* Unfolds to the left of this card under the pointer or keyboard focus; below it on narrow screens. */}
-      <div className="pointer-events-auto invisible group-hover:visible group-focus-within:visible transition-[opacity,transform,visibility] opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 duration-200 delay-300 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
+      <div className="postcard-pop pointer-events-auto invisible group-data-[open]:visible group-has-[:focus-visible]:visible transition-[opacity,transform,visibility] opacity-0 translate-x-2 scale-[0.98] group-data-[open]:opacity-100 group-data-[open]:translate-x-0 group-data-[open]:scale-100 group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:scale-100 duration-150 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
         {/* The padding above is part of the hover area, so the pointer can cross from the card to the popup without closing it. */}
         <div data-eye-read className="relative max-h-[calc(100vh-9rem)] overflow-y-auto bg-ground border border-line rounded-2xl shadow-2xl p-4">
           <ProgrammeStory deadline={deadline} now={now} status={status} />
@@ -73,7 +129,7 @@ function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next
 
       {/* The postcard itself: a stamp with the countdown, the programme and its next date. */}
       <Link href={deadline.more ?? deadline.url} aria-label={`${deadline.program}: ${next.label} ${formatDate(next.at)}. Open the programme page.`}
-        className="pointer-events-auto relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-hover:translate-x-0 group-focus-within:translate-x-0 hover:border-line-strong hover:shadow-2xl transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        className="pointer-events-auto relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-data-[open]:translate-x-0 group-has-[:focus-visible]:translate-x-0 group-data-[open]:border-line-strong group-data-[open]:shadow-2xl transition duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
         <span className={`shrink-0 flex flex-col items-center justify-center w-[5.25rem] rounded-lg border border-dashed px-1 py-2 text-center ${STAMP[status]}`} aria-hidden="true">
           <span className="text-[15px] leading-none font-[750] tabular-nums whitespace-nowrap">{remaining(next)}</span>
           <span className="text-[10px] leading-none mt-1.5 uppercase tracking-wider opacity-80 truncate max-w-full">{deadline.stamp ?? 'left'}</span>
@@ -92,14 +148,14 @@ function PostcardChip({ deadline, next, now, index }: { deadline: Deadline; next
 
 /** Always the last chip: book a 30-minute 1:1 with Sai, weekdays 3 to 6 PM IST.
  *  Green while today's afternoon is under way, blue otherwise; it never counts down. */
-function BookingChip({ now, index }: { now: number | null; index: number }) {
+function BookingChip({ now, index, hover }: { now: number | null; index: number; hover: HoverProps }) {
   const w = now !== null ? nextBookingWindow(now) : null;
   const when = !w ? 'weekdays' : w.live ? 'open now' : w.day;
   const tone = w?.live ? 'border-success-600/50 bg-success-600/10 text-success-600' : 'border-brand-500/50 bg-brand-500/8 text-brand-600';
 
   return (
-    <div className="group pointer-events-none relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
-      <div className="pointer-events-auto invisible group-hover:visible group-focus-within:visible transition-[opacity,transform,visibility] opacity-0 translate-x-2 scale-[0.98] group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:scale-100 duration-200 delay-300 group-hover:delay-0 group-focus-within:delay-0 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
+    <div {...hover} className="group pointer-events-none relative w-[19.5rem] max-w-[calc(100vw-1rem)]" style={{ zIndex: 40 - index }}>
+      <div className="postcard-pop pointer-events-auto invisible group-data-[open]:visible group-has-[:focus-visible]:visible transition-[opacity,transform,visibility] opacity-0 translate-x-2 scale-[0.98] group-data-[open]:opacity-100 group-data-[open]:translate-x-0 group-data-[open]:scale-100 group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:scale-100 duration-150 origin-top-right absolute z-50 top-full right-4 pt-2 sm:top-0 sm:pt-0 sm:right-full sm:pr-3 w-[23rem] max-w-[calc(100vw-2rem)]">
         <div data-eye-read className="relative bg-ground border border-line rounded-2xl shadow-2xl p-4 space-y-3">
           <h2 className="text-ink font-[700] text-[15px] leading-tight">Book a 1:1 with Sai</h2>
           <p className="text-xs text-ink-mid leading-relaxed">
@@ -114,7 +170,7 @@ function BookingChip({ now, index }: { now: number | null; index: number }) {
       </div>
 
       <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" aria-label="Book a 30-minute 1:1 with Sai, weekdays 3 to 6 PM IST. Opens Google Calendar."
-        className="pointer-events-auto relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-hover:translate-x-0 group-focus-within:translate-x-0 hover:border-line-strong hover:shadow-2xl transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        className="pointer-events-auto relative flex items-stretch gap-3 bg-ground border border-r-0 border-line rounded-l-xl shadow-card p-3 pr-7 translate-x-[calc(100%-6.75rem)] group-data-[open]:translate-x-0 group-has-[:focus-visible]:translate-x-0 group-data-[open]:border-line-strong group-data-[open]:shadow-2xl transition duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
         <span className={`shrink-0 flex flex-col items-center justify-center w-[5.25rem] rounded-lg border border-dashed px-1 py-2 text-center ${tone}`} aria-hidden="true">
           <span className="text-[15px] leading-none font-[750] whitespace-nowrap">1:1</span>
           <span className="text-[10px] leading-none mt-1.5 uppercase tracking-wider opacity-80 truncate max-w-full">{when}</span>

@@ -268,6 +268,9 @@ html.lenis, html.lenis body {
   }
 }
 
+/* Deadline postcards: the open card (see useHoverIntent in DeadlinePostcard.tsx) comes to the front. */
+.postcard-rail > .group[data-open], .postcard-rail > .group:has(:focus-visible) { z-index: 60 !important; }
+
 /* Deadline postcards: open blinks green and red, a deadline within a week blinks red.
    Applied to the stamp's border and the status dot; honors reduced motion. */
 @keyframes blink-open {
