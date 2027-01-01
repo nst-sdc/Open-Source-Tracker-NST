@@ -17,7 +17,8 @@ import {
   REFRESH_COOLDOWN_MS,
 } from '@/lib/summary-cache';
 import { readProfileCache, writeProfileCache, carryForwardContributions } from '@/lib/profile-cache';
-import { getRepoCache } from '@/lib/repo-cache';
+import { getRepoCache, prExcludedBy } from '@/lib/repo-cache';
+import { foldStudentIntoStoredIndex } from '@/lib/org-index';
 import { getExceptionRepoSetForUser } from '@/lib/kv-own-repo-exceptions';
 import { kvGet, kvSet } from '@/lib/kv';
 import { revalidatePath } from 'next/cache';
@@ -170,6 +171,16 @@ export async function POST(request: Request) {
               existingCache.summaries.sort((a, b) => b.scoreMergedPRs - a.scoreMergedPRs);
               await writeSummaryCache(existingCache.summaries, p);
             }
+          }
+          // The organisation pages read their own index, with the same
+          // exclusion rule as the summary above. Roster students only, like
+          // the background refresh.
+          if (student) {
+            const folded = await foldStudentIntoStoredIndex(student.github, updatedCache, {
+              flaggedPRIds,
+              excludesPR: (repo, mergedAt) => !ownRepoExceptions.has(repo.toLowerCase()) && prExcludedBy(repoCache[repo], mergedAt) !== null,
+            });
+            if (!folded) console.error(`[Refresh API] org index unreadable; @${username} not folded in`);
           }
         }
         revalidatePath('/contributors');
