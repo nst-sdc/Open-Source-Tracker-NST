@@ -6,7 +6,7 @@ export const metadata = { title: 'Page not found' };
 export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 py-16 text-center">
-      <LogoMark far={240} className="logo-mark-hero h-40 w-40 sm:h-48 sm:w-48" label="The tracker's eye, looking for the page" />
+      <LogoMark pet tilt={16} far={240} className="logo-mark-hero h-40 w-40 sm:h-48 sm:w-48" label="The tracker's eye, looking for the page" />
       <h1 className="mt-10 text-3xl font-[650] tracking-[-0.02em] text-ink sm:text-4xl">We looked everywhere.</h1>
       <p className="mt-3 text-base text-ink-mid">
         This page is not here. It may have moved, or the link may be wrong.
