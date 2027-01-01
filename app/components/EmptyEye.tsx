@@ -4,7 +4,7 @@ import { LogoMark } from './LogoMark';
 export function EmptyEye({ searching = false }: { searching?: boolean }) {
   return (
     <span className="mx-auto mb-3 block h-16 w-16" aria-hidden="true">
-      <LogoMark idle={searching ? 'scan' : 'glance'} far={260} className="logo-mark-mid h-16 w-16" label="" />
+      <LogoMark pet idle={searching ? 'scan' : 'glance'} far={260} className="logo-mark-mid h-16 w-16" label="" />
     </span>
   );
 }

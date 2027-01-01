@@ -595,9 +595,38 @@ html.lenis, html.lenis body {
   transform: scale(var(--pop)); transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .logo-mark:hover, a:focus-visible .logo-mark { --pop: 1.22; filter: drop-shadow(0 5px 6px rgb(6 115 249 / 0.35)); }
+.logo-mark[data-pet]:hover { --pop: 1.08; filter: none; }
 .logo-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.logo-mark-side { filter: brightness(0.5); }
-.logo-mark-white { fill: var(--color-ground, #fff); }
+.logo-mark-gloss { transform: translate(calc(var(--look-x) * -0.32px), calc(var(--look-y) * -0.32px)); transition: transform 0.18s ease-out; }
+/* The pet: feet and shadow stay planted while the body leans; the arms lean with it. */
+.logo-mark-feet { transform-origin: 0 0; width: 400% !important; height: 400% !important; transform: scale(0.25); }
+.logo-mark-arms { transform: translateZ(calc(var(--thick) * -2)); }
+.logo-mark-arm { transform-box: view-box; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.logo-mark-arm-l { transform-origin: 12px 58px; }
+.logo-mark-arm-r { transform-origin: 88px 58px; }
+.logo-mark-gasp { opacity: 0; }
+.logo-mark-ground { transition: opacity 0.12s linear; }
+.logo-mark-foot { transform-box: view-box; transition: transform 0.2s ease-out; }
+.logo-mark-foot-l { transform-origin: 33px 82px; }
+.logo-mark-foot-r { transform-origin: 67px 82px; }
+/* The toy being pushed about (EyeCompanion sets these): walking, in the air, and held. */
+.eye-companion[data-walk] .logo-mark-foot-l { animation: logo-mark-step 0.26s ease-in-out infinite; }
+.eye-companion[data-walk] .logo-mark-foot-r { animation: logo-mark-step 0.26s ease-in-out -0.13s infinite; }
+.eye-companion[data-air] .logo-mark-ground { opacity: 0; }
+.eye-companion[data-air] .logo-mark-foot-l { transform: rotate(16deg); }
+.eye-companion[data-air] .logo-mark-foot-r { transform: rotate(-16deg); }
+.eye-companion[data-air] .logo-mark-arm-l { transform: rotate(122deg); animation: none; }
+.eye-companion[data-air] .logo-mark-arm-r { transform: rotate(-122deg); animation: none; }
+.eye-companion[data-air] .logo-mark-smile { opacity: 0; }
+.eye-companion[data-air] .logo-mark-gasp { opacity: 1; }
+@keyframes logo-mark-step { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.logo-mark[data-pet] .logo-mark-turn { transform-origin: 50% 88%; }
+.logo-mark[data-pet]:hover .logo-mark-arm-r, .eye-companion:hover .logo-mark-arm-r { animation: logo-mark-wave 0.95s ease-in-out; transform: rotate(-118deg); }
+.logo-mark[data-pet][data-typing] .logo-mark-arm-l { transform: rotate(38deg); }
+.logo-mark[data-pet][data-typing] .logo-mark-arm-r { transform: rotate(-38deg); }
+.logo-mark[data-pet][data-sleep="asleep"] .logo-mark-arm-l { transform: rotate(-10deg); }
+.logo-mark[data-pet][data-sleep="asleep"] .logo-mark-arm-r { transform: rotate(10deg); }
+@keyframes logo-mark-wave { 0% { transform: rotate(0deg); } 25% { transform: rotate(-132deg); } 45% { transform: rotate(-100deg); } 65% { transform: rotate(-132deg); } 85% { transform: rotate(-104deg); } 100% { transform: rotate(-118deg); } }
 .logo-mark-gaze {
   transform: translate(calc(var(--look-x) * 1px), calc(var(--look-y) * 1px));
   transition: transform 0.12s ease-out;
@@ -626,13 +655,60 @@ html.lenis, html.lenis body {
 }
 .logo-peek-field:hover .logo-peek-mark { translate: 0 26px; }
 @media (prefers-reduced-motion: reduce) { .logo-peek-field { transition: none; } }
-/* EyeCompanion: placed in page coordinates, so it rides along with the block it sits on. */
+/* EyeCompanion: a toy moved every frame by its own small physics; it sits over the page and never scrolls with it. */
 .eye-companion {
-  position: absolute; z-index: 30; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer;
-  transition-property: left, top, opacity; transition-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  position: fixed; left: 0; top: 0; z-index: 30; width: 44px; height: 44px; padding: 0; border: 0; background: none;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform;
+  transition: opacity 0.3s ease-out;
 }
-.eye-companion-jump { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
-.eye-companion:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 4px; border-radius: 10px; }
+.eye-companion[data-held] { cursor: grabbing; }
+.eye-companion-pose { display: block; width: 100%; height: 100%; transform-origin: 50% 58%; will-change: transform; }
+.eye-companion[data-held] .logo-mark-arm-l { transform: rotate(122deg); animation: none; }
+.eye-companion[data-held] .logo-mark-arm-r { transform: rotate(-122deg); animation: none; }
+.eye-companion[data-held] .logo-mark-foot-l { transform: rotate(16deg); }
+.eye-companion[data-held] .logo-mark-foot-r { transform: rotate(-16deg); }
+.eye-companion:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 10px; border-radius: 12px; }
+/* The toy's character. */
+/* Talking: the smile and a small open mouth take turns. */
+.eye-companion[data-talk] .logo-mark-smile { animation: pet-talk-shut 0.3s steps(1) infinite; }
+.eye-companion[data-talk] .logo-mark-gasp { animation: pet-talk-open 0.3s steps(1) infinite; transform-box: fill-box; transform-origin: center; transform: scale(0.85, 0.6); }
+@keyframes pet-talk-shut { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes pet-talk-open { 0% { opacity: 0; } 50% { opacity: 1; } }
+/* Dizzy: the eye goes round, it sways, and stars circle its head. */
+.eye-companion[data-dizzy] .logo-mark-gaze { animation: pet-dizzy-eye 0.42s linear infinite; transition: none; }
+.eye-companion[data-dizzy] .logo-mark-pupil { transform: scale(0.78); }
+.eye-companion[data-dizzy] .logo-mark { animation: pet-sway 0.55s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.eye-companion[data-dizzy] .logo-mark-smile { opacity: 0; }
+.eye-companion[data-dizzy] .logo-mark-gasp { opacity: 1; transform-box: fill-box; transform-origin: center; transform: scale(1.25, 0.5); }
+@keyframes pet-dizzy-eye {
+  0% { transform: translate(7px, 0); } 12.5% { transform: translate(5px, 5px); } 25% { transform: translate(0, 7px); } 37.5% { transform: translate(-5px, 5px); }
+  50% { transform: translate(-7px, 0); } 62.5% { transform: translate(-5px, -5px); } 75% { transform: translate(0, -7px); } 87.5% { transform: translate(5px, -5px); } 100% { transform: translate(7px, 0); }
+}
+@keyframes pet-sway { from { rotate: -8deg; } to { rotate: 8deg; } }
+.eye-companion-stars { position: absolute; left: 50%; top: -15px; width: 0; height: 0; display: none; }
+.eye-companion[data-dizzy] .eye-companion-stars { display: block; }
+.eye-companion-stars i { position: absolute; left: -5px; top: 0; font-size: 10px; line-height: 1; font-style: normal; color: #ffc83d; text-shadow: 0 0 2px rgb(120 70 0 / 0.5); animation: pet-star 0.9s linear infinite; }
+.eye-companion-stars i:nth-child(2) { animation-delay: -0.3s; }
+.eye-companion-stars i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes pet-star {
+  0% { transform: translate(-18px, 0) scale(0.75); opacity: 1; } 25% { transform: translate(0, 3px) scale(1.1); opacity: 1; }
+  50% { transform: translate(18px, 0) scale(0.75); opacity: 1; } 75% { transform: translate(0, -3px) scale(0.5); opacity: 0.45; } 100% { transform: translate(-18px, 0) scale(0.75); opacity: 1; }
+}
+/* Asleep: on its side, head on a pillow, with z's drifting up. */
+.eye-companion-pillow {
+  position: absolute; z-index: -1; left: 27px; top: calc(var(--feet, 48px) - 17px); width: 38px; height: 17px; rotate: -4deg;
+  border-radius: 9px 11px 7px 8px; border: 1px solid #9fb4d6; background: radial-gradient(120% 90% at 35% 10%, #ffffff 40%, #dbe5f5);
+  box-shadow: inset 0 -3px 0 rgb(6 115 249 / 0.22), 0 2px 3px rgb(10 30 70 / 0.18);
+  opacity: 0; scale: 0.6; transition: opacity 0.35s ease-out, scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.eye-companion[data-nap] .eye-companion-pillow { opacity: 1; scale: 1; transition-delay: 0.15s; }
+.eye-companion[data-nap] .logo-mark-ground { opacity: 0; }
+.eye-companion-zz { position: absolute; left: 52px; top: 2px; display: none; }
+.eye-companion[data-nap] .eye-companion-zz { display: block; }
+.eye-companion-zz i { position: absolute; left: 0; top: 0; font-style: normal; font-weight: 700; font-size: 11px; line-height: 1; color: var(--color-brand-500); opacity: 0; animation: pet-zz 2.7s ease-out infinite; }
+.eye-companion-zz i:nth-child(2) { animation-delay: 0.9s; font-size: 9px; }
+.eye-companion-zz i:nth-child(3) { animation-delay: 1.8s; font-size: 13px; }
+@keyframes pet-zz { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 0.95; } 100% { transform: translate(12px, -26px); opacity: 0; } }
 /* The follower's switch: only where the follower can appear. */
 .follow-toggle { display: none; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .follow-toggle { display: grid; } }
@@ -645,5 +721,5 @@ html.lenis, html.lenis body {
   .logo-peek:hover .logo-peek-mark { translate: none; }
   .logo-mark-body { transform: scale3d(0.25, 0.25, 0.25); transition: none; }
   .logo-mark-turn, .logo-mark:hover .logo-mark-turn { transform: none; transition: none; }
-  .logo-mark-gaze, .logo-mark-pupil, .logo-mark-lid { transition: none; }
+  .logo-mark-gaze, .logo-mark-pupil, .logo-mark-lid, .logo-mark-gloss, .logo-mark-arm, .logo-mark-foot { transition: none; animation: none !important; }
 }
