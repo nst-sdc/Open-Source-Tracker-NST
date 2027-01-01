@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { vi } from 'vitest';
 vi.mock('./kv', () => ({ kvGet: vi.fn(async () => null), kvRead: vi.fn(async () => ({ ok: true, value: null })), kvSet: vi.fn(async () => true), kvDel: vi.fn(async () => {}) }));
 vi.mock('./profile-cache', () => ({ readProfileCache: vi.fn(async () => null) }));
-import { indexStudentContributions, orgIndexLooksIncomplete, studentsMissingFromIndex, rebuildOrgIndex, readOrgIndexForWrite, type OrgIndex } from './org-index';
+import { indexStudentContributions, orgIndexLooksIncomplete, studentsMissingFromIndex, rebuildOrgIndex, readOrgIndexForWrite, foldStudentIntoStoredIndex, type OrgIndex } from './org-index';
 import * as kv from './kv';
 
 const pr = (repo: string, n: number) => ({
@@ -146,5 +146,23 @@ describe('contributorRepos and busiestRepo', () => {
     indexStudentContributions(index, 'bob', { prs: [] }); // bob's last PR there removed
     expect(index.apache.contributorRepos).toEqual({ alice: { 'apache/airflow': 2, 'apache/kafka': 1 } });
     expect(busiestRepo({})).toBeNull();
+  });
+
+  it('folds a hand-refreshed student into the stored index without losing anyone', async () => {
+    const stored: OrgIndex = { meshery: { login: 'meshery', contributors: { alice: 2, bob: 1 }, mergedPRs: 3 } };
+    vi.mocked(kv.kvRead).mockResolvedValueOnce({ ok: true, value: stored } as never);
+    vi.mocked(kv.kvSet).mockClear();
+    const ok = await foldStudentIntoStoredIndex('alice', { prs: [pr('meshery/meshery', 1), pr('meshery/meshery', 2), pr('Catrobat/Catroweb', 9001)] });
+    expect(ok).toBe(true);
+    const written = vi.mocked(kv.kvSet).mock.calls[0][1] as OrgIndex;
+    expect(written.catrobat.contributors).toEqual({ alice: 1 });
+    expect(written.meshery.contributors).toEqual({ alice: 2, bob: 1 });
+  });
+
+  it('writes nothing when the store does not answer', async () => {
+    vi.mocked(kv.kvRead).mockResolvedValueOnce({ ok: false, value: null } as never);
+    vi.mocked(kv.kvSet).mockClear();
+    expect(await foldStudentIntoStoredIndex('alice', { prs: [pr('Catrobat/Catroweb', 9001)] })).toBe(false);
+    expect(kv.kvSet).not.toHaveBeenCalled();
   });
 });

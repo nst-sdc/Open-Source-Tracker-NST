@@ -193,6 +193,26 @@ export function orgIndexLooksIncomplete(
   return studentsMissingFromIndex(index, summaries).length > 0;
 }
 
+/**
+ * Folds one freshly fetched student into the stored index. For the refresh of
+ * a single student (the "Fetch latest" button on a profile): the background
+ * refresh always takes the stalest profiles, so a student who was just
+ * refreshed by hand goes to the back of that queue, and without this their
+ * new merge stayed off the organisation pages until their turn came round.
+ * Returns false, and writes nothing, when the store did not answer.
+ */
+export async function foldStudentIntoStoredIndex(
+  login: string,
+  profile: Pick<ProfileCacheEntry, 'prs'>,
+  filters: IndexFilters = {},
+): Promise<boolean> {
+  const { ok, index } = await readOrgIndexForWrite();
+  if (!ok) return false;
+  indexStudentContributions(index, login, profile, filters);
+  await writeOrgIndex(index);
+  return true;
+}
+
 const REBUILT_AT_KEY = 'org_index_rebuilt_at';
 export const REBUILD_MIN_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
